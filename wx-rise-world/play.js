@@ -18,17 +18,22 @@ module.exports=function play(R,screen,platform){
  function refreshAtmosphere(){m.atmosphere=atmosphere.sample(m.city,clock(),m.weatherOverride)}
  function sound(f,v=.09,d=.13,delay=0,k=1){if(!m.muted)platform.note(f,v,d,delay,k)}
  function melody(notes,v=.082,d=.18,gap=.06){notes.forEach((hz,i)=>sound(hz,v,d,i*(d+gap),1.045))}
- function welcome(stage){melody(welcomeNotes[stage.id%welcomeNotes.length],.078,.2,.055)}
+ function welcome(stage){
+  platform.buzz('medium')
+  melody(welcomeNotes[stage.id%welcomeNotes.length],.135,.24,.07)
+  melody([stage.id%2?659:523,stage.id%3?988:1047,stage.id%2?1319:1568],.11,.18,.055)
+ }
  function chainSound(n){melody(chainNotes[n]||[523,659,784],.088,.16,.045)}
  function collapseSound(){
-  sound(248,.12,.18,0,.48);sound(156,.13,.25,.08,.42);sound(94,.14,.38,.17,.36)
-  sound(58,.15,.6,.28,.31);sound(39,.11,.7,.36,.28)
+  platform.buzz('heavy')
+  sound(220,.24,.2,0,.48);sound(147,.25,.28,.08,.42);sound(98,.24,.38,.18,.36)
+  sound(61,.25,.62,.3,.3);sound(38,.2,.82,.44,.25)
  }
  function reset(base=0){
   request++
   const stage=stageAt(base)
   Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false,
-   stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageUntil:base>0?2.8:0,chainMilestone:0})
+   stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageUntil:base>0?0:0,stageFxUntil:0,stageFxAt:0,collapseFxUntil:0,collapseFxAt:0,chainMilestone:0})
   if(m.s)m.s.world.free()
   refreshAtmosphere()
   Object.assign(m,{s:sim(R,platform.seed),hold:false,q:0,msg:'',until:0,trail:[],saved:0,previous:m.best,
@@ -156,7 +161,7 @@ module.exports=function play(R,screen,platform){
   const stage=stageAt(m.level),stageChanged=stage.id!==m.stage
   const chainAward=chainAwards[s.score]
   if(stageChanged){
-   m.stage=stage.id;m.stageName=stage.name;m.stageWelcome=stage.welcome;m.stageUntil=m.time+2.8
+   m.stage=stage.id;m.stageName=stage.name;m.stageWelcome=stage.welcome;m.stageUntil=m.time+3.4;m.stageFxAt=m.time;m.stageFxUntil=m.time+3.4
    m.msg=stage.welcome
   }else if(chainAward){
    m.chainMilestone=s.score;m.msg=s.score+'连搭 · '+chainAward;m.until=m.time+1.8
@@ -181,8 +186,10 @@ module.exports=function play(R,screen,platform){
   if(e==='launch'){sound(305,.12,.24,0,2.12);sound(156,.12,.112,0,.52)}
   if(e==='hit'){sound(157,.15,.16,0,.47);sound(312,.066,.1,.024,.46);m.shake=.075;platform.buzz('light')}
   if(e==='fall'){
-   if(s.reason==='塔倒了')collapseSound();else sound(173,.14,.47,0,.29)
-   platform.buzz('heavy');m.hold=false;finger=null;m.shake=.12;m.until=0
+   const collapse=s.reason==='塔倒了'
+   if(collapse){collapseSound();m.collapseFxAt=m.time;m.collapseFxUntil=m.time+1.45}
+   else {sound(173,.18,.55,0,.29);platform.buzz('medium');m.collapseFxAt=m.time;m.collapseFxUntil=m.time+.95}
+   m.hold=false;finger=null;m.shake=collapse?.22:.12;m.until=0
   }
   if(e==='ok')success()
  }

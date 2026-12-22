@@ -238,7 +238,6 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   label(String(n),mid,sy+43,40*d,fg)
   label(height(n),mid-78*d,sy+44,15*d,fg)
   if(m.stageName)label(m.stageName,mid,sy+66,12*d,fg)
-  if(m.atmosphere)label((m.atmosphere.weather.icon||'')+' '+m.atmosphere.label,mid,sy+86,11*d,fg)
   coin(mid+51*d,sy+43,9*d);label(m.pts+' 分',mid+85*d,sy+44,14*d,fg)
   const delta=s.center(),offer=s.starX()!==null
   let hint=fall?s.reason:m.until>m.time?m.msg:!ready?'':!s.score?'按住蓄力，松手弹上去':
@@ -247,7 +246,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   if(m.intro)hint='从 '+m.base+' 块出发 · '+(earth&&earth.visible?'地图俯瞰':stop(n)[2])
   if(m.unsaved)hint='暂时无法存档'
   label(hint,n>=3?mid-16*d:mid,sy+103,15*d,fg)
-  if(m.stageUntil>m.time){
+  if(m.stageUntil>m.time&&!(m.stageFxUntil>m.time)){
    box(mid-145*d,sy+130,290*d,27*d,13*d,'#173749d9')
    label(m.stageWelcome||m.stageName,mid,sy+130,12*d,paper)
   }
@@ -260,6 +259,33 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   const local=earth&&earth.active&&n<=10?'   ·   街区 '+n+'/10':''
   const info='连搭 '+s.score+' 块   ·   '+(m.base?'起点 '+m.base+' 块':'最高 '+m.best+' 块')+'   ·   下一站 '+to+local
   label(info,mid,by+40,12,ink)
+ }
+ function fx(m){
+  const stageLeft=Math.max(0,m.stageFxUntil-m.time),collapseLeft=Math.max(0,m.collapseFxUntil-m.time)
+  if(stageLeft){
+   const total=3.4,p=1-stageLeft/total,fade=p<.18?p/.18:stageLeft<.65?stageLeft/.65:1
+   c.save();c.globalAlpha=.9*fade
+   c.fillStyle='#fff6cf2b';c.fillRect(0,0,W,H)
+   for(let i=0;i<18;i++){
+    const a=i*.349+m.stageFxAt*2,r=(26+p*116)*d
+    star(mid+Math.cos(a)*r,cy+Math.sin(a)*r*.55,((i%3)+2)*d,i%2?'#ffb62e':'#fff3b0')
+   }
+   box(mid-146*d,cy-66*d,292*d,132*d,22*d,'#173749e8')
+   label('抵达新高度',mid,cy-35*d,15*d,'#ffdb77')
+   label(m.stageName,mid,cy+1*d,27*d,paper)
+   label('新的风景，正在展开',mid,cy+39*d,13*d,'#c6eef0')
+   c.restore()
+  }
+  if(collapseLeft){
+   const p=collapseLeft/(m.collapseFxUntil-m.collapseFxAt||1),shake=Math.sin(m.time*95)*7*d*p
+   c.save();c.globalAlpha=.68*p
+   c.fillStyle='#741f2b';c.fillRect(0,0,W,H)
+   c.globalAlpha=.98*p
+   box(mid-126*d+shake,cy-48*d,252*d,96*d,18*d,'#321b2be8')
+   label('塔倒了',mid+shake,cy-7*d,31*d,'#ff9274')
+   label('稳住，下一次会更高',mid+shake,cy+28*d,13*d,paper)
+   c.restore()
+  }
  }
  function draw(m){
   buttons.length=0
@@ -305,6 +331,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   box(0,by+14,W,H-by,1,paper)
   if(!done&&!m.panel)attribution(m.level)
   hud(m)
+  fx(m)
   if(m.panel){buttons.length=0;modal(m)}
  }
  return {draw,hit}
