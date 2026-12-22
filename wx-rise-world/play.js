@@ -1,5 +1,8 @@
-const {cities,station,nearby,stop,mapStop}=require('./journey')
+const {cities,station,nearby,stop,mapStop,stageAt}=require('./journey')
 const {sim,charge}=require('./sim'),renderer=require('./render')
+const chainAwards={3:'初露锋芒',5:'稳如泰山',10:'势如破竹',15:'行云流水',20:'登峰造极',30:'出神入化',50:'超凡入圣',100:'天选筑塔师'}
+const chainNotes={3:[523,659,784],5:[392,523,659,784],10:[523,659,784,1047],15:[392,494,587,784,988],20:[523,659,784,1047,1319],30:[392,523,659,784,1047,1319],50:[523,659,784,1047,1319,1568],100:[659,784,988,1319,1568,1976]}
+const welcomeNotes=[[392,523,659],[392,494,587,784],[440,554,659,880],[392,523,659,784,1047],[330,440,554,659,880],[262,392,523,659,784],[220,330,440,659,988],[196,294,392,587,880,1175],[164,247,329,523,784,1047],[146,220,293,440,659,988],[130,196,261,392,587,880],[110,165,220,330,494,740],[98,147,196,294,440,659]]
 module.exports=function play(R,screen,platform){
  const ui=renderer(screen),mem=platform.load()||{},earth=screen.earth
  const m={best:mem.best||0,high:mem.high||0,muted:!!mem.muted,time:0}
@@ -11,9 +14,18 @@ module.exports=function play(R,screen,platform){
  let finger=null,start,last=null,acc=0,notch=0
  function save(){m.unsaved=platform.save({best:m.best,high:m.high,muted:m.muted,city:m.city,farthest:m.farthest})===false}
  function sound(f,v=.09,d=.13,delay=0,k=1){if(!m.muted)platform.note(f,v,d,delay,k)}
+ function melody(notes,v=.082,d=.18,gap=.06){notes.forEach((hz,i)=>sound(hz,v,d,i*(d+gap),1.045))}
+ function welcome(stage){melody(welcomeNotes[stage.id%welcomeNotes.length],.078,.2,.055)}
+ function chainSound(n){melody(chainNotes[n]||[523,659,784],.088,.16,.045)}
+ function collapseSound(){
+  sound(248,.12,.18,0,.48);sound(156,.13,.25,.08,.42);sound(94,.14,.38,.17,.36)
+  sound(58,.15,.6,.28,.31);sound(39,.11,.7,.36,.28)
+ }
  function reset(base=0){
   request++
-  Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false})
+  const stage=stageAt(base)
+  Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false,
+   stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageUntil:base>0?2.8:0,chainMilestone:0})
   if(m.s)m.s.world.free()
   Object.assign(m,{s:sim(R,platform.seed),hold:false,q:0,msg:'',until:0,trail:[],saved:0,previous:m.best,
    pts:0,combo:0,maxCombo:0,streak:0,cam:0,since:2,burst:null,shake:0,record:false})
@@ -137,13 +149,25 @@ module.exports=function play(R,screen,platform){
   }
   if(m.level===100)m.msg='你抵达了太空边缘！'
   if(m.landed||m.level<=10)m.until=m.time+1.3
+  const stage=stageAt(m.level),stageChanged=stage.id!==m.stage
+  const chainAward=chainAwards[s.score]
+  if(stageChanged){
+   m.stage=stage.id;m.stageName=stage.name;m.stageWelcome=stage.welcome;m.stageUntil=m.time+2.8
+   m.msg=stage.welcome
+  }else if(chainAward){
+   m.chainMilestone=s.score;m.msg=s.score+'连搭 · '+chainAward;m.until=m.time+1.8
+  }
   if(m.level>m.farthest||(!m.base&&(s.score>m.best||m.pts>m.high))){
    m.farthest=Math.max(m.farthest,m.level)
    if(!m.base){m.best=Math.max(m.best,s.score);m.high=Math.max(m.high,m.pts)}
    save()
   }
-  const notes=m.record?[523,659,784,1047,1319]:r.star?[659,988,1319]:r.rescue?[440,554,659,880]:r.perfect?[523,784]:[392]
-  notes.forEach((hz,i)=>sound(hz*(r.star?1+.043*Math.min(m.combo,5):1+.04*Math.min(m.streak,6)),.088,.23,.059*i))
+  if(stageChanged)welcome(stage)
+  else if(chainAward)chainSound(s.score)
+  else{
+   const notes=m.record?[523,659,784,1047,1319]:r.star?[659,988,1319]:r.rescue?[440,554,659,880]:r.perfect?[523,784]:[392]
+   notes.forEach((hz,i)=>sound(hz*(r.star?1+.043*Math.min(m.combo,5):1+.04*Math.min(m.streak,6)),.088,.23,.059*i))
+  }
  }
  function step(){
   const s=m.s,e=s.step()
@@ -153,7 +177,8 @@ module.exports=function play(R,screen,platform){
   if(e==='launch'){sound(305,.12,.24,0,2.12);sound(156,.12,.112,0,.52)}
   if(e==='hit'){sound(157,.15,.16,0,.47);sound(312,.066,.1,.024,.46);m.shake=.075;platform.buzz('light')}
   if(e==='fall'){
-   sound(173,.14,.47,0,.29);platform.buzz('heavy');m.hold=false;finger=null;m.shake=.12;m.until=0
+   if(s.reason==='塔倒了')collapseSound();else sound(173,.14,.47,0,.29)
+   platform.buzz('heavy');m.hold=false;finger=null;m.shake=.12;m.until=0
   }
   if(e==='ok')success()
  }

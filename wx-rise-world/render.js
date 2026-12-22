@@ -237,6 +237,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   button('route','旅程',156,sy,55,32)
   label(String(n),mid,sy+43,40*d,fg)
   label(height(n),mid-78*d,sy+44,15*d,fg)
+  if(m.stageName)label(m.stageName,mid,sy+66,12*d,fg)
   coin(mid+51*d,sy+43,9*d);label(m.pts+' 分',mid+85*d,sy+44,14*d,fg)
   const delta=s.center(),offer=s.starX()!==null
   let hint=fall?s.reason:m.until>m.time?m.msg:!ready?'':!s.score?'按住蓄力，松手弹上去':
@@ -245,6 +246,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   if(m.intro)hint='从 '+m.base+' 块出发 · '+(earth&&earth.visible?'地图俯瞰':stop(n)[2])
   if(m.unsaved)hint='暂时无法存档'
   label(hint,n>=3?mid-16*d:mid,sy+81,15*d,fg)
+  if(m.stageUntil>m.time){
+   box(mid-145*d,sy+108,290*d,27*d,13*d,'#173749d9')
+   label(m.stageWelcome||m.stageName,mid,sy+108,12*d,paper)
+  }
   if(n>=3&&ready&&!m.hold)button('look','回望 ↘',W-51,sy+91,74*d,33,ink,milk,13)
   // Keep the full play field touchable. Reserve the bottom for progress.
   const w=Math.min(242,W*.68),y=by+(m.hold?4:0)
