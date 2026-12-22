@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict')
+const {span,widthLabel}=require('./wx-rise-world/earth')
+const {mapStop,height}=require('./wx-rise-world/journey')
+
+// The first three checkpoints are the real-scene onboarding path.
+assert.equal(Math.round(span(0)),240)
+assert(Math.round(span(0))<Math.round(span(3)))
+assert(Math.round(span(3))<Math.round(span(10)))
+assert.equal(mapStop(0)[2],'街角出发')
+assert.equal(mapStop(3)[2],'看见街区边缘')
+assert.equal(mapStop(10)[2],'第一处城市地标')
+assert.equal(height(0),'0 米')
+assert.equal(height(3),'3 米')
+assert.equal(widthLabel(span(0)),'240 米')
+assert.equal(widthLabel(span(10)),'360 米')
+console.log('OK: 0/3/10 real-scene milestones and width labels')

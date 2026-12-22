@@ -1,0 +1,12 @@
+{
+  "deviceOrientation": "portrait",
+  "showStatusBar": false,
+  "permission": {
+    "scope.userFuzzyLocation": {
+      "desc": "用于展示你附近的街区、道路和建筑"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getFuzzyLocation"
+  ]
+}

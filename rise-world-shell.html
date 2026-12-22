@@ -1,0 +1,197 @@
+<!doctype html><html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>歪歪塔 · 街区版</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:#e5f2ed;color:#183949;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main{display:flex;align-items:center;gap:5vw;padding:12px}
+canvas{display:block;width:min(46vh,420px);height:auto;aspect-ratio:1/2;touch-action:none;border-radius:30px;box-shadow:0 13px 56px #19456226;user-select:none;-webkit-touch-callout:none}
+aside{width:300px}
+h1{font-size:32px;line-height:1.25;margin:6px 0 18px}
+p{margin:10px 0}
+small{color:#366b65}
+select{font:inherit;color:inherit;background:#fffef2;border:1px solid #bfd8d0;border-radius:12px;padding:9px 12px;width:100%;margin-top:6px}
+hr{border:0;border-top:1px solid #bdd9d1;margin:14px 0}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+button{font:inherit;cursor:pointer;color:#143749;background:#fffdf1;border:1px solid #c1d6d0;border-radius:12px;padding:8px 12px;flex:1}
+#near{background:#11675e;color:white;flex:1.5}
+button:disabled{opacity:.65;cursor:wait}
+#resetEarth{width:100%;font-size:13px;margin-top:4px}
+#geo{display:block;font-size:14px;color:#155951;font-weight:bold}
+#credit{font-size:11px;color:#446b66;line-height:1.45;margin-top:10px}
+details{font-size:13px;margin:6px 0;color:#25615d}
+summary{cursor:pointer}
+.latlon{display:flex;gap:5px}
+.latlon input{width:36%;min-width:0;border:1px solid #b2cfc8;border-radius:7px;padding:5px}
+.latlon button{padding:6px}
+a{color:inherit}
+@media(max-width:720px){
+ main{display:block;padding:0}
+ canvas{width:min(100vw,42dvh);margin:auto;border-radius:0}
+ aside{width:min(100vw,400px);padding:6px 12px}
+ aside h1,aside p,aside hr,aside>small:first-child{display:none}
+}
+</style>
+<main>
+<canvas width="720" height="1440" aria-label="按住蓄力，松开发射"></canvas>
+<aside><small>歪歪塔　/　街区版</small><h1>从这里到星海</h1>
+<div class="controls"><button id="near">用我的位置</button><button id="demo">上海示例</button></div>
+<small id="geo" role="status">当前为插画。上海示例无需定位。</small>
+<small>仅定位一次。地图服务 OpenFreeMap、EOX 会收到相应区域的图块请求和 IP。游戏不保存坐标。</small>
+<button id="resetEarth" hidden>切回插画并清除出发点</button>
+<details id="point">
+<summary>定位不准？手动指定出发点</summary>
+<small>WGS84 十进制度，先纬度后经度。点击加载会请求对应区域的图块。</small>
+<div class="latlon">
+<input id="lat" aria-label="纬度" placeholder="纬度 31.24" type="number" min="-85" max="85" step="any" autocomplete="off">
+<input id="lon" aria-label="经度" placeholder="经度 121.50" type="number" min="-180" max="180" step="any" autocomplete="off">
+<button id="loadPoint">加载</button>
+</div></details>
+<details id="source"><summary id="sourceLabel">可选 · 用星图云高清卫星照片</summary>
+<small>需自有<a target="_blank" rel="noreferrer" href="https://open.geovisearth.com/support/document?detail=client&amp;docId=59">星图云影像服务</a>令牌，可能消耗配额。仅本页使用，向星图云发送令牌、IP 和图块请求。失败时使用默认地图。</small>
+<div class="latlon"><input style="flex:2" aria-label="星图云 Token" id="hdToken" type="password" autocomplete="off" placeholder="仅在本机输入 Token"><button id="applyHD">选用</button></div>
+</details>
+<p>按住蓄力，松手发射。先看楼房与街道，再慢慢拉远。第 3 块起点「回望」查看出发点。</p>
+<hr>
+<label>试玩起点
+<select id="jump">
+<option value="-1">正式旅程 · 本地存档</option>
+</select></label>
+<small id="status">准备出发…</small>
+<div id="credit">近景为地图绘制，楼高为示意。远景为历史影像。<br>
+<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · 数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a><br>
+<a href="https://cloudless.eox.at/" target="_blank" rel="noreferrer">EOxCloudless</a> by <a href="https://eox.at/" target="_blank" rel="noreferrer">EOX IT Services GmbH</a><br>
+Contains modified Copernicus Sentinel data 2016 &amp; 2017 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · 已叠加游戏画面</div>
+</aside>
+</main>
+<script>
+const mods={},cache={}
+function require(id){
+ if(!cache[id]){
+  const m=cache[id]={exports:{}}
+  mods[id](m,m.exports,require)
+ }
+ return cache[id].exports
+}
+/*BUNDLE*/
+const WXWebAssembly={instantiate:(_,imp)=>WebAssembly.instantiate(Uint8Array.from(atob('/*WASM*/'),v=>v.charCodeAt(0)),imp)}
+const R=require('./rapier'),play=require('./play'),{stop}=require('./journey')
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+ctx.scale(2,2)
+const statusText=document.querySelector('#status'),jump=document.querySelector('#jump')
+const geo=document.querySelector('#geo'),near=document.querySelector('#near'),demo=document.querySelector('#demo'),resetEarth=document.querySelector('#resetEarth')
+let locId=0
+const {aerial,project,widthLabel,span}=require('./earth')
+function menu(active){
+ for(const item of jump.options){
+  const n=+item.value
+  if(n<0||n>=108)continue
+  item.textContent='试玩 '+n+' 块 · '+(active?'图宽约 '+widthLabel(span(n)):stop(n)[2])
+ }
+}
+let lastActive=false
+const earth=aerial(()=>{
+ const img=new Image()
+ img.referrerPolicy='no-referrer'
+ return img
+},text=>{
+ geo.textContent=text;resetEarth.hidden=!earth.active
+ if(lastActive!==earth.active){menu(earth.active);lastActive=earth.active}
+},{
+ surface(w,h){const s=document.createElement('canvas');s.width=w;s.height=h;return s},
+ async get(url,binary){
+  const control=new AbortController(),timer=setTimeout(()=>control.abort(),12000)
+  try{
+   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:control.signal})
+   if(!r.ok)throw Error('图层暂不可用')
+   return await (binary?r.arrayBuffer():r.json())
+  }finally{clearTimeout(timer)}
+ }
+})
+let hd=false
+document.querySelector('#applyHD').onclick=()=>{
+ const field=document.querySelector('#hdToken')
+ if(!hd&&!field.value.trim()){field.focus();return}
+ cancelGeo();hd=!hd;earth.hdKey(hd?field.value:'')
+ field.value='';field.hidden=hd
+ document.querySelector('#sourceLabel').textContent=hd?'已选星图云 · 点击切回默认地图':'可选 · 用星图云高清卫星照片'
+ document.querySelector('#applyHD').textContent=hd?'清除令牌，切回默认地图':'选用'
+ document.querySelector('#source').open=false
+}
+const screenInfo={ctx,W:360,H:720,safe:12,bottom:8,earth}
+const latInput=document.querySelector('#lat'),lonInput=document.querySelector('#lon')
+function cancelGeo(){
+ locId++;near.disabled=false
+ latInput.value='';lonInput.value=''
+ document.querySelector('#point').open=false
+ if(game)game.cancelLocation()
+}
+document.querySelector('#loadPoint').onclick=()=>{
+ const lat=latInput.valueAsNumber,lon=lonInput.valueAsNumber
+ if(!project(lat,lon)){geo.textContent='请填写纬度（±85°）与经度（±180°）。';return}
+ cancelGeo();earth.start(lat,lon,'指定位置')
+}
+function locate(done){
+ const id=++locId
+ near.disabled=true
+ resetEarth.hidden=false
+ geo.textContent='请在浏览器中允许本次定位…'
+ function finish(value,msg){
+  if(locId!==id)return
+  near.disabled=false
+  if(msg)geo.textContent=msg
+  done(value)
+  resetEarth.hidden=!earth.active
+ }
+ if(!navigator.geolocation||!window.isSecureContext)return finish(null,'浏览器不支持定位，请试上海示例。')
+ try{
+  navigator.geolocation.getCurrentPosition(p=>finish(p.coords),e=>finish(null,e.code===1?'未获定位权限，可用上海示例。':'未能获取位置，可重试或用上海示例。'),
+   {enableHighAccuracy:true,maximumAge:30000,timeout:12000})
+ }catch(e){finish(null,'无法使用定位，请试上海示例。')}
+}
+near.onclick=()=>{cancelGeo();earth.off();locate(p=>{if(p)earth.start(p.latitude,p.longitude,'附近',p.accuracy)})}
+demo.onclick=()=>{cancelGeo();earth.start(31.24158,121.49758,'上海示例')}
+resetEarth.onclick=()=>{cancelGeo();earth.off();geo.textContent='已切回插画，出发点已清除。';resetEarth.hidden=true}
+for(const n of [0,3,5,7,10,15,20,30,40,50,60,70,80,100,110,120,130,140]){
+ jump.add(new Option('试玩 '+n+' 块 · '+stop(n)[2],n))
+}
+let game,audio
+const key='rise-world-offline-v1'
+function start(){
+ if(game){game.cancelLocation();game.state.s.world.free()}
+ const n=+jump.value,preview=n>=0
+ statusText.textContent=preview?'自由试玩 · 不写入正式进度':'正式旅程 · 进度保存在当前浏览器'
+ const platform={locate,
+  load(){if(preview)return {farthest:n};try{return JSON.parse(localStorage.getItem(key))}catch{}},
+  save(m){if(preview)return true;try{localStorage.setItem(key,JSON.stringify(m));return true}catch{return false}},
+  unlock(){try{audio=audio||new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}},
+  note(hz,v,d,delay,k){
+   if(!audio)return
+   const at=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain()
+   o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*k,at+d)
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+.01);g.gain.exponentialRampToValueAtTime(.0001,at+d)
+   o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+d+.01)
+  },buzz(){}
+ }
+ game=play(R,screenInfo,platform)
+ if(preview&&game.state.level!==n){
+  Object.assign(game.state,{base:n,view:n,level:n})
+ }
+ game.frame(performance.now())
+}
+function tick(){game.frame(performance.now());requestAnimationFrame(tick)}
+canvas.onpointerdown=e=>{
+ if(!game)return
+ e.preventDefault();canvas.setPointerCapture(e.pointerId)
+ const b=canvas.getBoundingClientRect()
+ game.down((e.clientX-b.left)*360/b.width,(e.clientY-b.top)*720/b.height,e.pointerId,performance.now())
+}
+canvas.onpointerup=e=>game&&game.up(e.pointerId,performance.now())
+canvas.oncontextmenu=e=>e.preventDefault()
+window.onblur=canvas.onpointercancel=document.onvisibilitychange=()=>game&&game.pause()
+R.init().then(()=>{start();jump.onchange=start;tick()}).catch(e=>{statusText.textContent='载入失败 '+e.message;console.error(e)})
+</script>
+<!-- Rapier 3D
+/*LICENSE*/
+-->
+</html>

@@ -1,0 +1,18 @@
+# The workspace contains several unrelated prototypes. This repository tracks
+# only the Rise World project and its validation documents.
+*
+!.gitignore
+!README.md
+!v2.0-roadmap.md
+!rise-world-build.cjs
+!rise-world-check.cjs
+!rise-earth-check.cjs
+!rise-world-milestone-check.cjs
+!rise-world-shell.html
+!歪歪塔-街区版说明.md
+!歪歪塔-街区版真机验收清单.md
+!歪歪塔-附近实景说明.md
+!歪歪塔-设计验证/
+!歪歪塔-设计验证/**
+!wx-rise-world/
+!wx-rise-world/**
