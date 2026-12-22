@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path')
 const read=f=>fs.readFileSync(path.join(__dirname,'wx-rise-world',f))
 let modules=''
-for(const id of ['art','journey','blocks','earth','scenery','render','sim','play','rapier']){
+for(const id of ['art','journey','blocks','earth','atmosphere','scenery','render','sim','play','rapier']){
  modules+="mods['./"+id+"']=function(module,exports,require){\n"+read(id+'.js')+"\n}\n"
 }
 const shell=fs.readFileSync(path.join(__dirname,'rise-world-shell.html'),'utf8')

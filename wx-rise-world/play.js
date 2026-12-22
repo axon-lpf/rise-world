@@ -1,4 +1,5 @@
 const {cities,station,nearby,stop,mapStop,stageAt}=require('./journey')
+const atmosphere=require('./atmosphere')
 const {sim,charge}=require('./sim'),renderer=require('./render')
 const chainAwards={3:'初露锋芒',5:'稳如泰山',10:'势如破竹',15:'行云流水',20:'登峰造极',30:'出神入化',50:'超凡入圣',100:'天选筑塔师'}
 const chainNotes={3:[523,659,784],5:[392,523,659,784],10:[523,659,784,1047],15:[392,494,587,784,988],20:[523,659,784,1047,1319],30:[392,523,659,784,1047,1319],50:[523,659,784,1047,1319,1568],100:[659,784,988,1319,1568,1976]}
@@ -13,6 +14,8 @@ module.exports=function play(R,screen,platform){
  let request=0
  let finger=null,start,last=null,acc=0,notch=0
  function save(){m.unsaved=platform.save({best:m.best,high:m.high,muted:m.muted,city:m.city,farthest:m.farthest})===false}
+ function clock(){return typeof platform.now==='function'?platform.now():Date.now()}
+ function refreshAtmosphere(){m.atmosphere=atmosphere.sample(m.city,clock(),m.weatherOverride)}
  function sound(f,v=.09,d=.13,delay=0,k=1){if(!m.muted)platform.note(f,v,d,delay,k)}
  function melody(notes,v=.082,d=.18,gap=.06){notes.forEach((hz,i)=>sound(hz,v,d,i*(d+gap),1.045))}
  function welcome(stage){melody(welcomeNotes[stage.id%welcomeNotes.length],.078,.2,.055)}
@@ -27,6 +30,7 @@ module.exports=function play(R,screen,platform){
   Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false,
    stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageUntil:base>0?2.8:0,chainMilestone:0})
   if(m.s)m.s.world.free()
+  refreshAtmosphere()
   Object.assign(m,{s:sim(R,platform.seed),hold:false,q:0,msg:'',until:0,trail:[],saved:0,previous:m.best,
    pts:0,combo:0,maxCombo:0,streak:0,cam:0,since:2,burst:null,shake:0,record:false})
   finger=null;acc=0
@@ -194,6 +198,7 @@ module.exports=function play(R,screen,platform){
   while(acc>=1/120){step();acc-=1/120}
   if(m.s.phase!=='fall'&&m.s.phase!=='end')m.cam+=(m.s.top()-m.cam)*(1-Math.exp(-dt*9))
   m.shake*=Math.exp(-dt*14)
+  if(!m.atmosphere||m.atmosphereAt==null||clock()-m.atmosphereAt>30000){m.atmosphereAt=clock();refreshAtmosphere()}
   ui.draw(m)
  }
  reset(station(m.farthest))

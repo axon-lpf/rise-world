@@ -302,7 +302,24 @@ module.exports=function scenery(c,W,H){
    c.save();c.translate(x,y);c.rotate(t*.08);c.strokeStyle='#61e4e3b0';c.lineWidth=7;c.beginPath();c.arc(0,0,r,.2,Math.PI*1.82);c.stroke();c.strokeStyle='#c797ff8c';c.lineWidth=3;c.beginPath();c.arc(0,0,r-13,Math.PI*1.1,Math.PI*2.8);c.stroke();c.restore()
   })
  }
- return function draw(n,t,city,look){
+  function atmosphereOverlay(a,t){
+   if(!a)return
+   const id=a.period&&a.period.id,weather=a.weather||{}
+   if(id==='dawn'||id==='dusk'){
+    const g=c.createLinearGradient(0,0,0,720);g.addColorStop(0,id==='dawn'?'#ffb27a22':'#ef6f6f2c');g.addColorStop(1,id==='dawn'?'#ffdcae44':'#6b397f22')
+    rect(0,0,360,720,g)
+   }else if(id==='night')rect(0,0,360,720,'#08153c2a')
+   if(weather.cloud)for(let i=0;i<5;i++)cloud((i*97+t*2)%430-60,135+(i*83)%380,1.2+weather.cloud*.65,'#d9efff'+Math.round(35+weather.cloud*55).toString(16))
+   if(weather.rain)for(let i=0;i<34;i++){
+    const x=(i*67+t*90)%390-15,y=(i*43+t*220)%690
+    line(x,y,x-5,y+16,'#b9e8ff99',1.4)
+   }
+   if(weather.snow)for(let i=0;i<28;i++){
+    const x=(i*83+t*18)%390-15,y=(i*59+t*34)%690
+    oval(x,y,2.4,2.4,'#fffde6cc')
+   }
+  }
+  return function draw(n,t,city,look,atmosphere){
   c.save();c.scale(W/360,H/720)
   const dusk=ramp(n,44,80),night=ramp(n,75,101)
   const g=c.createLinearGradient(0,0,0,720)
@@ -357,6 +374,7 @@ module.exports=function scenery(c,W,H){
    },-.15)
   })
   if(look&&n>=10&&n<76)lamp(88,353,t)
+  atmosphereOverlay(atmosphere,t)
   c.restore()
  }
 }

@@ -74,10 +74,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
  }
  function landscape(m,look){
   const n=look?m.level:m.view
-  if(!earth||!earth.active){scenery(n,m.time,m.city,look);return}
-  if(n>100)scenery(n,m.time,m.city,look)
+  if(!earth||!earth.active){scenery(n,m.time,m.city,look,m.atmosphere);return}
+  if(n>100)scenery(n,m.time,m.city,look,m.atmosphere)
   const ok=earth.draw(c,W,H,n,look)
-  if(!ok&&n<=100)scenery(n,m.time,m.city,look)
+  if(!ok&&n<=100)scenery(n,m.time,m.city,look,m.atmosphere)
  }
  function attribution(n){
   if(!earth||!earth.active)return
@@ -238,6 +238,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
   label(String(n),mid,sy+43,40*d,fg)
   label(height(n),mid-78*d,sy+44,15*d,fg)
   if(m.stageName)label(m.stageName,mid,sy+66,12*d,fg)
+  if(m.atmosphere)label((m.atmosphere.weather.icon||'')+' '+m.atmosphere.label,mid,sy+86,11*d,fg)
   coin(mid+51*d,sy+43,9*d);label(m.pts+' 分',mid+85*d,sy+44,14*d,fg)
   const delta=s.center(),offer=s.starX()!==null
   let hint=fall?s.reason:m.until>m.time?m.msg:!ready?'':!s.score?'按住蓄力，松手弹上去':
@@ -245,10 +246,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
    offer?'对准星星可加分':'再搭 '+(to-n)+' 块到观景台'
   if(m.intro)hint='从 '+m.base+' 块出发 · '+(earth&&earth.visible?'地图俯瞰':stop(n)[2])
   if(m.unsaved)hint='暂时无法存档'
-  label(hint,n>=3?mid-16*d:mid,sy+81,15*d,fg)
+  label(hint,n>=3?mid-16*d:mid,sy+103,15*d,fg)
   if(m.stageUntil>m.time){
-   box(mid-145*d,sy+108,290*d,27*d,13*d,'#173749d9')
-   label(m.stageWelcome||m.stageName,mid,sy+108,12*d,paper)
+   box(mid-145*d,sy+130,290*d,27*d,13*d,'#173749d9')
+   label(m.stageWelcome||m.stageName,mid,sy+130,12*d,paper)
   }
   if(n>=3&&ready&&!m.hold)button('look','回望 ↘',W-51,sy+91,74*d,33,ink,milk,13)
   // Keep the full play field touchable. Reserve the bottom for progress.
