@@ -71,7 +71,7 @@ R.init().then(()=>{
  for(let j=1;j<=7;j++){
   frame(300);shoot();assert.equal(m.level,j)
   if(j===3){
-   tap(309,127);assert.equal(m.panel,'look')
+   tap(312,36);assert.equal(m.panel,'look')
    const pos=m.s.pieces[2].b.translation().x;frame(3000)
    assert.equal(m.s.pieces[2].b.translation().x,pos)
    tap(180,659);assert.equal(m.panel,'');assert(!m.hold)

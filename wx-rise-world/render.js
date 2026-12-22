@@ -250,7 +250,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth})=>{
    box(mid-145*d,sy+130,290*d,27*d,13*d,'#173749d9')
    label(m.stageWelcome||m.stageName,mid,sy+130,12*d,paper)
   }
-  if(n>=3&&ready&&!m.hold)button('look','回望 ↘',W-51,sy+91,74*d,33,ink,milk,13)
+  // Secondary sightseeing action belongs with the top navigation, not in the
+  // middle of the charge hint. Keep it quiet and compact so the play field
+  // remains visually focused on the next brick.
+  if(n>=3&&ready&&!m.hold)button('look','看风景',W-48*d,sy,68*d,31*d,'#fffef2cc',ink,12*d)
   // Keep the full play field touchable. Reserve the bottom for progress.
   const w=Math.min(242,W*.68),y=by+(m.hold?4:0)
   box(mid-w*.5,y-21,w,51,25,ready?'#b6442a':ink)
