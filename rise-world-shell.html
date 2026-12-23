@@ -59,6 +59,7 @@ a{color:inherit}
 </select></label>
 <small id="status">准备出发…</small>
 <div id="credit">近景为地图绘制，楼高为示意。远景为历史影像。<br>
+天气服务启用时使用 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>。<br>
 <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> · 数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a><br>
 <a href="https://cloudless.eox.at/" target="_blank" rel="noreferrer">EOxCloudless</a> by <a href="https://eox.at/" target="_blank" rel="noreferrer">EOX IT Services GmbH</a><br>
 Contains modified Copernicus Sentinel data 2016 &amp; 2017 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · 已叠加游戏画面</div>
@@ -175,6 +176,14 @@ function start(){
  const n=+jump.value,preview=n>=0
  statusText.textContent=preview?'自由试玩 · 不写入正式进度':'正式旅程 · 进度保存在当前浏览器'
  const platform={locate,preview:preview?n:null,
+  async weather(endpoint,city){
+   const control=new AbortController(),timer=setTimeout(()=>control.abort(),8000)
+   try{
+    const r=await fetch(endpoint+'?city='+encodeURIComponent(city),{credentials:'omit',signal:control.signal})
+    if(!r.ok)throw Error('weather unavailable')
+    return await r.json()
+   }finally{clearTimeout(timer)}
+  },
   load(){if(preview)return {farthest:n};try{return JSON.parse(localStorage.getItem(key))}catch{}},
   save(m){if(preview)return true;try{localStorage.setItem(key,JSON.stringify(m));return true}catch{return false}},
   unlock:sound.unlock,sfx:sound.play,stopSound:sound.stop,buzz(){}

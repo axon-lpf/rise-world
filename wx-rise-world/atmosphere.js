@@ -26,9 +26,13 @@ function weatherFor(city,day){
 }
 function sample(city,now,forced){
  const date=new Date(now==null?Date.now():now)
- const period=periodAt(date.getHours())
+ // All selectable real cities use China Standard Time.
+ const local=city?new Date(date.getTime()+8*3600000):date
+ const period=periodAt(city?local.getUTCHours():local.getHours())
  const day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000
- const value=forced&&weather.find(w=>w.id===forced||w.name===forced)||weatherFor(city,day)
- return {period,weather:value,label:period.name+' · '+value.name,source:forced?'手动':'离线回退'}
+ const override=forced&&weather.find(w=>w.id===forced||w.name===forced)
+ const value=override||(city?null:weatherFor(city,day))
+ return {period,weather:value||{id:'unknown',cloud:0,rain:0,snow:0},
+  label:period.name+(value?' · '+value.name:''),source:override?'手动':city?'无天气数据':'插画'}
 }
 module.exports={periods,weather,periodAt,weatherFor,sample}

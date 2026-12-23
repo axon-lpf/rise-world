@@ -265,7 +265,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   if(m.panel==='origin'){
    board(386)
    label('选择出发地',mid,cy-159,21)
-   label('原创城市插画 · 江湾为虚构样城',mid,cy-130,13,teal)
+   label(require('./weather-config').endpoint?'选城发送城市名 · Open-Meteo.com':'原创城市插画 · 江湾为虚构样城',mid,cy-130,13,teal)
    const dx=card*.22
    cities.forEach(([title],i)=>{
     const cur=i===m.city,rec=i===m.suggestion&&!!i
@@ -340,6 +340,14 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    const advice=/左|小/.test(s.reason)?'下次晚一点松':/右|过头/.test(s.reason)?'下次早一点松':'试试往另一侧接'
    const canRevive=m.revives>0
    const route=m.farthest>=3&&n>=3
+   if(route&&!canRevive&&m.canWatchAd&&!m.adUsed){
+    label(m.adNotice||'看完视频可保留分数继续一次',mid,cy+24,13,'#a3472c')
+    button('adRevive',m.adPending?'正在加载视频…':'看视频 · 从 '+station(n)+' 块复活',mid,cy+65,card-42,43,orange,milk,16)
+    button('restart','免费开新局',mid-card*.21,cy+113,card*.4,35,soft)
+    button('again','从地面重来',mid+card*.21,cy+113,card*.4,35,soft)
+    button('look','看风景',mid,cy+151,112,28,soft,ink,13)
+    return
+   }
    const note=canRevive?'保留 '+m.pts+' 分 · 累计 '+m.built+' 块 · 连搭归零':route?'开新局清空分数和奖励进度':advice
    label(m.unsaved?'存档失败，退出后可能丢失进度':note,mid,cy+24,13,'#a3472c')
    const primary=canRevive?'用 1 颗心 · 从 '+station(n)+' 块继续':route?'从 '+station(n)+' 块开新局':'从地面再来'
@@ -372,6 +380,12 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
     heart(mid-85*d,sy+95,10*d)
    }
    label(hint,mid+(reward?9*d:0),sy+95,15*d,reward?'#ffdf82':fg)
+   const discoveryAge=m.discoveryAt==null?Infinity:m.time-m.discoveryAt
+   const discovery=discoveries.at(m.discoveryStep)
+   if(discovery&&discoveryAge>=0&&discoveryAge<1.65&&!m.hold){
+    box(mid-81*d,sy+106*d,162*d,22*d,11*d,'#13354de8')
+    label('星图点亮 · '+discovery.name,mid,sy+117*d,12*d,'#ffe29b')
+   }
   }
   // Keep the full play field touchable. Reserve the bottom for progress.
   const w=Math.min(242,W*.68),y=by+(m.hold?4:0)

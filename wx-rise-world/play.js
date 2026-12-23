@@ -1,5 +1,6 @@
 const {cities,station,nearby,stop,mapStop,stageAt,planetName}=require('./journey')
 const atmosphere=require('./atmosphere')
+const weather=require('./weather')
 const discoveries=require('./discoveries')
 const {sim,charge}=require('./sim'),renderer=require('./render')
 const chainAwards={3:'初露锋芒',5:'稳如泰山',10:'势如破竹',15:'行云流水',20:'登峰造极',30:'出神入化',50:'超凡入圣',100:'天选筑塔师'}
@@ -20,8 +21,13 @@ module.exports=function play(R,screen,platform){
  m.planet=Number.isInteger(mem.planet)&&mem.planet>0&&mem.planet<10000?mem.planet:0
  m.canLocate=typeof platform.locate==='function'
  m.canOpenSetting=typeof platform.openSetting==='function'
+ m.canWatchAd=typeof platform.watchAd==='function'
+ m.adUsed=false;m.adPending=false;m.adNotice=''
  m.city=cities[mem.city]?mem.city:0
  let request=0
+ const weatherClient=weather.client(platform.weather,city=>{
+  if(city===cities[m.city][0])refreshAtmosphere()
+ })
  let finger=null,start,last=null,acc=0,notch=0
  function save(){m.unsaved=platform.save({best:m.best,high:m.high,runHigh:m.runHigh,muted:m.muted,
   haptics:m.haptics,city:m.city,farthest:m.farthest,planet:m.planet})===false}
@@ -33,7 +39,8 @@ module.exports=function play(R,screen,platform){
  function clock(){return typeof platform.now==='function'?platform.now():Date.now()}
  function refreshAtmosphere(){
   m.atmosphereAt=clock()
-  m.atmosphere=atmosphere.sample(m.city,m.atmosphereAt,m.weatherOverride)
+  const current=weatherClient.current(m.city?cities[m.city][0]:null,m.atmosphereAt)
+  m.atmosphere=atmosphere.sample(m.city,m.atmosphereAt,m.weatherOverride||current)
  }
  // A new press must work immediately, even during the reward tail.
  let focusUntil=0
@@ -48,12 +55,14 @@ module.exports=function play(R,screen,platform){
  }
  function silence(){focusUntil=0;if(platform.stopSound)platform.stopSound()}
  function buzz(strength){if(m.haptics&&platform.buzz)platform.buzz(strength)}
- function reset(base=0,revive=false){
+ function reset(base=0,revive=false,ad=false){
   request++
   silence()
   const stage=stageAt(base)
-  if(!revive){m.revives=0;m.earned=0;m.pts=0;m.built=0}
+  if(!revive){m.revives=0;m.earned=0;m.pts=0;m.built=0;m.adUsed=false}
+  else if(ad)m.adUsed=true
   else m.revives--
+  m.adPending=false;m.adNotice=''
   Object.assign(m,{gift:false,goal:reviveGoals[m.earned],eventAt:null,lookAt:null,discoveryAt:null,discoveryStep:null,reviveAt:revive?m.time:null})
   Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false,
    stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageFxUntil:0,stageFxAt:0,fallAt:0,pendingSlip:false,chainMilestone:0,chainTitle:''})
@@ -119,6 +128,7 @@ module.exports=function play(R,screen,platform){
   try{platform.locate(finish)}catch(e){finish()}
  }
  function action(key){
+  if(m.adPending)return
   if(key==='mute'){m.muted=!m.muted;save();if(m.muted)silence();else sound('land');return}
   if(key==='haptics'&&m.canVibrate){m.haptics=!m.haptics;save();if(m.haptics)buzz('light');return}
   if(m.s.phase!=='ready'&&m.s.phase!=='end')return
@@ -169,6 +179,18 @@ module.exports=function play(R,screen,platform){
   if(key==='resume')return reset(station(m.farthest))
   if(key==='restart'&&m.s.phase==='end'&&!m.revives)return reset(station(m.level))
   if(key==='revive'&&m.s.phase==='end'&&m.revives>0)return reset(station(m.level),true)
+  if(key==='adRevive'&&m.s.phase==='end'&&m.level>=3&&!m.revives&&m.canWatchAd&&!m.adUsed){
+   const ended=m.s
+   m.adPending=true;m.adNotice='正在加载视频…'
+   function finish(ok){
+    if(m.s!==ended||!m.adPending)return
+    m.adPending=false
+    if(ok===true&&m.s.phase==='end'&&!m.revives&&!m.adUsed)return reset(station(m.level),true,true)
+    m.adNotice='未完成视频，可直接开新局'
+   }
+   try{Promise.resolve(platform.watchAd()).then(finish,()=>finish(false))}catch(e){finish(false)}
+   return
+  }
  }
  function down(x,y,id,now){
   if(finger!==null)return
@@ -255,7 +277,7 @@ module.exports=function play(R,screen,platform){
   if(!stageChanged)buzz(m.gift?'medium':'light')
   // Only one fanfare per landing. A stage subsumes simultaneous bonuses.
   if(stageChanged)celebrate(stage)
-  else if(discovery&&!m.gift&&!chainAward){highlight(discovery.sound,.85);buzz('light')}
+  else if(discovery&&!m.gift){highlight(discovery.sound,.85);buzz('light')}
   else if(m.gift)highlight('gift',1.04)
   else if(chainAward)sound('chain',pitch(s.score>100?scale[(s.score/50)%scale.length]-4:chainSteps.indexOf(s.score)-2))
   else if(m.record)sound('record')

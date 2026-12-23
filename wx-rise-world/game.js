@@ -40,7 +40,15 @@ const sound=require('./audio')({
   return p
  }
 })
+const watchAd=require('./reward-ad').rewarded(wx,require('./ad-config').rewardedVideoAdUnitId)
 const platform={
+ watchAd,
+ weather(endpoint,city){
+  return new Promise((resolve,reject)=>{
+   wx.request({url:endpoint+'?city='+encodeURIComponent(city),timeout:8000,
+    success:r=>r.statusCode===200?resolve(r.data):reject(Error('weather unavailable')),fail:reject})
+  })
+ },
  load(){try{return wx.getStorageSync(key)}catch(e){}},
  save(v){try{wx.setStorageSync(key,v);return true}catch(e){return false}},
  openSetting(done){
