@@ -7,10 +7,11 @@ function tint(a,b,f){
  const ch=i=>Math.round(mix((a>>i)&255,(b>>i)&255,f))
  return 'rgb('+ch(16)+','+ch(8)+','+ch(0)+')'
 }
-module.exports=function scenery(c,W,H,orbits){
+module.exports=function scenery(c,W,H,orbits,bounds){
  const {box,oval,line,poly,cloud,star}=art(c)
  const solar=require('./solar')(c,orbits,W,H)
  const interstellar=require('./interstellar')(c,orbits)
+ const skyfield=require('./starfield')(c,H,bounds)
  let evening=false
  const navy='#264b62',milk='#fff9dd',peach='#ff8c63',leaf='#399c89'
  function at(x,y,s,fn,angle=0){
@@ -306,7 +307,6 @@ module.exports=function scenery(c,W,H,orbits){
     const x=(i*71+t*4)%430-35,y=104+(i*97)%430
     oval(x,y,28+14*Math.sin(i),18+9*Math.cos(i),'#b47bdf2b')
    }
-   for(let i=0;i<12;i++)star((i*89+t*9)%390-15,126+(i*53)%420,1.4+(i%3),milk)
   })
   fade(ring*(1-galaxy),()=>{
    const x=266+Math.sin(t*.22)*10,y=222+Math.cos(t*.16)*10,r=31+ring*18
@@ -355,7 +355,8 @@ module.exports=function scenery(c,W,H,orbits){
     oval(x,y,2.4,2.4,'#fffde6cc')
    }
   }
- return function draw(n,t,city,look,atmosphere,elapsed=Infinity,planetSeed=0,cardBottom=0){
+ return function draw(n,m,look,elapsed){
+  const {time:t,city,atmosphere,planet:planetSeed}=m
   c.save();c.scale(W/360,H/720)
   const period=atmosphere&&atmosphere.period.id
   evening=period==='night'||period==='dusk'
@@ -367,17 +368,15 @@ module.exports=function scenery(c,W,H,orbits){
   g.addColorStop(.68,tint(sky[1],0x10366f,Math.max(dusk*.6,night)))
   g.addColorStop(1,tint(sky[2],0x30215d,night))
   rect(0,0,360,720,g)
-  if(n>118&&orbits)fade(ramp(n,118,155)*.78,()=>orbits.draw(c,'dust.jpg',0,0,360,720))
+  if(n>118&&orbits)fade(ramp(n,118,155)*.78,()=>{
+   const u=t*.009+n*.004+(m.skySeed%360)*Math.PI/180
+   orbits.draw(c,'dust.jpg',-23+21*Math.sin(u),-41+40*Math.cos(u*.72),406,802)
+  })
   fade(period==='night'?1:ramp(n,65,94),()=>{
-   for(let j=0;j<100;j++){
-    const x=(j*83+16)%361,y=j*167%710
-    if(j%9)oval(x,y,.9,.9,'#d5f6ffbd')
-    else star(x,y,2+.9*Math.sin(t+j),milk)
-   }
    if(n>130&&!orbits)fade(ramp(n,130,140),()=>{
     for(let i=0;i<16;i++)oval(28*i,615-i*31,83,75,'#d887de13')
-    for(let i=0;i<110;i++)oval((i*47)%360,645-((i*47)%360)*1.32+36*Math.sin(i),1.1,1.1,milk)
    })
+   skyfield(n,m,look,elapsed)
   })
   fade(1-ramp(n,54,59),()=>{
    if(period==='night'){
@@ -391,7 +390,7 @@ module.exports=function scenery(c,W,H,orbits){
   })
   if(n>67&&n<125)fade(ramp(n,67,80)*(1-ramp(n,110,125)),()=>planet(n,t,look,elapsed))
   if(n>=1000)fade(ramp(n,1000,1030),()=>cosmic(n,t,look,elapsed))
-  if(n>108)solar(n,t,look,cardBottom)
+  if(n>108)solar(n,t,look,bounds.cardBottom)
   if(n>=640&&n<1000)interstellar(n,t,look,planetSeed)
   if(look&&n<10){
    river(n,t,city)

@@ -193,10 +193,14 @@ R.init().then(()=>{
  assert.equal(tower.m.level,6);assert.equal(tower.m.s.pieces.length,1)
  checkLift(5)
  tower.close()
- const life=setup(73,{farthest:200})
+ let skyClock=12345
+ const life=setup(73,{farthest:200},{now:()=>skyClock})
  life.tap(156,36);life.tap(180,460)
+ const originalSky=life.m.skySeed
+ skyClock+=10000
  stack(life,5);assert.equal(life.m.revives,1)
  fail(life);life.tap(180,433)
+ assert.equal(life.m.skySeed,originalSky)
  assert.equal(life.m.base,5);assert.equal(life.m.farthest,200)
  assert.equal(life.m.goal-life.m.built,15)
  assert.equal(life.sounds.at(-1)[1],'revive')
@@ -204,6 +208,7 @@ R.init().then(()=>{
  assert.equal(life.m.built,10);assert.equal(life.m.goal-life.m.built,10)
  fail(life);life.tap(180,433)
  assert.equal(life.m.level,10);assert.equal(life.m.built,0);assert.equal(life.m.farthest,200)
+ assert.notEqual(life.m.skySeed,originalSky)
  fail(life);life.tap(114,484)
  assert.equal(life.m.level,0);assert.equal(life.m.pts,0);assert.equal(life.m.earned,0)
  life.close()

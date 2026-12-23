@@ -9,7 +9,6 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  let cam=0,dy=0,spaceView=0
  const X=x=>ox+x*k,Y=y=>lip+(cam-y)*k+dy
  const palette=[['#ff8972','#c54a43'],['#ffb760','#d67533'],['#55d2bf','#218c90'],['#71b8fc','#416ace'],['#a994fa','#7356ca']]
- const scenery=require('./scenery')(c,W,H,orbits)
  const events=require('./events')(c,W,H,orbits)
  const darkSky=m=>m.view>57||(!(earth&&earth.visible)&&m.atmosphere.period.id==='night')
  c.lineCap='round';c.lineJoin='round'
@@ -118,7 +117,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   const n=override==null?(look?m.level:m.view):override
   const at=look?m.lookAt:m.eventAt
   const elapsed=at==null?Infinity:m.time-at
-  const drawScene=()=>scenery(n,m.time,m.city,look,m.atmosphere,elapsed,m.planet,cardBottom)
+  const drawScene=()=>scenery(n,m,look,elapsed)
   if(!earth||!earth.active){drawScene();return}
   if(n>100)drawScene()
   const ok=earth.draw(c,W,H,n,look)
@@ -213,6 +212,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  const capsule=menu&&menu.left>W/2&&menu.left<W&&menu.height>0&&Number.isFinite(menu.top)
  const sy=capsule?Math.max(safe+17,menu.top+menu.height/2):safe+24
  const cardBottom=sy+65+89*d
+ const scenery=require('./scenery')(c,W,H,orbits,{cardBottom,top:sy+117,bottom:lip-3.22*k})
  const navScale=Math.min(1,((capsule?menu.left:W-98)-18)/240)
  const navX=x=>10+x*navScale
  function navigation(m,look){

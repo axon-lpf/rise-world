@@ -66,7 +66,10 @@ module.exports=function play(R,screen,platform){
   request++
   silence()
   const stage=stageAt(base)
-  if(!revive){m.revives=0;m.earned=0;m.pts=0;m.built=0;m.adUsed=false}
+  if(!revive){
+   m.revives=0;m.earned=0;m.pts=0;m.built=0;m.adUsed=false
+   m.skySeed=clock()>>>0
+  }
   else if(ad)m.adUsed=true
   else m.revives--
   m.adPending=false;m.adNotice=''
