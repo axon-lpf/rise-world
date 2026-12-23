@@ -3,9 +3,14 @@
 const tau=2*Math.PI
 const colors=['#b6d9ff','#dcefff','#fff9eb','#ffdfb9']
 const wrap=(x,span)=>((x%span)+span)%span
+function encounter(n,chance){
+ if(n<300||n>=400)return 'single'
+ return chance<.12?'shower':chance<.19?'comet':chance<.25?'eclipse':'single'
+}
 module.exports=function starfield(c,H,bounds){
  const {star,poly}=require('./art')(c)
- let seed,state,layers,meteor,next
+ const sky=require('./deep-sky')(c)
+ let seed,state,layers,meteor,next,rareAfter,previous
  function random(){
   state=(Math.imul(state,1664525)+1013904223)>>>0
   return state/4294967296
@@ -23,7 +28,7 @@ module.exports=function starfield(c,H,bounds){
    }
    return {depth,stars}
   })
-  next=null;meteor=null
+  next=null;meteor=null;rareAfter=0;previous=''
  }
  function disc(x,y,r,color){
   c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
@@ -62,6 +67,28 @@ module.exports=function starfield(c,H,bounds){
   c.globalAlpha=alpha;disc(0,0,1.9*flare,'#fffefa')
   c.restore()
  }
+ function special(s,u){
+  if(s.type==='shower'){
+   for(const track of s.tracks){
+    const phase=(u*s.duration-track.delay)/track.duration
+    if(phase>0&&phase<1)streak(track,phase)
+   }
+   return
+  }
+  // Undo the different aspect ratios of the logical sky and game screen.
+  c.save()
+  if(s.type==='comet'){
+   c.translate(368-399*u,s.top+s.room*(.15+.72*u))
+   c.scale(1,2*W/H)
+   c.globalAlpha*=Math.min(1,u*5,(1-u)*5)
+   sky.comet(0,0,Math.PI-Math.atan2(.72*s.room*H,798*W),.65,u*s.duration)
+  }else{
+   c.translate(s.cx,s.top+s.room*.49);c.scale(1,2*W/H)
+   sky.eclipse(0,0,Math.min(20,s.room*H/(6*W)),u)
+  }
+  c.restore()
+ }
+ const W=bounds.width||360
  return function draw(n,m,look,elapsed){
   if(!layers||seed!==m.skySeed)begin(m.skySeed)
   const t=m.time,rise=Math.max(0,n-65),alpha=c.globalAlpha
@@ -84,21 +111,46 @@ module.exports=function starfield(c,H,bounds){
   if(n<100){next=null;meteor=null;return}
   // Use the game clock so backgrounding never queues missed meteors.
   if(next===null)next=t+4.5+random()*2.5
-  if(elapsed<3.85||(!look&&(m.panel||m.s.phase==='fall'||m.s.phase==='end'||
-    (m.discoveryAt!=null&&t-m.discoveryAt<1.65)))){
+  if(elapsed<3.85||m.panel==='skyReplay'||(!look&&(m.panel||m.s.phase==='fall'||m.s.phase==='end'||
+    (m.discoveryAt!=null&&t-m.discoveryAt<(m.discoveryStep>=320?3.85:1.65))))){
    meteor=null
    next=Math.max(next,t+.65)
    return
   }
   if(t>=next){
    meteor=start(t,look)
+   // Substitute a rare sighting for a regular meteor, never add a second
+   // timer. Keep a quiet interval and avoid back-to-back repeats.
+   if(meteor&&n>=300&&n<400&&t>=rareAfter){
+    const type=encounter(n,random())
+    if(type!=='single'&&type!==previous){
+     previous=type;rareAfter=t+24
+     const top=bounds.top*720/H,room=(look?282:bounds.bottom*720/H)-top
+     Object.assign(meteor,{type,top,room,duration:type==='eclipse'?4.3:2.8,cx:look?266:282})
+     if(type==='shower'){
+      const {dx,dy}=meteor
+      meteor.tracks=Array.from({length:7},(_,i)=>({
+       x:(dx>0?8:352)+Math.sign(dx)*random()*90,y:top+random()*(room-dy),
+       dx,dy,warm:i===4,delay:i*.258,duration:.64+random()*.5,length:35+random()*38
+      }))
+     }
+    }
+   }
    next=t+8+random()*8
   }
   if(meteor&&meteor.look!==look)meteor=null
   if(meteor){
    const u=(t-meteor.at)/meteor.duration
-   if(u>=1)meteor=null
-   else if(u>0)streak(meteor,u)
+   if(u>=1||meteor.type&&(n<300||n>=400))meteor=null
+   else if(u>0){
+    if(meteor.type){
+     const focus=!look&&(m.hold||m.s.phase!=='ready')
+     if(focus)c.globalAlpha*=.32
+     special(meteor,u)
+     c.globalAlpha=alpha
+    }else streak(meteor,u)
+   }
   }
  }
 }
+module.exports.encounter=encounter

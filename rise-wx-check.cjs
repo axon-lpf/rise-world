@@ -47,7 +47,7 @@ function down(x,y){events.TouchStart({touches:[{clientX:x,clientY:y,identifier:2
 function up(){events.TouchEnd({changedTouches:[{identifier:2}]})}
 function tap(x,y){down(x,y);up();step()}
 function visible(text){assert(labels.some(s=>s.includes(text)),text+' missing in '+labels.join(' '))}
-ready.then(()=>{
+ready.then(async()=>{
  clearTimeout(fail)
  visible('太阳系 · 火星');visible('看风景')
  tap(155,66);visible('震动 · 开');visible('单局最高分')
@@ -88,5 +88,23 @@ ready.then(()=>{
  tap(155,66);visible('从 200 块出发')
  tap(188,460);visible('按住蓄力');visible('太阳系 · 火星')
  assert.equal(store.farthest,200)
+ // Cold launch from an existing save. Play, view the new discovery,
+ // and return to the exact tower without touching a real WeChat profile.
+ Object.assign(store,{farthest:340})
+ const restarted=new Promise(resolve=>{started=resolve})
+ delete require.cache[require.resolve('./wx-rise-world/game')]
+ require('./wx-rise-world/game')
+ await restarted
+ step(320);visible('木星风暴');visible('彗星过境')
+ down(188,725);step(665);up();step(2400)
+ visible('341')
+ assert.equal(store.farthest,341)
+ const count=pulses.length
+ tap(155,66);visible('已发现 6/8')
+ tap(188,428);visible('木星到土星');visible('木卫二冰原')
+ tap(188,539);step(620);visible('返回星图');visible('木卫二冰原')
+ tap(188,725);tap(188,580);tap(248,562)
+ visible('341');visible('按住蓄力')
+ assert.equal(pulses.length,count);assert.equal(store.farthest,341)
  console.log('OK: wx entry with simulated touch, permission denial, look, pause, mute, packaged sounds and checkpoint')
 }).catch(e=>{console.error(e);process.exitCode=1})

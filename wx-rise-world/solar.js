@@ -13,7 +13,9 @@ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
 function approach(i,n){
  const at=route[i][0],prev=i?route[i-1][0]:100
  const start=at-Math.min(20,(at-prev)*.6)
- const near=smooth((n-start)/(at-start-1))
+ // At 380 the rings resolve for the first time. Keep Saturn distant
+ // until 400 even if the player spends a long time in the scenery view.
+ const near=at===400?.64*smooth(n-start+1)+.36*smooth((n-start)/19):smooth((n-start)/(at-start-1))
  const arrive=smooth(n-at+1)
  const leave=i+1<route.length?route[i+1][0]:700
  const depart=smooth((n-leave+5)/5)
@@ -43,10 +45,10 @@ module.exports=function solar(c,orbits,W=360,H=720){
   for(let i=0;i<route.length;i++){
   const entry=route[i],p=approach(i,n)
   if(p.opacity<=0)continue
-  const settle=i===0&&!look?267:x
+  const settle=i===0&&!look?267:entry[0]===400&&!look?123:x
   const offset=i===0?0:look?105:i===1?-58:128
   const px=settle+offset*(1-.24*p.near)*(1-p.arrive)-p.depart*45
-  const py=y-(look?45:16)*(1-p.arrive)
+  const py=y-(entry[0]===400?52:look?45:16)*(1-p.arrive)
   c.save();c.globalAlpha*=fade*p.opacity
   // Undo the sky's aspect stretch for round bodies and their rings.
   c.translate(px,py);c.scale(p.scale,p.scale*2*W/H)
@@ -60,7 +62,12 @@ module.exports=function solar(c,orbits,W=360,H=720){
     const r=entry[3],px=3*Math.sin(t*.12),py=0
    if(entry[2]==='rings0.png'){
     if(!orbits||!orbits.giant(c,0,px,py,r,-.28)){
-     c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fillStyle='#bca482';c.fill()
+     c.save();c.translate(px,py);c.rotate(-.28)
+     c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fillStyle='#bca482';c.fill()
+     c.scale(1,.22)
+     c.beginPath();c.arc(0,0,1.57*r,-.85,Math.PI+.85)
+     c.lineWidth=22;c.strokeStyle='#ead5a9';c.stroke()
+     c.restore()
     }
    }else if(!orbits||!orbits.globe(c,entry[2],px,py,r)){
     const g=c.createLinearGradient(px-r,py-r,px+r,py+r)

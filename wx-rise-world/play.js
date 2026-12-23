@@ -119,8 +119,15 @@ module.exports=function play(R,screen,platform){
   if(name==='look'){
    m.stageFxUntil=0;m.eventAt=null;m.lookAt=m.time
    const stage=stageAt(m.level),visit=encounterAt(m.level)
-   if(stage.cue&&(!visit||visit.at===stage.at))sound(stage.cue,stagePitch(stage.at))
+   const crossing=discoveries.crossing(m.level)
+   if(crossing)sound(crossing.sound)
+   else if(stage.cue&&(!visit||visit.at===stage.at))sound(stage.cue,stagePitch(stage.at))
   }
+ }
+ function selectChapter(page){
+  m.mapPage=page
+  const unlocked=discoveries.progress(m.farthest,page)
+  m.mapSelection=unlocked?unlocked-1:undefined
  }
  function locate(){
   if(m.pending)return
@@ -167,13 +174,23 @@ module.exports=function play(R,screen,platform){
   if(key==='originLook')return panel('originLook')
   if(key==='backLook')return panel('look')
   if(key==='starMap'){
-   m.mapSelection=discoveries.count(m.farthest)?0:undefined
+   selectChapter(discoveries.pageFor(m.level>=200?m.level:m.farthest))
    return panel('starMap')
+  }
+  if(key==='mapFirst'||key==='mapSecond')return selectChapter(key==='mapSecond'?1:0)
+  if(key==='returnMap')return panel('starMap')
+  if(key==='replayNode'){
+   const node=discoveries.chapters[m.mapPage].nodes[m.mapSelection]
+   if(!node||node.at>m.farthest)return
+   panel('skyReplay')
+   m.lookAt=m.time
+   sound(node.sound)
+   return
   }
   if(key==='backRoute')return panel('route')
   if(key.startsWith('mapNode')){
    const i=Number(key.slice(7))
-   if(Number.isInteger(i)&&i>=0&&i<discoveries.count(m.farthest))m.mapSelection=i
+   if(Number.isInteger(i)&&i>=0&&i<discoveries.progress(m.farthest,m.mapPage))m.mapSelection=i
    return
   }
   if(key==='close')return panel('')
@@ -285,7 +302,7 @@ module.exports=function play(R,screen,platform){
   const stage=stageAt(m.level),stageChanged=stage.id!==m.stage
   const visit=encounterAt(m.level)
   if(visit&&visit.at===m.level&&!stageChanged)m.eventAt=m.time
-  if(m.level===300&&m.farthest<300)m.routeAt=m.time
+  if(m.level>m.farthest&&discoveries.chapters.some(ch=>ch.end===m.level))m.routeAt=m.time
   const discovery=m.level>m.farthest&&discoveries.at(m.level)
   const chainAward=chainAwards[s.score]||(s.score>100&&s.score%50===0?'星海筑塔师':'')
   // A run survives a revive. Streak and physics restart at the checkpoint.
@@ -366,8 +383,9 @@ module.exports=function play(R,screen,platform){
   m.shake*=Math.exp(-dt*14)
   ui.draw(m)
  }
- unlockPlanet()
  const preview=Number.isInteger(platform.preview)&&platform.preview>=0
+ if(preview)m.farthest=Math.max(m.farthest,platform.preview)
+ unlockPlanet()
  reset(preview?platform.preview:station(m.farthest))
  if(preview&&m.level>0&&stageAt(m.level).at===m.level){
   platform.unlock();celebrate(stageAt(m.level))

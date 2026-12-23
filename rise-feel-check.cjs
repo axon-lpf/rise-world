@@ -64,7 +64,7 @@ async function run(){
  assert.equal(long.m.level,228)
  assert(!long.buzzes.includes('heavy'))
  long.close()
- for(const n of [220,240,260,280,300]){
+ for(const n of [220,240,260,280,300,320,340,360,380,400]){
   const q=setup(73,{farthest:n-10})
   for(let j=0;j<10;j++){
    q.frame(300)
@@ -73,14 +73,16 @@ async function run(){
    assert.deepEqual(q.buzzes.slice(count),['light',q.m.gift||q.m.stageFxUntil>q.m.time?'medium':'light'])
   }
   assert.equal(q.m.level,n)
-  assert.equal(q.m.routeAt!==null,n===300)
+  assert.equal(q.m.routeAt!==null,n===300||n===400)
   q.close()
  }
- const repeat=setup(73,{farthest:300},{preview:295})
- for(let j=0;j<5;j++){repeat.frame(300);repeat.shoot()}
- assert.equal(repeat.m.level,300)
- assert.equal(repeat.m.routeAt,null)
- repeat.close()
+ for(const at of [300,400]){
+  const repeat=setup(73,{farthest:at},{preview:at-5})
+  for(let j=0;j<5;j++){repeat.frame(300);repeat.shoot()}
+  assert.equal(repeat.m.level,at)
+  assert.equal(repeat.m.routeAt,null)
+  repeat.close()
+ }
  console.log('OK: charge, short taps, full holds, instant release, interruption, single landing haptics and first completion')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

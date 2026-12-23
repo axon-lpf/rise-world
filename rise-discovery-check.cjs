@@ -6,7 +6,10 @@ async function run(){
  await R.init()
  assert.equal(d.count(219),0);assert.equal(d.count(220),1)
  assert.equal(d.count(279),3);assert.equal(d.count(280),4)
- assert.equal(d.next(239).at,240);assert.equal(d.next(299).at,300);assert.equal(d.next(300),null)
+ assert.equal(d.next(239).at,240);assert.equal(d.next(299).at,300)
+ assert.equal(d.next(300).at,320);assert.equal(d.next(399).at,400);assert.equal(d.next(400),null)
+ assert.equal(d.count(300),4);assert.equal(d.count(400),8)
+ assert.equal(d.progress(345,0),4);assert.equal(d.progress(345,1),2)
  for(const node of d.nodes){
   const mem={farthest:node.at-5},q=setup(73,mem)
   while(q.m.level<node.at){q.frame(300);q.shoot();assert.equal(q.m.s.phase,'ready')}
@@ -15,8 +18,30 @@ async function run(){
   const state=[q.m.pts,q.m.built,q.m.revives,q.m.level]
   q.tap(156,36);assert.equal(q.m.panel,'route')
   q.tap(180,379);assert.equal(q.m.panel,'starMap')
+  const page=d.pageFor(node.at)
+  assert.equal(q.m.mapPage,page)
+  const index=d.progress(node.at,page)-1
+  assert.equal(q.m.mapSelection,index)
+  q.tap(286,415);assert.equal(q.m.mapSelection,index,'locked stars cannot be selected')
+  const priorSounds=q.sounds.length,pulses=q.buzzes.length
+  q.tap(180,490);assert.equal(q.m.panel,'skyReplay')
+  assert.equal(q.sounds.at(-1)[1],node.sound)
+  q.frame(4050)
+  const first=q.m.lookAt
+  q.tap(180,604);assert(q.m.lookAt>first)
+  q.tap(180,659);assert.equal(q.m.panel,'starMap')
+  assert.equal(q.m.mapSelection,index)
+  assert.equal(q.sounds.length,priorSounds+2)
+  assert.equal(q.buzzes.length,pulses)
   q.tap(82,415);assert.equal(q.m.mapSelection,0)
-  q.tap(180,505);assert.equal(q.m.panel,'route')
+  q.tap(page?110:250,234);assert.equal(q.m.mapPage,1-page)
+  if(!page){
+   assert.equal(q.m.mapSelection,undefined)
+   q.tap(82,415);assert.equal(q.m.mapSelection,undefined)
+   assert.equal(q.m.panel,'starMap')
+  }
+  q.tap(page?250:110,234);assert.equal(q.m.mapPage,page)
+  q.tap(180,531);assert.equal(q.m.panel,'route')
   q.tap(180,513);assert.equal(q.m.panel,'')
   assert.deepEqual([q.m.pts,q.m.built,q.m.revives,q.m.level],state)
   q.close()
@@ -26,6 +51,22 @@ async function run(){
   const preview=setup(73,{farthest:node.at},{preview:node.at})
   assert.equal(preview.m.discoveryStep,node.at);preview.close()
  }
- console.log('OK: discoveries, historical unlocks, map navigation and isolated preview')
+ // Older saves store only farthest. Both journeys should be available,
+ // while a new ground game must not receive extra points, hearts or cues.
+ const old={farthest:415,best:7,runHigh:82,muted:true}
+ const prev={...old},v=setup(73,old)
+ assert.equal(v.m.level,415)
+ v.tap(156,36);v.tap(180,379)
+ assert.equal(v.m.mapPage,1);assert.equal(v.m.mapSelection,3)
+ v.tap(110,234);assert.equal(v.m.mapPage,0);assert.equal(v.m.mapSelection,3)
+ v.tap(180,490);v.frame(600);v.tap(180,659);v.tap(180,531);v.tap(180,465)
+ assert.equal(v.m.level,0);assert.equal(v.m.pts,0);assert.equal(v.m.revives,0)
+ assert.deepEqual(old,prev);assert.deepEqual(v.sounds,[])
+ v.close()
+ const preview=setup(61,{}, {preview:340})
+ preview.tap(156,36);preview.tap(180,379)
+ assert.equal(preview.m.mapPage,1);assert.equal(preview.m.mapSelection,1)
+ preview.close()
+ console.log('OK: both routes, 8 discoveries, locked nodes, replay, legacy saves and isolated preview')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

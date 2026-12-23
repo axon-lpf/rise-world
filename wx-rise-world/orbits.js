@@ -1,6 +1,6 @@
 // Local, lazily decoded artwork. Both clients share the same image cache.
 module.exports=function orbits(create,resolve){
- const files=['earth.jpg','moon.jpg','dust.jpg','mercury.jpg','venus.jpg','mars.jpg','jupiter.jpg','uranus.jpg','neptune.jpg',...Array.from({length:7},(_,i)=>'rings'+i+'.png')]
+ const files=['earth.jpg','moon.jpg','dust.jpg','mercury.jpg','venus.jpg','mars.jpg','jupiter.jpg','io.jpg','europa.jpg','uranus.jpg','neptune.jpg',...Array.from({length:7},(_,i)=>'rings'+i+'.png')]
  const cache={}
  function get(name){
   if(!files.includes(name)||!create)return null

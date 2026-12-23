@@ -287,3 +287,36 @@ function gas(kind,x,y,z){
 for(const name of ['jupiter','uranus','neptune']){
  if(want('solar'))bake(name+'.jpg',432,432,sphere((x,y,z)=>gas(name,x,y,z)),4)
 }
+// Two small foreground portraits share the sun direction of the gas giants.
+// Generate the surface detail offline, keeping only the plume and glints live.
+function jovianMoon(ice,x,y,z){
+ const u=x+.18*z,v=y+.08*z
+ const fine=fb(68*u,68*v,4,.7),patch=fb(5*u,6*v,6,.67)
+ let col
+ if(ice){
+  const dx=.11*(patch-.5),dy=.04*(fine-.5)
+  const a=u+dx,b=v+dy
+  let fracture=1
+  for(let i=0;i<25;i++){
+   const t=i*2.4,r=1.43+.85*sin(9*i)
+   const d=hypot(a-r*cos(t),b-r*sin(t))
+   const ridge=abs(d-r-.86*cos(i*32.78))*(1+.37*cos(i*3))
+   fracture=Math.min(fracture,ridge)
+  }
+  col=blend([100,143,173],[244,247,226],smooth(.13,.75,patch+.3*(fine-.5)))
+  col=blend(col,[151,79,49],(.82-.58*fine)*exp(-fracture*48))
+  col=blend(col,[61,36,34],.8*exp(-fracture*164))
+ }else{
+  const s=fb(12*u,12*v,5,.61)
+  col=blend([168,66,17],[255,207,87],smooth(.25,.65,patch))
+  col=blend(col,[254,237,171],smooth(.40,.73,s))
+  col=blend(col,[79,37,24],smooth(.59,.72,s+.32*(fine-.5)))
+  const vent=hypot(x+.22,1-y)
+  col=blend(col,[245,89,17],smooth(.27,.03,vent+.1*(fine-.5)))
+ }
+ const light=.052+pow(clamp(-.61*x+.46*y+.64*z),.63)
+ return col.map((c,j)=>c*light*(.89+.21*fine)+[4,7,19][j]+pow(1-z,4)*[19,23,32][j])
+}
+if(want('moons'))for(const name of ['io','europa']){
+ bake(name+'.jpg',288,288,sphere((x,y,z)=>jovianMoon(name==='europa',x,y,z)),3)
+}

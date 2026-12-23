@@ -73,7 +73,7 @@ async function run(){
  }
  assert.equal(run.m.revives,2)
  run.close()
- for(const [base,count] of [[0,2],[0,9],[215,4],[210,9],[290,9]]){
+ for(const [base,count] of [[0,2],[0,9],[215,4],[210,9],[290,9],[310,9],[335,4],[350,9],[375,4],[390,9]]){
   const q=setup(73,{farthest:base})
   stack(q,count)
   const {m}=q,n=m.level,goal=destination(n,n),from=station(n)

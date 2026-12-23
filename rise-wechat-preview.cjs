@@ -1,7 +1,7 @@
 // Build a separate internal WeChat project with isolated storage.
 // Import the printed directory in DevTools. Never upload it as the production build.
 const fs=require('node:fs'),path=require('node:path')
-const heights=[0,3,10,30,60,100,120,150,180,200,220,240,260,280,300,400,500,600,680,750,850,950,1000,2000,5000]
+const heights=[0,3,10,30,60,100,120,150,180,200,220,240,260,280,300,320,340,360,380,395,400,500,600,680,750,850,950,1000,2000,5000]
 const height=Number(process.argv[2])
 if(process.argv[2]==null||!heights.includes(height)){
  console.error('Usage: node rise-wechat-preview.cjs '+heights.join('|'))

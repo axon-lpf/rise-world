@@ -2,6 +2,7 @@
 // same encounter. All motion is relative to arrival, never to device time.
 const art=require('./art')
 const {stageAt,encounterAt}=require('./journey')
+const discoveries=require('./discoveries')
 const {centerY}=require('./solar')
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -13,6 +14,7 @@ const palettes=[
 ]
 module.exports=function events(c,W,H,orbits){
  const {line,poly,star,oval,box,cloud}=art(c)
+ const sky=require('./deep-sky')(c,orbits)
  const white='#fffbed',ink='#183951',gold='#ffcf54'
  function at(x,y,s,rot,draw){
   c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);draw();c.restore()
@@ -197,13 +199,30 @@ module.exports=function events(c,W,H,orbits){
  return function draw(m,look,cardBottom,map){
   const atTime=look?m.lookAt:m.eventAt
   const t=atTime==null?10:m.time-atTime
-  const live=t>=0&&t<3.85
+  const replay=m.panel==='skyReplay'
+  const crossing=discoveries.crossing(m.level)
+  const live=!replay&&!crossing&&t>=0&&t<3.85
   const discoveryTime=m.discoveryAt==null?10:m.time-m.discoveryAt
-  const discover=!look&&discoveryTime>=0&&discoveryTime<1.65
-  if(!live&&m.level<1000&&!discover)return
+  const discover=(replay||!look)&&m.discoveryStep<300&&discoveryTime>=0&&discoveryTime<1.65
+  if(!live&&!crossing&&m.level<1000&&!discover)return
   const baseline=look?H*.44:Math.max(H*.365,cardBottom+W/6)
   c.save();c.translate(0,baseline);c.scale(W/360,W/360)
   if(!look&&(m.hold||m.s.phase!=='ready'))c.globalAlpha*=.54
+  if(crossing){
+   const age=look?t:discoveryTime
+   const step=look?crossing.at:age<3.35?m.discoveryStep:m.level
+   const y=(centerY(W,H,cardBottom,look)-baseline)*360/W
+   at(look?180:111,y,1,0,()=>{
+    if(!look&&m.base<step&&(step===340||step===360)&&age<.48){
+     const departure=ease(age/.48)
+     c.save();c.globalAlpha*=1-departure
+     c.translate(-64*departure,0);c.scale(1-.45*departure,1-.45*departure)
+     sky.passage(step-20,10,m.time,false)
+     c.restore()
+    }
+    sky.passage(step,age,m.time,look)
+   })
+  }
   if(discover){
    const u=ease(discoveryTime/1.5)
    c.save();c.globalAlpha*=Math.min(1,discoveryTime*12)*(1-ease((discoveryTime-1.2)/.45))
@@ -238,7 +257,7 @@ module.exports=function events(c,W,H,orbits){
     case 60:sunrise(t,m.atmosphere.period.id==='night');break
     case 100:if(map)meteors(t,1);break
     case 120:case 150:case 180:case 200:case 300:case 400:case 500:case 600:case 680:case 950:
-     at(look?180:height===120?267:111,height<=600?(centerY(W,H,cardBottom,look)-baseline)*360/W:look?-27:-5,1,0,()=>{
+     at(look?180:height===120?267:height===400?123:111,height<=600?(centerY(W,H,cardBottom,look)-baseline)*360/W:look?-27:-5,1,0,()=>{
       const u=ease(t/1.3)
       if(height===200){
        for(let i=0;i<12;i++){
@@ -258,7 +277,9 @@ module.exports=function events(c,W,H,orbits){
         const y=-23+i*13
         line(-41+u*18,y,30+u*12,y-4,'#ffe1a87c',3)
        }
-      }else if(height===400||height===500||height===950){
+      }else if(height===400){
+       sky.iceRing(t,look)
+      }else if(height===500||height===950){
        c.save();c.scale(1,.34)
        arc(0,0,46+u*28,0,Math.PI,'#d4f4ffab',3)
        c.restore()

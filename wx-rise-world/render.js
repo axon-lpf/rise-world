@@ -241,7 +241,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  const capsule=menu&&menu.left>W/2&&menu.left<W&&menu.height>0&&Number.isFinite(menu.top)
  const sy=capsule?Math.max(safe+17,menu.top+menu.height/2):safe+24
  const cardBottom=sy+65+89*d
- const scenery=require('./scenery')(c,W,H,orbits,{cardBottom,top:sy+117,bottom:lip-3.22*k})
+ const scenery=require('./scenery')(c,W,H,orbits,{width:W,cardBottom,top:sy+117,bottom:lip-3.22*k})
  const navScale=Math.min(1,((capsule?menu.left:W-98)-18)/240)
  const navX=x=>10+x*navScale
  function navigation(m,look){
@@ -265,23 +265,47 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  function modal(m){
   const n=m.level,name=cities[m.city][0]
   if(m.panel==='starMap'){
-   const n=discoveries.count(m.farthest)
-   board(386)
-   label('火星到木星 · 星图',mid,cy-160,20)
-   label(m.farthest>=300?'航迹完成 · 4/4':'已发现 '+n+'/4',mid,cy-132,14,teal)
-   const points=[[mid-94,cy-70],[mid-28,cy-98],[mid+24,cy-48],[mid+90,cy-83]]
+   const page=m.mapPage,chapter=discoveries.chapters[page],nodes=chapter.nodes
+   const found=discoveries.progress(m.farthest,page),selected=nodes[m.mapSelection]
+   c.fillStyle='#0b2240';c.fillRect(0,0,W,H)
+   board(392)
+   label('我的星图',mid,cy-168,20)
+   discoveries.chapters.forEach((ch,i)=>button(i?'mapSecond':'mapFirst',ch.name,
+    mid+(i-.5)*(card-34)/2,cy-128,(card-42)/2,33,page===i?teal:soft,page===i?paper:ink))
+   const w=card-28
+   box(mid-w/2,cy-101,w,105,15,'#102944')
+   for(let i=0;i<38;i++)oval(mid-w*.46+(i*43%101)*w*.009,cy-94+(i*61%87),.8,.8,'#afd4f46f')
+   const points=nodes.map((node,i)=>[mid+w*(i-1.5)/4,cy+[-54,-79,-45,-68][i]])
    for(let i=0;i<points.length;i++){
     const [x,y]=points[i]
-    if(i&&i<n)line(...points[i-1],x,y,teal,2)
-    oval(x,y,13,13,i<n?'#ffdc86':soft)
-    star(x,y,7,i<n?'#a95b28':'#90a9a6')
-    label(i<n?discoveries.nodes[i].name:'未发现',x,y+23,11,i<n?ink:teal)
+    if(i)line(...points[i-1],x,y,i<found?'#ffd780':'#4b6986',1.5)
    }
-   const selected=discoveries.nodes[m.mapSelection]
-   label(selected&&m.mapSelection<n?selected.hint:'搭到对应高度点亮星图',mid,cy+10,13,teal)
-   discoveries.nodes.forEach((node,i)=>button('mapNode'+i,i<n?'第 '+node.at+' 块':'· · ·',
-    mid+(i-1.5)*65,cy+53,61,32,i<n?soft:'#eeeeea',ink,11))
-   button('backRoute','返回旅程',mid,cy+143,146,39)
+   nodes.forEach((node,i)=>{
+    const [x,y]=points[i],active=i===m.mapSelection,lit=i<found
+    if(active)oval(x,y,19,19,'#ffd66b47')
+    oval(x,y,11,11,lit?'#ffda86':'#294864')
+    star(x,y,7,lit?'#9b4915':'#8aa2be')
+    label(lit?node.name:'未发现',x,y+23,11,active?'#ffdc88':'#e4f2ff')
+    if(lit)buttons.push({key:'mapNode'+i,x,y:y+6,w:w/4-5,h:45})
+    button('mapNode'+i,node.at+' 块',x,cy+53,w/4-5,34,active?teal:lit?soft:'#eeeedd',active?paper:lit?ink:'#69747b',12)
+   })
+   const status=m.farthest>=chapter.end?'航迹完成':found===4?'终点 · 第 '+chapter.end+' 块':'已发现'
+   label(status+'  '+found+'/4',mid,cy+21,13,teal)
+   label(selected?selected.hint:'到达第 '+nodes[0].at+' 块，点亮第一颗星',mid,cy+90,13,ink)
+   if(selected)button('replayNode','重看'+selected.name,mid,cy+128,card-72,38,teal,paper,15)
+   button('backRoute','返回旅程',mid,cy+(selected?169:141),146,32)
+   return
+  }
+  if(m.panel==='skyReplay'){
+   const node=discoveries.chapters[m.mapPage].nodes[m.mapSelection]
+   const view={...m,level:node.at,view:node.at,discoveryAt:m.lookAt,discoveryStep:node.at}
+   landscape(view,true)
+   events(view,true,0,false)
+   box(mid-123,sy+18,246,66,22,dark)
+   label(node.name+' · '+node.at+' 块',mid,sy+39,17,paper)
+   label(node.hint,mid,sy+64,13,'#bcdeef')
+   button('replayNode','再看一次',mid,by-55,120,34,dark,paper,14)
+   button('returnMap','返回星图',mid,by,174,45,paper,dark,16)
    return
   }
   if(m.panel==='originLook'){
@@ -300,7 +324,8 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    const real=earth&&earth.visible,visit=encounterAt(n)
    button('close',m.s.phase==='end'?'返回结算':'返回塔顶  ↑',mid,by,172,47,paper,dark,16)
    box(mid-121,sy+18,242,n<=100?91:66,23,dark)
-   label(real?earth.label+' · 看风景':n>107?m.stageName:name+'  ·  '+(visit?visit.name:stop(n)[2]),mid,sy+38,17,paper)
+   const crossing=discoveries.crossing(n)
+   label(real?earth.label+' · 看风景':crossing?crossing.name:n>107?m.stageName:name+'  ·  '+(visit?visit.name:stop(n)[2]),mid,sy+38,17,paper)
    const source=real?({street:'街区示意',mixed:'街区与卫星',hd:'星图云影像',sat:'历史影像'})[earth.mode]:n>107?'幻想星海':'主题插画'
    label('第 '+n+' 块  ·  '+height(n)+'  /  '+source,mid,sy+64,13*d,'#bae7e9')
    if(n<=100)label('理想球面 · 地平线约 '+horizon(n)+' 公里',mid,sy+87,12,'#ffe59b')
@@ -369,7 +394,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    box(mid-card/2+17,cy-58,card-34,58,13,soft)
    label('本局累计 '+m.built+' 块   ·   剩 '+m.revives+' 次复活',mid,cy-40,14,teal)
    label(m.goal?'累计 5、20 块各得一颗心':'本局两颗心已全部领到',mid,cy-17,12,ink,false)
-   button('starMap','火星到木星 · 星图 '+discoveries.count(m.farthest)+'/4',mid,cy+17,card-52,28,soft,teal,13)
+   button('starMap','我的星图 · 已发现 '+discoveries.count(m.farthest)+'/'+discoveries.nodes.length,mid,cy+17,card-52,28,soft,teal,13)
    if(saved)button('resume','从 '+saved+' 块出发',mid,cy+54,card-52,40,teal,milk,16)
    button('again','从地面重开 · 清分',mid,cy+(saved?103:76),card-52,40,saved?soft:teal,saved?ink:milk,16)
    if(m.canVibrate)button('haptics',m.haptics?'震动 · 开':'震动 · 关',mid-61,cy+151,104,34,soft,teal,14)
@@ -523,7 +548,8 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    label('抵达 · '+m.stageName,mid,y-21*d,20*d,'#ffdf82')
    const finished=m.routeAt!=null&&m.time-m.routeAt<2.2
    const third=m.discoveryStep===260&&m.discoveryAt===m.stageFxAt
-   label(finished?'火星到木星 · 航迹完成 4/4':third?'星图点亮 · 小行星带 3/4':m.stageWelcome,mid,y+3*d,14*d,paper)
+   const chapter=finished&&discoveries.chapters.find(ch=>ch.end===m.level)
+   label(chapter?chapter.name+' · 航迹完成 4/4':third?'星图点亮 · 小行星带 3/4':m.stageWelcome,mid,y+3*d,14*d,paper)
    label(m.chainTitle||'第 '+m.level+' 块 · 已到站',mid,y+25*d,13*d,m.gift?'#ffcf9d':'#9aead9')
    c.restore()
    if(finished&&!m.hold){
@@ -558,7 +584,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  function draw(m){
   spaceView=m.view
   buttons.length=0
-  if(m.panel==='look'||m.panel==='originLook'||m.panel==='starMap'){modal(m);return}
+  if(m.panel==='look'||m.panel==='originLook'||m.panel==='starMap'||m.panel==='skyReplay'){modal(m);return}
   const {s,time:t,hold}=m,n=s.score,ready=s.phase==='ready',done=s.phase==='end',fall=s.phase==='fall'
   cam=m.cam;dy=m.shake*k*Math.sin(t*84)
   // Both supports stay level as the camera catches up to a new landing.
