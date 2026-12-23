@@ -232,7 +232,7 @@ R.init().then(()=>{
  fresh.close()
  const highCrash=setup(4,{farthest:200})
  for(const ms of [860,1024]){highCrash.frame(300);highCrash.shoot(ms)}
- assert.equal(highCrash.sounds.at(-1)[1],'collapseTall')
+ assert.equal(highCrash.sounds.at(-1)[1],'collapse')
  assert.deepEqual(highCrash.buzzes,['light','heavy'])
  highCrash.close()
  const long=setup(73)

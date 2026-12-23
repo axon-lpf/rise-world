@@ -389,7 +389,7 @@ module.exports=function scenery(c,W,H,orbits){
    }
    for(let j=0;j<5;j++)cloud(j%2?330:17,220+(j*77+n*6)%327,.8+Math.sin(j)*.3,period==='night'?'#cddcff25':'#ffffffac')
   })
-  if(n>67&&n<145)fade(ramp(n,67,80)*(1-ramp(n,128,145)),()=>planet(n,t,look,elapsed))
+  if(n>67&&n<125)fade(ramp(n,67,80)*(1-ramp(n,110,125)),()=>planet(n,t,look,elapsed))
   if(n>=1000)fade(ramp(n,1000,1030),()=>cosmic(n,t,look,elapsed))
   if(n>=115)solar(n,t,look)
   if(n>=640&&n<1000)interstellar(n,t,look,planetSeed)

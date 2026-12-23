@@ -1,8 +1,8 @@
 // Compressed encounters. Distances and sizes are illustrative.
 const route=[
  [120,'月球','moon.jpg',43],[150,'水星','mercury.jpg',46],
- [180,'金星','venus.jpg',55],[210,'火星','mars.jpg',54],
- [260,'小行星带',null,0],[320,'木星','jupiter.jpg',77],
+ [180,'金星','venus.jpg',55],[200,'火星','mars.jpg',54],
+ [260,'小行星带',null,0],[300,'木星','jupiter.jpg',77],
  [400,'土星','rings0.png',63],[500,'天王星','uranus.jpg',62],
  [600,'海王星','neptune.jpg',63]
 ]
@@ -13,7 +13,7 @@ function index(n){
  for(let i=1;i<route.length;i++)if(Math.abs(n-route[i][0])<Math.abs(n-route[best][0]))best=i
  return best
 }
-function title(n){return n>=115&&n<700?route[index(n)][1]:null}
+function title(n){if(n<120||n>=680)return null;let i=0;while(i+1<route.length&&route[i+1][0]<=n)i++;return route[i][1]}
 module.exports=function solar(c,orbits){
  function rock(x,y,r,id){
   c.save();c.translate(x,y);c.rotate(id*.7);c.beginPath()
@@ -28,7 +28,7 @@ module.exports=function solar(c,orbits){
  }
  return function draw(n,t,look){
   if(n<115||n>=700)return
-  const fade=smooth((n-115)/15)*(1-smooth((n-660)/40))
+  const fade=smooth((n-108)/12)*(1-smooth((n-660)/40))
   const x=look?180:111,y=look?335:226
   // Blend adjacent encounters across a short interval.
   for(let i=0;i<route.length;i++){

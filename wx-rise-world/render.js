@@ -94,8 +94,8 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    }
   }
  }
- function landscape(m,look){
-  const n=look?m.level:m.view
+ function landscape(m,look,override){
+  const n=override==null?(look?m.level:m.view):override
   const at=look?m.lookAt:m.eventAt
   const elapsed=at==null?Infinity:m.time-at
   const drawScene=()=>scenery(n,m.time,m.city,look,m.atmosphere,elapsed,m.planet)
@@ -214,6 +214,15 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  }
  function modal(m){
   const n=m.level,name=cities[m.city][0]
+  if(m.panel==='originLook'){
+   landscape(m,true,0)
+   attribution(0)
+   box(mid-115,sy+18,230,63,20,dark)
+   label('出发地 · '+(earth&&earth.visible?earth.label:cities[m.city][0]),mid,sy+38,17,paper)
+   label('旅程停在第 '+m.level+' 块',mid,sy+61,13,milk)
+   button('backLook','返回当前风景',mid,by,182,47,paper,dark,16)
+   return
+  }
   if(m.panel==='look'){
    landscape(m,true)
    events(m,true,0,earth&&earth.visible)
@@ -225,6 +234,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    const source=real?({street:'街区示意',mixed:'街区与卫星',hd:'星图云影像',sat:'历史影像'})[earth.mode]:n>107?'幻想星海':'主题插画'
    label('第 '+n+' 块  ·  '+height(n)+'  /  '+source,mid,sy+64,13*d,'#bae7e9')
    if(n<=100)label('理想球面 · 地平线约 '+horizon(n)+' 公里',mid,sy+87,12,'#ffe59b')
+   button('originLook','回看起点',mid,by-32,110,29,dark,milk,13)
    if(!earth||!earth.active||n>107){
     box(mid-89,by-85,178,33,16,'#16364ce8')
     label(n>=1000&&m.planet?planetName(m.planet):n>=115?'那颗蓝星，是家':n>=10?'你从这里出发':'街角的灯，还亮着',mid,by-68,15,milk)
@@ -309,9 +319,9 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    const advice=/左|小/.test(s.reason)?'下次晚一点松':/右|过头/.test(s.reason)?'下次早一点松':'试试往另一侧接'
    const canRevive=m.revives>0
    const route=m.farthest>=3&&n>=3
-   const note=canRevive?'保留分数和奖励进度，连搭归零':route?'开新局清空分数和奖励进度':advice
+   const note=canRevive?'保留 '+m.pts+' 分 · 累计 '+m.built+' 块 · 连搭归零':route?'开新局清空分数和奖励进度':advice
    label(m.unsaved?'存档失败，退出后可能丢失进度':note,mid,cy+24,13,'#a3472c')
-   const primary=canRevive?'从 '+station(n)+' 块复活 · 剩 '+m.revives+' 次':route?'从 '+station(n)+' 块开新局':'从地面再来'
+   const primary=canRevive?'用 1 颗心 · 从 '+station(n)+' 块继续':route?'从 '+station(n)+' 块开新局':'从地面再来'
    button(canRevive?'revive':route?'restart':'again',primary,mid,cy+71,card-42,46,orange,milk,17)
    button(route?'again':'origin',route?'从地面重来':'选择出发地',mid-card*.21,cy+122,card*.4,37,soft)
    button(n>=3?'look':'route',n>=3?'看风景':'我的旅程',mid+card*.21,cy+122,card*.4,37,soft)
@@ -322,7 +332,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   label(height(n),mid-100*d,sy+44,15*d,fg)
   coin(mid+64*d,sy+43,9*d);label(m.pts+' 分',mid+111*d,sy+44,14*d,fg)
   const arriving=m.stageFxUntil>m.time
-  const sceneTitle=spaceTitle(n)|| (solarTitle(n)?'太阳系 · '+solarTitle(n):m.stageName)
+  const sceneTitle=n>=120&&n<680?'太阳系 · '+m.stageName:m.stageName
   if(!arriving)label(sceneTitle,mid,sy+69,13*d,fg)
   const delta=s.center(),offer=s.starX()!==null
   let hint=m.until>m.time?m.msg:!ready?'':!s.score?'按住蓄力，松手弹上去':
@@ -391,7 +401,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  function draw(m){
   spaceView=m.view
   buttons.length=0
-  if(m.panel==='look'){modal(m);return}
+  if(m.panel==='look'||m.panel==='originLook'){modal(m);return}
   const {s,time:t,hold}=m,n=s.score,ready=s.phase==='ready',done=s.phase==='end',fall=s.phase==='fall'
   cam=m.cam;dy=m.shake*k*Math.sin(t*84)
   // Both supports stay level as the camera catches up to a new landing.

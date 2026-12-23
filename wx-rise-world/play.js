@@ -41,8 +41,8 @@ module.exports=function play(R,screen,platform){
   if(m.time<focusUntil&&['press','charge','launch','wind','drift','hit'].includes(name))level*=.38
   platform.sfx(name,rate,level)
  }
- function highlight(name,duration){
-  sound(name)
+ function highlight(name,duration,rate=1){
+  sound(name,rate)
   if(!m.muted)focusUntil=m.time+duration
  }
  function silence(){focusUntil=0;if(platform.stopSound)platform.stopSound()}
@@ -70,7 +70,11 @@ module.exports=function play(R,screen,platform){
   m.eventAt=m.stageFxAt=m.time
   m.stageFxUntil=m.time+2.2
   buzz('medium')
-  highlight(stage.at===3&&m.chainTitle?'arrival':stage.cue,stage.at===3?1.56:1.9)
+  highlight(stage.at===3&&m.chainTitle?'arrival':stage.cue,stage.at===3?1.56:1.9,stagePitch(stage.at))
+ }
+ function stagePitch(at){
+  const semitones={120:-2,150:2,180:3,200:-2,260:-4,300:0,400:4,500:2,600:-3,680:-2,750:-3,850:2,950:5}
+  return pitch(semitones[at]||0)
  }
  function panel(name){
   request++
@@ -79,7 +83,7 @@ module.exports=function play(R,screen,platform){
   if(name==='look'){
    m.stageFxUntil=0;m.eventAt=null;m.lookAt=m.time
    const stage=stageAt(m.level)
-   if(stage.cue)sound(stage.cue)
+   if(stage.cue)sound(stage.cue,stagePitch(stage.at))
   }
  }
  function locate(){
@@ -118,6 +122,8 @@ module.exports=function play(R,screen,platform){
   if(key==='haptics'&&m.canVibrate){m.haptics=!m.haptics;save();if(m.haptics)buzz('light');return}
   if(m.s.phase!=='ready'&&m.s.phase!=='end')return
   if(key==='origin'||key==='look'||key==='route'||key==='consent')return panel(key)
+  if(key==='originLook')return panel('originLook')
+  if(key==='backLook')return panel('look')
   if(key==='close')return panel('')
   if(key==='locate'){panel('origin');locate();return}
   if(key==='setting'){
@@ -252,7 +258,7 @@ module.exports=function play(R,screen,platform){
    // closely spaced events don't trigger two haptics and cut off a clip.
    m.pendingSlip=s.reason.includes('滑落')
    if(!m.pendingSlip){
-    const crash=m.level>=10?'collapseTall':'collapse'
+    const crash=s.score>=10?'collapseTall':'collapse'
     sound(collapse?crash:s.reason==='力气小了'?'short':s.reason==='飞过头了'?'over':'slip')
     buzz(collapse?'heavy':'light')
    }

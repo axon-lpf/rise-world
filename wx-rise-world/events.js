@@ -146,7 +146,7 @@ module.exports=function events(c,W,H,orbits){
   if(!look&&(m.hold||m.s.phase!=='ready'))c.globalAlpha*=.54
   const height=stageAt(m.level).at
   if(m.level>=1000&&m.planet)world(m.planet,m.time,look,height===1000?ease(t/1.3):1,m.level>=2000)
-  if(live&&!(m.level>=115&&m.level<1000)){
+  if(live){
    c.globalAlpha*=ease(t/.18)*(1-ease((t-3.02)/.83))
    switch(height){
     case 3:balloon(t);break
@@ -154,10 +154,30 @@ module.exports=function events(c,W,H,orbits){
     case 30:flight(t);break
     case 60:sunrise(t,m.atmosphere.period.id==='night');break
     case 100:if(map)meteors(t,1);break
-    case 150:meteors(t,1);break
-    case 200:meteors(t,16);break
-    case 300:vortex(t,false,false);break
-    case 500:vortex(t,true,false);break
+    case 120:case 150:case 180:case 200:case 300:case 400:case 500:case 600:case 680:case 950:
+     at(look?180:111,look?-27:-5,1,0,()=>{
+      const u=ease(t/1.3)
+      if(height===200){
+       for(let i=0;i<12;i++){
+        const a=i*2.4,r=26+u*55
+        oval(Math.cos(a)*r,Math.sin(a)*r*.65,3,2,'#ffb47c')
+       }
+      }else if(height===300||height===180){
+       for(let i=0;i<4;i++){
+        const y=-23+i*13
+        line(-41+u*18,y,30+u*12,y-4,'#ffe1a87c',3)
+       }
+      }else if(height===400||height===500||height===950){
+       c.save();c.scale(1,.34)
+       arc(0,0,46+u*28,0,Math.PI,'#d4f4ffab',3)
+       c.restore()
+      }else{
+       for(let i=0;i<3;i++)arc(0,0,39+i*7+u*18,-2.5,-.35,'#bfeaff'+['99','66','33'][i],2)
+      }
+     });break
+    case 260:meteors(t,8);break
+    case 750:vortex(t,false,false);break
+    case 850:meteors(t,1);break
     case 2000:vortex(t,true,true);break
     case 5000:vortex(t,false,true);meteors(t,14);break
    }
