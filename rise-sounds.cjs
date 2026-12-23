@@ -270,5 +270,17 @@ function build(){
  }
  return clips
 }
-module.exports={build,render,rate,wav}
+// Package the checked-in masters, including the edited spring recordings.
+// Building a preview must never rewrite the audio being tested on phones.
+function packaged(){
+ const dir=path.join(__dirname,'wx-rise-world','sounds')
+ return Object.fromEntries(fs.readdirSync(dir).filter(f=>f.endsWith('.wav')).map(f=>{
+  const b=fs.readFileSync(path.join(dir,f))
+  if(b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',36,40)!=='data'||
+    b.readUInt16LE(20)!==1||b.readUInt16LE(22)!==1||b.readUInt16LE(34)!==16||
+    b.readUInt32LE(24)!==rate||b.readUInt32LE(40)!==b.length-44)throw Error('Unsupported WAV: '+f)
+  return [f.slice(0,-4),b]
+ }))
+}
+module.exports={build,render,rate,wav,packaged}
 if(require.main===module)build()

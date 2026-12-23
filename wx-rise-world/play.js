@@ -24,11 +24,15 @@ module.exports=function play(R,screen,platform){
  m.canWatchAd=typeof platform.watchAd==='function'
  m.adUsed=false;m.adPending=false;m.adNotice=''
  m.city=cities[mem.city]?mem.city:0
- let request=0
+ let request=0,adAttempt=0
  const weatherClient=weather.client(platform.weather,city=>{
   if(city===cities[m.city][0])refreshAtmosphere()
  })
- let finger=null,start,last=null,acc=0,notch=0
+ let finger=null,start,last=null,acc=0,notch=0,stopTension=null
+ function releaseTension(){
+  if(typeof stopTension==='function')stopTension()
+  stopTension=null
+ }
  function save(){m.unsaved=platform.save({best:m.best,high:m.high,runHigh:m.runHigh,muted:m.muted,
   haptics:m.haptics,city:m.city,farthest:m.farthest,planet:m.planet})===false}
  function unlockPlanet(){
@@ -46,14 +50,17 @@ module.exports=function play(R,screen,platform){
  let focusUntil=0
  function sound(name,rate=1,level=1){
   if(m.muted||!platform.sfx)return
-  if(m.time<focusUntil&&['press','charge','launch','wind','drift','hit'].includes(name))level*=.38
-  platform.sfx(name,rate,level)
+  if(m.time<focusUntil){
+   if(['press','charge','tension'].includes(name))level*=.7
+   if(['launch','wind','drift','hit'].includes(name))level*=.38
+  }
+  return platform.sfx(name,rate,level)
  }
  function highlight(name,duration,rate=1){
   sound(name,rate)
   if(!m.muted)focusUntil=m.time+duration
  }
- function silence(){focusUntil=0;if(platform.stopSound)platform.stopSound()}
+ function silence(){releaseTension();focusUntil=0;if(platform.stopSound)platform.stopSound()}
  function buzz(strength){if(m.haptics&&platform.buzz)platform.buzz(strength)}
  function reset(base=0,revive=false,ad=false){
   request++
@@ -63,7 +70,7 @@ module.exports=function play(R,screen,platform){
   else if(ad)m.adUsed=true
   else m.revives--
   m.adPending=false;m.adNotice=''
-  Object.assign(m,{gift:false,goal:reviveGoals[m.earned],eventAt:null,lookAt:null,discoveryAt:null,discoveryStep:null,reviveAt:revive?m.time:null})
+  Object.assign(m,{gift:false,goal:reviveGoals[m.earned],eventAt:null,lookAt:null,discoveryAt:null,discoveryStep:null,routeAt:null,reviveAt:revive?m.time:null})
   Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false,
    stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageFxUntil:0,stageFxAt:0,fallAt:0,pendingSlip:false,chainMilestone:0,chainTitle:''})
   if(m.s)m.s.world.free()
@@ -128,7 +135,12 @@ module.exports=function play(R,screen,platform){
   try{platform.locate(finish)}catch(e){finish()}
  }
  function action(key){
-  if(m.adPending)return
+  if(m.adPending){
+   if(!['cancelAd','again','restart','look'].includes(key))return
+   adAttempt++;m.adPending=false;m.adNotice='已取消，可免费重开'
+   if(platform.watchAd.cancel)platform.watchAd.cancel()
+   if(key==='cancelAd')return
+  }
   if(key==='mute'){m.muted=!m.muted;save();if(m.muted)silence();else sound('land');return}
   if(key==='haptics'&&m.canVibrate){m.haptics=!m.haptics;save();if(m.haptics)buzz('light');return}
   if(m.s.phase!=='ready'&&m.s.phase!=='end')return
@@ -179,11 +191,11 @@ module.exports=function play(R,screen,platform){
   if(key==='resume')return reset(station(m.farthest))
   if(key==='restart'&&m.s.phase==='end'&&!m.revives)return reset(station(m.level))
   if(key==='revive'&&m.s.phase==='end'&&m.revives>0)return reset(station(m.level),true)
-  if(key==='adRevive'&&m.s.phase==='end'&&m.level>=3&&!m.revives&&m.canWatchAd&&!m.adUsed){
-   const ended=m.s
+  if(key==='adRevive'&&m.s.phase==='end'&&m.level>=3&&m.pts>0&&!m.revives&&m.canWatchAd&&!m.adUsed){
+   const ended=m.s,token=++adAttempt
    m.adPending=true;m.adNotice='正在加载视频…'
    function finish(ok){
-    if(m.s!==ended||!m.adPending)return
+    if(m.s!==ended||!m.adPending||adAttempt!==token)return
     m.adPending=false
     if(ok===true&&m.s.phase==='end'&&!m.revives&&!m.adUsed)return reset(station(m.level),true,true)
     m.adNotice='未完成视频，可直接开新局'
@@ -203,21 +215,27 @@ module.exports=function play(R,screen,platform){
   if(!m.chainTitle&&m.streak<2)m.until=0
   finger=id;start=now;m.hold=true;m.q=notch=0
   sound('press')
+  stopTension=sound('tension',1,.55)
  }
  function chargeNow(now){
   m.q=charge(now-start)
-  const n=Math.floor(scale.length*m.q)
+  // Short detents get closer together as the spring loads. Never replay
+  // missed ticks after a slow frame, or repeat while held at full power.
+  const n=Math.floor(9*Math.pow(m.q,1.1))
   if(n>notch){
    notch=n
-   if(n%2===0)sound('charge',pitch(scale[n-1]-5))
+   sound('charge',.84+.72*m.q,.75+.24*m.q)
   }
  }
  function up(id,now){
   if(!m.hold||id!==finger)return
-  finger=null;m.hold=false;chargeNow(now)
-  m.stageFxUntil=0;m.until=0
+  finger=null;m.hold=false;releaseTension()
+  m.q=charge(now-start)
   if(now-start<145){m.msg='按住一会儿再松手';m.until=m.time+.85;m.q=0;return}
+  m.stageFxUntil=0;m.until=0
   m.trail=[];m.s.fire(m.q)
+  sound('snap',.88+.27*m.q,.8+.2*m.q)
+  buzz('light')
  }
  function pause(){silence();finger=null;m.hold=false;m.pendingSlip=false;m.q=0;last=null;acc=0}
  function success(){
@@ -244,6 +262,7 @@ module.exports=function play(R,screen,platform){
   if(m.level===100)m.msg='你抵达了太空边缘！'
   if(m.landed||m.level<=10)m.until=m.time+1.3
   const stage=stageAt(m.level),stageChanged=stage.id!==m.stage
+  if(m.level===300&&m.farthest<300)m.routeAt=m.time
   const discovery=m.level>m.farthest&&discoveries.at(m.level)
   const chainAward=chainAwards[s.score]||(s.score>100&&s.score%50===0?'星海筑塔师':'')
   // A run survives a revive. Streak and physics restart at the checkpoint.
@@ -268,16 +287,14 @@ module.exports=function play(R,screen,platform){
   unlockPlanet()
   if(discovery){
    m.discoveryAt=m.time;m.discoveryStep=discovery.at
-   if(!stageChanged&&!m.gift&&!chainAward){
-    m.msg='发现 · '+discovery.name;m.until=m.time+1.5
-   }
+   if(!stageChanged&&!m.gift&&!chainAward)m.until=m.time+1.5
   }
   const accent=stageChanged||m.gift||chainAward||m.record||r.star||r.rescue
   if(r.perfect&&!(stageChanged&&stage.at===100))sound('perfect',pitch(phrase[(m.streak-1)%phrase.length]),accent ? .24 : 1)
   if(!stageChanged)buzz(m.gift?'medium':'light')
   // Only one fanfare per landing. A stage subsumes simultaneous bonuses.
   if(stageChanged)celebrate(stage)
-  else if(discovery&&!m.gift){highlight(discovery.sound,.85);buzz('light')}
+  else if(discovery&&!m.gift)highlight(discovery.sound,.85)
   else if(m.gift)highlight('gift',1.04)
   else if(chainAward)sound('chain',pitch(s.score>100?scale[(s.score/50)%scale.length]-4:chainSteps.indexOf(s.score)-2))
   else if(m.record)sound('record')
@@ -290,8 +307,8 @@ module.exports=function play(R,screen,platform){
   if(s.phase==='air'&&!s.impact){
    m.trail.push(s.active.b.translation());if(m.trail.length>25)m.trail.shift()
   }
-  if(e==='launch')sound(m.level>=100?'drift':m.level>=30?'wind':'launch',.88+.24*s.shot.q)
-  if(e==='hit'){sound('hit',2.5/s.shot.w);m.shake=.075}
+  if(e==='launch')sound(m.level>=100?'drift':m.level>=30?'wind':'launch',.88+.24*s.shot.q,.83)
+  if(e==='hit'){sound('hit',2.5/s.shot.w,.79);m.shake=.063}
   if(e==='fall'){
    const collapse=s.reason==='塔倒了'
    silence()

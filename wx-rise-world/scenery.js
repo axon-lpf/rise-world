@@ -9,7 +9,7 @@ function tint(a,b,f){
 }
 module.exports=function scenery(c,W,H,orbits){
  const {box,oval,line,poly,cloud,star}=art(c)
- const solar=require('./solar')(c,orbits)
+ const solar=require('./solar')(c,orbits,W,H)
  const interstellar=require('./interstellar')(c,orbits)
  let evening=false
  const navy='#264b62',milk='#fff9dd',peach='#ff8c63',leaf='#399c89'
@@ -355,7 +355,7 @@ module.exports=function scenery(c,W,H,orbits){
     oval(x,y,2.4,2.4,'#fffde6cc')
    }
   }
-  return function draw(n,t,city,look,atmosphere,elapsed=Infinity,planetSeed=0){
+ return function draw(n,t,city,look,atmosphere,elapsed=Infinity,planetSeed=0,cardBottom=0){
   c.save();c.scale(W/360,H/720)
   const period=atmosphere&&atmosphere.period.id
   evening=period==='night'||period==='dusk'
@@ -391,7 +391,7 @@ module.exports=function scenery(c,W,H,orbits){
   })
   if(n>67&&n<125)fade(ramp(n,67,80)*(1-ramp(n,110,125)),()=>planet(n,t,look,elapsed))
   if(n>=1000)fade(ramp(n,1000,1030),()=>cosmic(n,t,look,elapsed))
-  if(n>=115)solar(n,t,look)
+  if(n>108)solar(n,t,look,cardBottom)
   if(n>=640&&n<1000)interstellar(n,t,look,planetSeed)
   if(look&&n<10){
    river(n,t,city)

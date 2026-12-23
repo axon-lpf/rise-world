@@ -86,8 +86,10 @@ function sim(R,seed=Math.floor(Math.random()*4294967296)){
  }
  function toppled(){
   for(let i=score-1;i>=0;i--){
-   const p=pieces[i]
-   if(pos(p).y<p.origin-.48||Math.abs(p.b.rotation().z)>.48)return true
+   const p=pieces[i],rotation=p.b.rotation()
+   // A rectangular brick can land flat after a half-turn. Measure the
+   // tilt from the nearest horizontal face, with the same tipping limit.
+   if(pos(p).y<p.origin-.48||Math.min(Math.abs(rotation.z),Math.abs(rotation.w))>.48)return true
   }
   return false
  }

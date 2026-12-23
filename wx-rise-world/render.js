@@ -1,8 +1,6 @@
 const {cities,height,horizon,station,stop,nextStation,planetName}=require('./journey')
 const art=require('./art')
 const discoveries=require('./discoveries')
-const solarTitle=require('./solar').title
-const spaceTitle=require('./interstellar').title
 module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  const {label,oval,line,milk,box,poly,star}=art(c)
  const ink='#16364c',paper='#fffef2',orange='#fc643c',teal='#067d7a'
@@ -32,9 +30,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   c.fillStyle='#ff6471';c.fill();c.strokeStyle='#962f4e';c.lineWidth=1.5;c.stroke()
   oval(-4,-4,2,1.25,paper);c.restore()
  }
- function brick(x,y,w,a,idx,lit,win){
+ function brick(x,y,w,a,idx,lit,win,pressure=0){
   const width=w*k,h=.59*k
   c.save();c.translate(x,y);c.rotate(-a)
+  if(pressure)c.scale(1+.088*pressure,1-.21*pressure)
   const [col,dark]=lit?['#ffca39','#ed8127']:win?['#ffe468','#eda021']:palette[idx%5]
   box(-width/2,-h/2,width,h,5,ink)
   box(-width/2+1.4,-h/2+1.4,width-2.8,h-2.8,4,dark)
@@ -50,7 +49,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   line(5-width/2,3-h/2,width/2-5,3-h/2,'#ffffffa8',1.5)
   if(lit){
    for(let j of [-1,1]){
-    oval(j*6*d,-1,1.8*d,2.6*d,ink)
+    if(pressure>.66){
+     line(j*8*d,-3*d,j*4*d,-1*d,ink,1.8*d)
+     line(j*4*d,-1*d,j*8*d,.5*d,ink,1.8*d)
+    }else oval(j*6*d,-1,1.8*d,(2.6-.85*pressure)*d,ink)
     oval(j*11*d,1,2.35*d,1.25*d,'#fb8853')
    }
    c.beginPath();c.arc(0,-.7,2.35*d,.15,Math.PI-.15);c.strokeStyle=ink;c.lineWidth=1.4;c.stroke()
@@ -61,37 +63,54 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  function spring(m,base){
   const s=m.s,a=s.shot,t=m.time
   const u=m.hold?1:Math.min(1,m.since/.22),load=1-(1-u)**3
-  const start=1-Math.min(1,s.age/9)
-  const q=m.hold?m.q:s.phase==='snap'?m.q*start:0
+  // A seated pad, accelerating rebound and damped free spring. Physics
+  // still takes over at the exact uncompressed launch position.
+  const pressure=.14+.86*m.q
+  const q=m.hold?pressure:s.phase==='snap'?pressure*Math.cos(s.age*Math.PI/18):0
   const l=X(-a.old+(a.old-a.d)*load)
-  const bounce=s.phase==='air'?Math.sin(s.age*.5)*Math.exp(-s.age*.074)*.19:0
-  const sy=Y(a.y)+k*(.29+q*.97+bounce)
+  const bounce=s.phase==='air'?-Math.sin(s.age*.30)*Math.exp(-s.age*.069)*(.19+.23*a.q):0
+  const sy=Y(a.y)+k*(.295+q*1.03+bounce)
   box(10,base+.04*k,ox-1.16*k-10,.22*k,4,'#528c94')
   line(14,base+.10*k,ox-1.24*k,base+.10*k,'#acdfdc',2)
   box(l-.97*k,base-.07*k,1.94*k,.41*k,4,ink)
   box(l-.83*k,base,1.66*k,.16*k,2,'#518599')
-  const r=k*.46
+  const r=k*(.46+.085*q)
   line(l,base,l,sy,ink,k*.17);line(l-1.5,base,l-1.5,sy,'#8bc4c8',k*.073)
   for(let i=0;i<5;i++){
    const gap=(base-sy-5)/5,y=sy+5+i*gap
    line(l-r,y,l+r,y+gap*.58,ink,6*d)
-   line(l-r,y,l+r,y+gap*.58,q>.8?orange:'#ffb721',3.6*d)
+   line(l-r,y,l+r,y+gap*.58,q>(i+1)*.19?orange:'#ffb721',3.6*d)
    line(l-r,y,l-.15*k,y+gap*.14,paper,1.4*d)
   }
   box(l-1.06*k,sy-1,k*2.12,9*d,4,ink)
   box(l-k,sy,k*2,5*d,3,orange)
   if(s.phase==='ready'||s.phase==='snap'){
    c.globalAlpha=.2+.8*load
-   brick(l-(1-load)*k*1.78,sy-.295*k,a.w,0,0,true)
+   brick(l-(1-load)*k*1.78,sy-.295*k*(1-.21*q),a.w,0,0,true,false,q)
    c.globalAlpha=1
+  }
+  if(s.phase==='air'&&s.age<38){
+   const f=s.age/38
+   c.save();c.globalAlpha=(1-f)**2
+   for(const side of [-1,1])for(let j=0;j<3;j++){
+    const x=l+side*(.76+.28*j+.68*f)*k,y=sy-(.24+f*(.94-j*.18))*k
+    line(x,y,x+side*(.12+j*.08)*k,y-(.42-j*.09)*k,j===1?'#ffb62e':paper,3*d)
+   }
+   c.restore()
   }
   if(s.phase==='ready'&&m.hold){
    const v=s.velocity(m.q,a.w)
+   const pulse=t*9%5
    for(let i=1;i<=(s.score<3?16:10);i++){
     const sec=.065*i
     const x=l+v.x*sec*k,y=Y(a.y+v.y*sec-s.gravity*sec*sec*.5),r=3.3-.13*i
     oval(x,y,r+.9,r+.9,darkSky(m)?'#0b264ab5':'#fffef7a6')
     oval(x,y,r,r,(darkSky(m)?'rgba(255,246,200,':'rgba(8,48,70,')+(.99-i*.032)+')')
+    if(Math.abs(i%5-pulse)<.52)oval(x,y,r*.77,r*.77,'#ffb53d')
+   }
+   if(m.q>.42)for(let j=0;j<4;j++){
+    const f=(t*1.75+j*.25)%1,x=l+(j%2?1:-1)*k*(1.4+.54*f)
+    star(x,sy-k*(.24+f*.94),(m.q-.42)*8*d*Math.sin(Math.PI*f),j<2?'#ffae21':paper)
    }
   }
  }
@@ -99,7 +118,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   const n=override==null?(look?m.level:m.view):override
   const at=look?m.lookAt:m.eventAt
   const elapsed=at==null?Infinity:m.time-at
-  const drawScene=()=>scenery(n,m.time,m.city,look,m.atmosphere,elapsed,m.planet)
+  const drawScene=()=>scenery(n,m.time,m.city,look,m.atmosphere,elapsed,m.planet,cardBottom)
   if(!earth||!earth.active){drawScene();return}
   if(n>100)drawScene()
   const ok=earth.draw(c,W,H,n,look)
@@ -193,6 +212,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  // hit padding. The web preview and older clients can lack its rectangle.
  const capsule=menu&&menu.left>W/2&&menu.left<W&&menu.height>0&&Number.isFinite(menu.top)
  const sy=capsule?Math.max(safe+17,menu.top+menu.height/2):safe+24
+ const cardBottom=sy+65+89*d
  const navScale=Math.min(1,((capsule?menu.left:W-98)-18)/240)
  const navX=x=>10+x*navScale
  function navigation(m,look){
@@ -332,25 +352,26 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   const fg=darkSky(m)?paper:ink
   const to=nextStation(n)
   if(done){
-   board(310)
+   const route=m.farthest>=3&&n>=3
+   const offerAd=route&&m.pts>0&&!m.revives&&m.canWatchAd&&!m.adUsed
+   board(offerAd?360:310)
    label(s.reason,mid,cy-121,18,teal)
    label('第 '+n+' 块',mid,cy-78,32)
    label(height(n)+'  ·  '+(earth&&earth.visible?'地图俯瞰':stop(n)[2]),mid,cy-40,16,teal)
    label('本局 '+m.pts+' 分    累计 '+m.built+' 块    连搭 '+s.score+' 块',mid,cy-7,14)
    const advice=/左|小/.test(s.reason)?'下次晚一点松':/右|过头/.test(s.reason)?'下次早一点松':'试试往另一侧接'
    const canRevive=m.revives>0
-   const route=m.farthest>=3&&n>=3
-   if(route&&!canRevive&&m.canWatchAd&&!m.adUsed){
-    label(m.adNotice||'看完视频可保留分数继续一次',mid,cy+24,13,'#a3472c')
-    button('adRevive',m.adPending?'正在加载视频…':'看视频 · 从 '+station(n)+' 块复活',mid,cy+65,card-42,43,orange,milk,16)
-    button('restart','免费开新局',mid-card*.21,cy+113,card*.4,35,soft)
+   if(offerAd){
+    label(m.adNotice||'从第 '+station(n)+' 块继续 · 新局清分',mid,cy+24,13,'#a3472c')
+    button(m.adPending?'cancelAd':'adRevive',m.adPending?'取消加载':'看完视频 · 保留 '+m.pts+' 分',mid,cy+65,card-42,43,orange,milk,16)
+    button('restart','免费重开 · 清分',mid-card*.21,cy+113,card*.4,35,soft,ink,13)
     button('again','从地面重来',mid+card*.21,cy+113,card*.4,35,soft)
     button('look','看风景',mid,cy+151,112,28,soft,ink,13)
     return
    }
-   const note=canRevive?'保留 '+m.pts+' 分 · 累计 '+m.built+' 块 · 连搭归零':route?'开新局清空分数和奖励进度':advice
+   const note=canRevive?'从第 '+station(n)+' 块继续 · 保留累计 · 连搭归零':route&&m.pts?'开新局清空分数和奖励进度':advice
    label(m.unsaved?'存档失败，退出后可能丢失进度':note,mid,cy+24,13,'#a3472c')
-   const primary=canRevive?'用 1 颗心 · 从 '+station(n)+' 块继续':route?'从 '+station(n)+' 块开新局':'从地面再来'
+   const primary=canRevive?'用 1 颗心 · 保留 '+m.pts+' 分':route?'从 '+station(n)+' 块开新局':'从地面再来'
    button(canRevive?'revive':route?'restart':'again',primary,mid,cy+71,card-42,46,orange,milk,17)
    button(route?'again':'origin',route?'从地面重来':'选择出发地',mid-card*.21,cy+122,card*.4,37,soft)
    button(n>=3?'look':'route',n>=3?'看风景':'我的旅程',mid+card*.21,cy+122,card*.4,37,soft)
@@ -372,6 +393,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    hint='再搭 '+(nextDiscovery.at-n)+' 块 · '+nextDiscovery.name
   }
   if(m.intro)hint=m.reviveAt!=null?'复活成功 · 已保留 '+m.pts+' 分':n>=150?'从第 '+m.base+' 块继续':'从 '+m.base+' 块出发 · '+(earth&&earth.visible?'地图俯瞰':stop(n)[2])
+  if(m.hold&&m.until<=m.time)hint=m.q>=1?'蓄力已满':''
   if(m.unsaved)hint='暂时无法存档'
   if(!arriving&&!fall){
    const reward=m.gift&&m.until>m.time&&hint===m.chainTitle
@@ -383,14 +405,23 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    const discoveryAge=m.discoveryAt==null?Infinity:m.time-m.discoveryAt
    const discovery=discoveries.at(m.discoveryStep)
    if(discovery&&discoveryAge>=0&&discoveryAge<1.65&&!m.hold){
-    box(mid-81*d,sy+106*d,162*d,22*d,11*d,'#13354de8')
-    label('星图点亮 · '+discovery.name,mid,sy+117*d,12*d,'#ffe29b')
+    const y=sy+95+(reward?29:24)*d
+    box(mid-87*d,y-11*d,174*d,22*d,11*d,'#13354df5')
+    label('星图点亮 · '+discovery.name,mid,y,13*d,'#ffe29b')
    }
   }
   // Keep the full play field touchable. Reserve the bottom for progress.
-  const w=Math.min(242,W*.68),y=by+(m.hold?4:0)
-  box(mid-w*.5,y-21,w,51,25,ready?'#b6442a':ink)
+  const push=m.hold?.44+.56*m.q:0
+  const recoil=s.phase==='air'&&s.age<38?Math.sin(s.age*.22)*Math.exp(-s.age*.08):0
+  const w=Math.min(242,W*.68)*(1+.028*push),y=by+5*push-3*recoil
+  box(mid-w*.5,by-21,w,51,25,ready?'#b6442a':ink)
   box(mid-w*.5,y-26,w,51,25,ready?orange:'#477586')
+  if(m.hold){
+   const span=w-42
+   box(mid-span/2,y+13,span,4,2,'#b44029a8')
+   if(m.q>0)box(mid-span/2,y+13,span*m.q,4,2,'#ffe78c')
+   oval(mid+span*(m.q-.5),y+15,3.2,3.2,paper)
+  }
   label(m.hold?'松手弹出':ready?'按住蓄力':fall?'失衡了':s.impact?'稳住…':'接住它！',mid,y,19,paper)
   const status=m.goal?'再搭 '+(m.goal-m.built)+' 块得复活':'下一站 · '+to+' 块'
   const size=Math.min(12,W/28)
@@ -422,9 +453,28 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
     star(mid+(i%2?x:-x),y+(i%6-2.5)*13*d,(4+2*Math.cos(i+t*6))*d,i%3?'#ffbe3a':paper)
    }
    label('抵达 · '+m.stageName,mid,y-21*d,20*d,'#ffdf82')
-   label(m.stageWelcome,mid,y+3*d,14*d,paper)
+   const finished=m.routeAt!=null&&m.time-m.routeAt<2.2
+   const third=m.discoveryStep===260&&m.discoveryAt===m.stageFxAt
+   label(finished?'火星到木星 · 航迹完成 4/4':third?'星图点亮 · 小行星带 3/4':m.stageWelcome,mid,y+3*d,14*d,paper)
    label(m.chainTitle||'第 '+m.level+' 块 · 已到站',mid,y+25*d,13*d,m.gift?'#ffcf9d':'#9aead9')
    c.restore()
+   if(finished&&!m.hold){
+    const f=Math.min(1,Math.max(0,(t-1.4)/.54)),u=f*f*(3-2*f)
+    let prev
+    c.save();c.globalAlpha=1-u*u
+    for(let i=0;i<4;i++){
+     const v=Math.min(1,Math.max(0,(t-.16-i*.17)/.22))
+     if(!v)break
+     const x=(mid+(i-1.5)*48*d)*(1-u)+navX(142)*u
+     const py=(y+[71,57,78,61][i]*d)*(1-u)+sy*u
+     if(prev)line(prev.x,prev.py,prev.x+v*(x-prev.x),prev.py+v*(py-prev.py),'#ffe594',2*d)
+     oval(x,py,11*v*d,11*v*d,'#f9bd4c40')
+     star(x,py,(7+4*Math.sin(Math.PI*v))*d*v,'#ffdb6e')
+     oval(x,py,2*v*d,2*v*d,paper)
+     prev={x,py}
+    }
+    c.restore()
+   }
   }
   if(m.s.phase==='fall'){
    const collapse=m.s.reason==='塔倒了',t=m.time-m.fallAt
@@ -446,7 +496,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   // Both supports stay level as the camera catches up to a new landing.
   const rail=lip+(s.launchOffset+1.87)*k+dy
   background(m,rail)
-  events(m,false,sy+65+89*d,earth&&earth.visible)
+  events(m,false,cardBottom,earth&&earth.visible)
   spring(m,rail)
   if(s.phase==='air'&&!s.impact)m.trail.forEach((p,i)=>oval(X(p.x),Y(p.y),.16*i,.16*i,'#fffdf1cc'))
   c.save();c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(W,rail);c.lineTo(0,rail);c.closePath();c.clip()

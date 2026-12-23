@@ -8,13 +8,23 @@ const route=[
 ]
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
-function index(n){
- let best=0
- for(let i=1;i<route.length;i++)if(Math.abs(n-route[i][0])<Math.abs(n-route[best][0]))best=i
- return best
+// The incoming body stays distant until the final brick. The interpolated
+// camera then brings it forward during the arrival card.
+function approach(i,n){
+ const at=route[i][0],prev=i?route[i-1][0]:100
+ const start=at-Math.min(20,(at-prev)*.6)
+ const near=smooth((n-start)/(at-start-1))
+ const arrive=smooth(n-at+1)
+ const leave=i+1<route.length?route[i+1][0]:700
+ const depart=smooth((n-leave+5)/5)
+ return {near,arrive,depart,scale:(.1+.37*near+.53*arrive)*(1-.38*depart),
+  opacity:(.74*near+.26*arrive)*(1-depart)}
 }
 function title(n){if(n<120||n>=680)return null;let i=0;while(i+1<route.length&&route[i+1][0]<=n)i++;return route[i][1]}
-module.exports=function solar(c,orbits){
+function centerY(W,H,cardBottom,look){
+ return look?H*335/720:Math.max(H*.365,cardBottom+W*82/360)
+}
+module.exports=function solar(c,orbits,W=360,H=720){
  function rock(x,y,r,id){
   c.save();c.translate(x,y);c.rotate(id*.7);c.beginPath()
   for(let j=0;j<9;j++){
@@ -26,26 +36,28 @@ module.exports=function solar(c,orbits){
   g.addColorStop(0,'#b1a398');g.addColorStop(.5,'#675e59');g.addColorStop(1,'#222638')
   c.fillStyle=g;c.fill();c.restore()
  }
- return function draw(n,t,look){
-  if(n<115||n>=700)return
+ return function draw(n,t,look,cardBottom=0){
+  if(n<=108||n>=700)return
   const fade=smooth((n-108)/12)*(1-smooth((n-660)/40))
-  const x=look?180:111,y=look?335:226
-  // Blend adjacent encounters across a short interval.
+  const x=look?180:111,y=centerY(W,H,cardBottom,look)*720/H
   for(let i=0;i<route.length;i++){
-  const entry=route[i]
-  const left=i?(route[i-1][0]+entry[0])/2:115
-  const right=i<route.length-1?(entry[0]+route[i+1][0])/2:700
-  const a=smooth((n-left+4)/8)*smooth((right+4-n)/8)
-  if(a<=0)continue
-  c.save();c.globalAlpha*=fade*a
+  const entry=route[i],p=approach(i,n)
+  if(p.opacity<=0)continue
+  const settle=i===0&&!look?267:x
+  const offset=i===0?0:look?105:i===1?-58:128
+  const px=settle+offset*(1-.24*p.near)*(1-p.arrive)-p.depart*45
+  const py=y-(look?45:16)*(1-p.arrive)
+  c.save();c.globalAlpha*=fade*p.opacity
+  // Undo the sky's aspect stretch for round bodies and their rings.
+  c.translate(px,py);c.scale(p.scale,p.scale*2*W/H)
   if(!entry[2]){
    for(let j=0;j<18;j++){
-    const px=x-83+(j*41%169)+5*Math.sin(t*.13+j)
-    const py=y-45+(j*29%90)
-    rock(px,py,3+(j*7%12),j)
+    const rx=-83+(j*41%169)+5*Math.sin(t*.13+j)
+    const ry=-45+(j*29%90)
+    rock(rx,ry,3+(j*7%12),j)
    }
   }else{
-    const r=entry[3],px=(i===0&&!look?274:x)+3*Math.sin(t*.12),py=i===0&&!look?183:y
+    const r=entry[3],px=3*Math.sin(t*.12),py=0
    if(entry[2]==='rings0.png'){
     if(!orbits||!orbits.giant(c,0,px,py,r,-.28)){
      c.beginPath();c.arc(px,py,r,0,Math.PI*2);c.fillStyle='#bca482';c.fill()
@@ -62,3 +74,5 @@ module.exports=function solar(c,orbits){
 }
 module.exports.route=route
 module.exports.title=title
+module.exports.approach=approach
+module.exports.centerY=centerY

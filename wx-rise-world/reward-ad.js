@@ -1,36 +1,38 @@
-// One native listener set per singleton. Only a pending, explicitly requested
-// video with isEnded === true can award a revive.
+// Load first so leaving the results screen can cancel a pending video.
 function rewarded(wx,unitId){
  if(!unitId||typeof wx.createRewardedVideoAd!=='function')return null
  let ad=null,active=null
- function finish(ok){
-  if(!active)return
-  const {resolve,timer}=active
-  clearTimeout(timer);active=null;resolve(ok)
+ function finish(attempt,ok){
+  if(active!==attempt)return
+  clearTimeout(attempt.timer);active=null
+  try{if(ad.offClose)ad.offClose(attempt.close)}catch(e){}
+  try{if(ad.offError)ad.offError(attempt.error)}catch(e){}
+  attempt.resolve(ok)
  }
- return function watch(){
+ function watch(){
   if(active)return Promise.resolve(false)
   return new Promise(resolve=>{
-   const attempt={resolve,timer:null}
+   const attempt={resolve,timer:null,presented:false}
    active=attempt
-   attempt.timer=setTimeout(()=>{if(active===attempt)finish(false)},15000)
+   attempt.close=res=>finish(attempt,attempt.presented&&res?.isEnded===true)
+   attempt.error=()=>finish(attempt,false)
+   attempt.timer=setTimeout(attempt.error,15000)
    try{
-    if(!ad){
-     ad=wx.createRewardedVideoAd({adUnitId:unitId})
-     ad.onClose(res=>{if(active)finish(active.presented===true&&res?.isEnded===true)})
-     ad.onError(()=>finish(false))
-    }
-    Promise.resolve().then(()=>active===attempt?ad.show():undefined).catch(async()=>{
+    if(!ad)ad=wx.createRewardedVideoAd({adUnitId:unitId})
+    ad.onClose(attempt.close)
+    ad.onError(attempt.error)
+    Promise.resolve(ad.load()).then(async()=>{
      if(active!==attempt)return
-     await ad.load()
-     if(active===attempt)await ad.show()
-    }).then(()=>{
-     if(active===attempt){attempt.presented=true;clearTimeout(attempt.timer);attempt.timer=null}
-    },()=>{
-     if(active===attempt)finish(false)
-    })
-   }catch(e){finish(false)}
+     await ad.show()
+     if(active!==attempt)return
+     attempt.presented=true
+     clearTimeout(attempt.timer)
+     attempt.timer=setTimeout(attempt.error,180000)
+    }).catch(attempt.error)
+   }catch(e){attempt.error()}
   })
  }
+ watch.cancel=()=>{if(active)finish(active,false)}
+ return watch
 }
 module.exports={rewarded}

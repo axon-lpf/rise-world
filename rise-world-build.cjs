@@ -1,6 +1,6 @@
 // Single-file game. Network imagery is only enabled by an explicit button press.
 const fs=require('fs'),path=require('path')
-const sounds=require('./rise-sounds.cjs').build()
+const sounds=require('./rise-sounds.cjs').packaged()
 const read=f=>fs.readFileSync(path.join(__dirname,'wx-rise-world',f))
 let modules=''
 for(const id of ['art','journey','blocks','earth','atmosphere','weather','weather-config','audio','scenery','events','orbits','solar','interstellar','discoveries','render','sim','play','rapier']){

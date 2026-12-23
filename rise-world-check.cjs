@@ -73,7 +73,8 @@ R.init().then(()=>{
  const q=setup(4,{}, {stopSound(){stops++}})
  for(const ms of [678,854,508]){q.frame(300);q.shoot(ms)}
  assert.equal(q.m.chainMilestone,3);assert.equal(q.sounds.at(-1)[1],'arrival')
- assert.deepEqual(q.buzzes,['light','light','medium'])
+ // Release and landing are distinct. Third landing celebrates just once.
+ assert.deepEqual(q.buzzes,['light','light','light','light','light','medium'])
  assert(q.m.stageFxUntil>q.m.time)
  const beforeMute=stops
  q.tap(30,36);assert(q.m.muted);assert.equal(stops,beforeMute+1)
@@ -233,7 +234,7 @@ R.init().then(()=>{
  const highCrash=setup(4,{farthest:200})
  for(const ms of [860,1024]){highCrash.frame(300);highCrash.shoot(ms)}
  assert.equal(highCrash.sounds.at(-1)[1],'collapse')
- assert.deepEqual(highCrash.buzzes,['light','heavy'])
+ assert.deepEqual(highCrash.buzzes,['light','light','light','heavy'])
  highCrash.close()
  const long=setup(73)
  stack(long,20);assert.equal(long.m.revives,2);assert.equal(long.m.goal,undefined)

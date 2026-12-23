@@ -1,11 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
-const {render,rate}=require('./rise-sounds.cjs')
+const {packaged,rate}=require('./rise-sounds.cjs')
 const createSound=require('./wx-rise-world/audio')
-const clips=render(),heard=[],nodes=[],native=[]
+const clips=packaged(),heard=[],nodes=[],native=[]
 const {stageAt}=require('./wx-rise-world/journey')
 const cues=new Set([3,10,30,60,100,150,180,200,260,300,400,500,600,1000,2000,5000].map(n=>stageAt(n).cue))
 assert(cues.size>=10)
-for(const cue of [...cues,'gift','revive','wind','drift','collapseTall'])assert(clips[cue],cue)
+for(const cue of [...cues,'gift','revive','wind','drift','collapseTall','tension','snap'])assert(clips[cue],cue)
 assert(clips.collapseTall.length>clips.collapse.length)
 let reads=0
 function read(name){
@@ -63,6 +63,21 @@ assert(gains.at(-1).disconnected)
 audio.play('charge',1,.38)
 audio.stop()
 assert(gains.at(-1).disconnected)
+audio.play('arrival')
+const ring=nodes.at(-1)
+const stopBed=audio.play('tension',1,.68)
+stopBed()
+assert(nodes.at(-1).stopped&&!ring.stopped)
+audio.stop()
+ctx.currentTime=5
+const fade=audio.play('tension',1,.68)
+const ramps=[]
+Object.assign(gains.at(-1).gain,{setValueAtTime:(...args)=>ramps.push(args),linearRampToValueAtTime:(...args)=>ramps.push(args)})
+fade()
+assert.deepEqual(ramps,[[.68,5],[0,5.012]])
+nodes.at(-1).onended()
+fade()
+assert.equal(ramps.length,2)
 // Check that a collapse still has audible energy after removing the bass.
 const crash=heard[Object.keys(clips).indexOf('collapse')]
 let low=0,energy=0
@@ -81,6 +96,10 @@ function player(name){
 for(const context of [()=>null,()=>ctx]){
  const sound=createSound({context,read(){throw Error('buffer unavailable')},player})
  sound.unlock()
+ sound.play('arrival')
+ const end=sound.play('tension')
+ end()
+ assert(native.at(-1).stopped&&!native.at(-2).stopped)
  sound.play('press',1,.38)
  assert.equal(native.at(-1).volume,.38)
  sound.play('press')

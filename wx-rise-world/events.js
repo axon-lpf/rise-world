@@ -2,6 +2,7 @@
 // same encounter. All motion is relative to arrival, never to device time.
 const art=require('./art')
 const {stageAt}=require('./journey')
+const {centerY}=require('./solar')
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 const ease=x=>{x=clamp(x);return x*x*(3-2*x)}
@@ -144,7 +145,8 @@ module.exports=function events(c,W,H,orbits){
   const discoveryTime=m.discoveryAt==null?10:m.time-m.discoveryAt
   const discover=!look&&discoveryTime>=0&&discoveryTime<1.65
   if(!live&&m.level<1000&&!discover)return
-  c.save();c.translate(0,look?H*.44:Math.max(H*.365,cardBottom+W/6));c.scale(W/360,W/360)
+  const baseline=look?H*.44:Math.max(H*.365,cardBottom+W/6)
+  c.save();c.translate(0,baseline);c.scale(W/360,W/360)
   if(!look&&(m.hold||m.s.phase!=='ready'))c.globalAlpha*=.54
   if(discover){
    const u=ease(discoveryTime/1.5)
@@ -159,7 +161,9 @@ module.exports=function events(c,W,H,orbits){
      poly([dx-3,dy,dx-1,dy-3,dx+4,dy-1,dx+2,dy+3],'#b6a396')
     }
    }else if(m.discoveryStep===280){
-    for(let i=0;i<4;i++)line(x-35,y+i*5,x+35,y+i*5-3,'#e9b587bb',3)
+    const px=256-17*u,py=-16,r=8+7*Math.sin(Math.PI*u)
+    if(!orbits||!orbits.globe(c,'jupiter.jpg',px,py,r))oval(px,py,r,r,'#bb9072')
+    star(px-r*.7,py-r*.7,5,gold)
    }
    star(25+u*25,-42,4,gold);c.restore()
   }
@@ -174,14 +178,22 @@ module.exports=function events(c,W,H,orbits){
     case 60:sunrise(t,m.atmosphere.period.id==='night');break
     case 100:if(map)meteors(t,1);break
     case 120:case 150:case 180:case 200:case 300:case 400:case 500:case 600:case 680:case 950:
-     at(look?180:111,look?-27:-5,1,0,()=>{
+     at(look?180:height===120?267:111,height<=600?(centerY(W,H,cardBottom,look)-baseline)*360/W:look?-27:-5,1,0,()=>{
       const u=ease(t/1.3)
       if(height===200){
        for(let i=0;i<12;i++){
         const a=i*2.4,r=26+u*55
         oval(Math.cos(a)*r,Math.sin(a)*r*.65,3,2,'#ffb47c')
        }
-      }else if(height===300||height===180){
+      }else if(height===300){
+       // Let Jupiter's actual cloud texture show through the constellation.
+       if(!look){
+        for(let i=0;i<7;i++){
+         const a=2.9+u*1.05+i*.075
+         oval(79*Math.cos(a),79*Math.sin(a),1+i*.23,1+i*.23,'#ffe5b5cc')
+        }
+       }
+      }else if(height===180){
        for(let i=0;i<4;i++){
         const y=-23+i*13
         line(-41+u*18,y,30+u*12,y-4,'#ffe1a87c',3)
