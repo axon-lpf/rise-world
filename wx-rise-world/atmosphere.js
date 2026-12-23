@@ -27,7 +27,8 @@ function weatherFor(city,day){
 function sample(city,now,forced){
  const date=new Date(now==null?Date.now():now)
  const period=periodAt(date.getHours())
- const value=forced&&weather.find(w=>w.id===forced||w.name===forced)||weatherFor(city,Math.floor(date.getTime()/86400000))
+ const day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000
+ const value=forced&&weather.find(w=>w.id===forced||w.name===forced)||weatherFor(city,day)
  return {period,weather:value,label:period.name+' · '+value.name,source:forced?'手动':'离线回退'}
 }
 module.exports={periods,weather,periodAt,weatherFor,sample}

@@ -1,5 +1,6 @@
 const R=require('./rapier')
 const play=require('./play')
+const orbits=require('./orbits')(()=>wx.createImage(),name=>'orbits/'+name)
 let sharing=true
 const earth=require('./earth').aerial(()=>wx.createImage(),()=>{
  // Prevent WeChat's default share thumbnail from including the map.
@@ -28,7 +29,17 @@ ctx.scale(dpr,dpr)
 const safe=info.safeArea?info.safeArea.top:info.statusBarHeight||24
 const bottom=info.safeArea?Math.max(0,H-info.safeArea.bottom):0
 const key='rise-world-v1'
-let audio,hidden=false,game
+let hidden=false,game,menu
+try{menu=wx.getMenuButtonBoundingClientRect()}catch(e){}
+const sound=require('./audio')({
+ context:()=>wx.createWebAudioContext(),
+ read:name=>wx.getFileSystemManager().readFileSync('sounds/'+name+'.wav'),
+ player(name){
+  const p=wx.createInnerAudioContext()
+  p.src='sounds/'+name+'.wav'
+  return p
+ }
+})
 const platform={
  load(){try{return wx.getStorageSync(key)}catch(e){}},
  save(v){try{wx.setStorageSync(key,v);return true}catch(e){return false}},
@@ -70,18 +81,9 @@ const platform={
    catch(e){console.warn('隐私授权接口异常',e&&e.message||e);requestLocationScope()}
   }else requestLocationScope()
  },
- unlock(){try{if(!audio&&wx.createWebAudioContext)audio=wx.createWebAudioContext();if(audio&&audio.state==='suspended')audio.resume()}catch(e){}},
- note(hz,v,span,delay,ratio){
-  if(!audio)return
-  try{
-   const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain()
-   o.frequency.setValueAtTime(hz,t)
-   o.frequency.exponentialRampToValueAtTime(hz*ratio,t+span)
-   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+span)
-   o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+span+.01)
-  }catch(e){console.warn('音效不可用',e.message);audio=null}
- },
- buzz(type){if(wx.vibrateShort)wx.vibrateShort({type,fail:()=>{}})}
+ unlock:sound.unlock,sfx:sound.play,stopSound:sound.stop,
+ canVibrate:typeof wx.vibrateShort==='function',
+ buzz(type){try{if(wx.vibrateShort)wx.vibrateShort({type,fail:()=>{}})}catch(e){/* optional on desktops */}}
 }
 function message(str){
  ctx.fillStyle='#c1ecfc';ctx.fillRect(0,0,W,H)
@@ -98,7 +100,7 @@ wx.onShow(()=>{if(hidden){hidden=false;if(game){if(animation!=null)cancelAnimati
 let animation
 message('正在搭建云塔…')
 R.init().then(()=>{
- game=play(R,{ctx,W,H,safe,bottom,earth},platform)
+ game=play(R,{ctx,W,H,safe,bottom,earth,menu,orbits},platform)
  console.info('歪歪塔 · 从这里到星海 · 手动触控')
  wx.onTouchStart(e=>{
   const t=e.touches[0]

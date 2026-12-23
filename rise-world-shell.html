@@ -51,7 +51,7 @@ a{color:inherit}
 <small>需自有<a target="_blank" rel="noreferrer" href="https://open.geovisearth.com/support/document?detail=client&amp;docId=59">星图云影像服务</a>令牌，可能消耗配额。仅本页使用，向星图云发送令牌、IP 和图块请求。失败时使用默认地图。</small>
 <div class="latlon"><input style="flex:2" aria-label="星图云 Token" id="hdToken" type="password" autocomplete="off" placeholder="仅在本机输入 Token"><button id="applyHD">选用</button></div>
 </details>
-<p>按住蓄力，松手发射。先看楼房与街道，再慢慢拉远。第 3 块起点「回望」查看出发点。</p>
+<p>按住蓄力，松手发射。本局累计搭到 5、20 块各得一颗心。复活保留分数和奖励进度。点「看风景」重温抵达瞬间。</p>
 <hr>
 <label>试玩起点
 <select id="jump">
@@ -118,7 +118,9 @@ document.querySelector('#applyHD').onclick=()=>{
  document.querySelector('#applyHD').textContent=hd?'清除令牌，切回默认地图':'选用'
  document.querySelector('#source').open=false
 }
-const screenInfo={ctx,W:360,H:720,safe:12,bottom:8,earth}
+const orbitImages=/*ORBIT_IMAGES*/
+const orbits=require('./orbits')(()=>new Image(),name=>orbitImages[name])
+const screenInfo={ctx,W:360,H:720,safe:12,bottom:8,earth,orbits}
 const latInput=document.querySelector('#lat'),lonInput=document.querySelector('#lon')
 function cancelGeo(){
  locId++;near.disabled=false
@@ -152,31 +154,32 @@ function locate(done){
 near.onclick=()=>{cancelGeo();earth.off();locate(p=>{if(p)earth.start(p.latitude,p.longitude,'附近',p.accuracy)})}
 demo.onclick=()=>{cancelGeo();earth.start(31.24158,121.49758,'上海示例')}
 resetEarth.onclick=()=>{cancelGeo();earth.off();geo.textContent='已切回插画，出发点已清除。';resetEarth.hidden=true}
-for(const n of [0,3,5,7,10,15,20,30,40,50,60,70,80,100,110,120,130,140]){
+for(const n of [0,3,5,7,10,15,20,30,40,50,60,70,80,100,110,120,130,140,150,180,200,210,260,300,320,400,500,600,680,750,850,950,1000,2000,5000]){
  jump.add(new Option('试玩 '+n+' 块 · '+stop(n)[2],n))
 }
-let game,audio
+let game
+const clips=/*SOUNDS*/
+const sound=require('./audio')({
+ context:()=>new AudioContext(),
+ read:name=>Uint8Array.from(atob(clips[name]),s=>s.charCodeAt(0)).buffer,
+ player(name){
+  const audio=new Audio('data:audio/wav;base64,'+clips[name])
+  audio.preservesPitch=false
+  audio.stop=()=>{audio.pause();audio.currentTime=0}
+  return audio
+ }
+})
 const key='rise-world-offline-v1'
 function start(){
- if(game){game.cancelLocation();game.state.s.world.free()}
+ if(game){game.pause();game.cancelLocation();game.state.s.world.free()}
  const n=+jump.value,preview=n>=0
  statusText.textContent=preview?'自由试玩 · 不写入正式进度':'正式旅程 · 进度保存在当前浏览器'
- const platform={locate,
+ const platform={locate,preview:preview?n:null,
   load(){if(preview)return {farthest:n};try{return JSON.parse(localStorage.getItem(key))}catch{}},
   save(m){if(preview)return true;try{localStorage.setItem(key,JSON.stringify(m));return true}catch{return false}},
-  unlock(){try{audio=audio||new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}},
-  note(hz,v,d,delay,k){
-   if(!audio)return
-   const at=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain()
-   o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(hz*k,at+d)
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+.01);g.gain.exponentialRampToValueAtTime(.0001,at+d)
-   o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+d+.01)
-  },buzz(){}
+  unlock:sound.unlock,sfx:sound.play,stopSound:sound.stop,buzz(){}
  }
  game=play(R,screenInfo,platform)
- if(preview&&game.state.level!==n){
-  Object.assign(game.state,{base:n,view:n,level:n})
- }
  game.frame(performance.now())
 }
 function tick(){game.frame(performance.now());requestAnimationFrame(tick)}

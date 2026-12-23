@@ -1,6 +1,7 @@
 // A guided spring gives one initial impulse. No forces, pose corrections or
 // velocity changes are applied to any released block, including on a catch.
 const gravity=23, h=.59, drop=3.14, apex=2.74
+const launchOffset=drop-h/2
 const vy=Math.sqrt(2*gravity*(apex+drop))
 const time=(vy+Math.sqrt(2*gravity*apex))/gravity
 function rng(seed){
@@ -58,7 +59,7 @@ function sim(R,seed=Math.floor(Math.random()*4294967296)){
    else if(tip+d<2.2||tip< -1.1)side=1
   }
   const mark=target?side*(.39+.20*random()):null
-  shot={w,d,old,y:top()-drop+h/2,star:score>=3?mark:null}
+  shot={w,d,old,y:top()-launchOffset,star:score>=3?mark:null}
   impact=false;phase='ready';age=settled=riding=0;active=null
  }
  function starX(){
@@ -83,14 +84,23 @@ function sim(R,seed=Math.floor(Math.random()*4294967296)){
  function fail(s){
   reason=s;phase='fall';age=0;return 'fall'
  }
+ function toppled(){
+  for(let i=score-1;i>=0;i--){
+   const p=pieces[i]
+   if(pos(p).y<p.origin-.48||Math.abs(p.b.rotation().z)>.48)return true
+  }
+  return false
+ }
  function step(){
   if(phase==='end')return
   world.step();age++
-  if(phase==='fall'){if(age>166)phase='end';return}
-  for(let i=score-1;i>=0;i--){
-   const p=pieces[i]
-   if(pos(p).y<p.origin-.48||Math.abs(p.b.rotation().z)>.48)return fail('塔倒了')
+  if(phase==='fall'){
+   // A sliding brick can knock the stack over after the initial miss.
+   if(reason!=='塔倒了'&&toppled())return fail('塔倒了')
+   if(age>166)phase='end'
+   return
   }
+  if(toppled())return fail('塔倒了')
   if(phase==='snap'&&age>=9){launch();return 'launch'}
   if(phase!=='air')return
   const t=pos(active),b=active.b,v=b.linvel(),omega=Math.abs(b.angvel().z)
@@ -127,7 +137,7 @@ function sim(R,seed=Math.floor(Math.random()*4294967296)){
   if(age>300&&t.y<=active.origin-.26&&Math.abs(v.y)<.08&&omega<.1)return fail('没落上塔顶')
  }
  prepare()
- return {world,seed,pieces,h,half,gravity,velocity,angle,center,top,fire,step,starX,
+ return {world,seed,pieces,h,half,launchOffset,gravity,velocity,angle,center,top,fire,step,starX,
   get score(){return score},get phase(){return phase},get reason(){return reason},
   get shot(){return shot},get age(){return age},get last(){return last},get impact(){return impact},get active(){return active}}
 }

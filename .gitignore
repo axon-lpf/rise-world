@@ -5,10 +5,15 @@
 !README.md
 !v2.0-roadmap.md
 !rise-world-build.cjs
+!rise-orbits.cjs
+!rise-orbits-check.cjs
 !rise-world-check.cjs
 !rise-earth-check.cjs
 !rise-world-milestone-check.cjs
 !rise-atmosphere-check.cjs
+!rise-sounds.cjs
+!rise-audio-check.cjs
+!rise-wx-check.cjs
 !rise-world-shell.html
 !歪歪塔-街区版说明.md
 !歪歪塔-街区版真机验收清单.md
