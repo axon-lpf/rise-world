@@ -141,9 +141,28 @@ module.exports=function events(c,W,H,orbits){
   const atTime=look?m.lookAt:m.eventAt
   const t=atTime==null?10:m.time-atTime
   const live=t>=0&&t<3.85
-  if(!live&&m.level<1000)return
+  const discoveryTime=m.discoveryAt==null?10:m.time-m.discoveryAt
+  const discover=!look&&discoveryTime>=0&&discoveryTime<1.65
+  if(!live&&m.level<1000&&!discover)return
   c.save();c.translate(0,look?H*.44:Math.max(H*.365,cardBottom+W/6));c.scale(W/360,W/360)
   if(!look&&(m.hold||m.s.phase!=='ready'))c.globalAlpha*=.54
+  if(discover){
+   const u=ease(discoveryTime/1.5)
+   c.save();c.globalAlpha*=Math.min(1,discoveryTime*12)*(1-ease((discoveryTime-1.2)/.45))
+   const x=55+u*230,y=-28-12*Math.sin(u*Math.PI)
+   if(m.discoveryStep===220){
+    oval(x,y,7,7,'#d3e8f5');oval(x+3,y+2,5,5,'#7084a1')
+    line(x-24,y+3,x-9,y+1,'#ffe3a3',2)
+   }else if(m.discoveryStep===240||m.discoveryStep===260){
+    for(let i=0;i<12;i++){
+     const dx=x-32+(i*17%65),dy=y-18+(i*13%39)
+     poly([dx-3,dy,dx-1,dy-3,dx+4,dy-1,dx+2,dy+3],'#b6a396')
+    }
+   }else if(m.discoveryStep===280){
+    for(let i=0;i<4;i++)line(x-35,y+i*5,x+35,y+i*5-3,'#e9b587bb',3)
+   }
+   star(25+u*25,-42,4,gold);c.restore()
+  }
   const height=stageAt(m.level).at
   if(m.level>=1000&&m.planet)world(m.planet,m.time,look,height===1000?ease(t/1.3):1,m.level>=2000)
   if(live){

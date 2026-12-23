@@ -1,5 +1,6 @@
 const {cities,station,nearby,stop,mapStop,stageAt,planetName}=require('./journey')
 const atmosphere=require('./atmosphere')
+const discoveries=require('./discoveries')
 const {sim,charge}=require('./sim'),renderer=require('./render')
 const chainAwards={3:'初露锋芒',5:'稳如泰山',10:'势如破竹',15:'行云流水',20:'登峰造极',30:'出神入化',50:'超凡入圣',100:'天选筑塔师'}
 const chainSteps=Object.keys(chainAwards).map(Number)
@@ -53,7 +54,7 @@ module.exports=function play(R,screen,platform){
   const stage=stageAt(base)
   if(!revive){m.revives=0;m.earned=0;m.pts=0;m.built=0}
   else m.revives--
-  Object.assign(m,{gift:false,goal:reviveGoals[m.earned],eventAt:null,lookAt:null,reviveAt:revive?m.time:null})
+  Object.assign(m,{gift:false,goal:reviveGoals[m.earned],eventAt:null,lookAt:null,discoveryAt:null,discoveryStep:null,reviveAt:revive?m.time:null})
   Object.assign(m,{base,level:base,view:base,panel:'',intro:base>0,pending:false,suggestion:0,notice:'',locationDenied:false,landed:false,
    stage:stage.id,stageName:stage.name,stageWelcome:stage.welcome,stageFxUntil:0,stageFxAt:0,fallAt:0,pendingSlip:false,chainMilestone:0,chainTitle:''})
   if(m.s)m.s.world.free()
@@ -124,6 +125,16 @@ module.exports=function play(R,screen,platform){
   if(key==='origin'||key==='look'||key==='route'||key==='consent')return panel(key)
   if(key==='originLook')return panel('originLook')
   if(key==='backLook')return panel('look')
+  if(key==='starMap'){
+   m.mapSelection=discoveries.count(m.farthest)?0:undefined
+   return panel('starMap')
+  }
+  if(key==='backRoute')return panel('route')
+  if(key.startsWith('mapNode')){
+   const i=Number(key.slice(7))
+   if(Number.isInteger(i)&&i>=0&&i<discoveries.count(m.farthest))m.mapSelection=i
+   return
+  }
   if(key==='close')return panel('')
   if(key==='locate'){panel('origin');locate();return}
   if(key==='setting'){
@@ -211,6 +222,7 @@ module.exports=function play(R,screen,platform){
   if(m.level===100)m.msg='你抵达了太空边缘！'
   if(m.landed||m.level<=10)m.until=m.time+1.3
   const stage=stageAt(m.level),stageChanged=stage.id!==m.stage
+  const discovery=m.level>m.farthest&&discoveries.at(m.level)
   const chainAward=chainAwards[s.score]||(s.score>100&&s.score%50===0?'星海筑塔师':'')
   // A run survives a revive. Streak and physics restart at the checkpoint.
   m.built++
@@ -232,11 +244,18 @@ module.exports=function play(R,screen,platform){
    save()
   }
   unlockPlanet()
+  if(discovery){
+   m.discoveryAt=m.time;m.discoveryStep=discovery.at
+   if(!stageChanged&&!m.gift&&!chainAward){
+    m.msg='发现 · '+discovery.name;m.until=m.time+1.5
+   }
+  }
   const accent=stageChanged||m.gift||chainAward||m.record||r.star||r.rescue
   if(r.perfect&&!(stageChanged&&stage.at===100))sound('perfect',pitch(phrase[(m.streak-1)%phrase.length]),accent ? .24 : 1)
   if(!stageChanged)buzz(m.gift?'medium':'light')
   // Only one fanfare per landing. A stage subsumes simultaneous bonuses.
   if(stageChanged)celebrate(stage)
+  else if(discovery&&!m.gift&&!chainAward){highlight(discovery.sound,.85);buzz('light')}
   else if(m.gift)highlight('gift',1.04)
   else if(chainAward)sound('chain',pitch(s.score>100?scale[(s.score/50)%scale.length]-4:chainSteps.indexOf(s.score)-2))
   else if(m.record)sound('record')
@@ -262,7 +281,7 @@ module.exports=function play(R,screen,platform){
     sound(collapse?crash:s.reason==='力气小了'?'short':s.reason==='飞过头了'?'over':'slip')
     buzz(collapse?'heavy':'light')
    }
-   m.fallAt=m.time;m.stageFxUntil=0;m.eventAt=null;m.reviveAt=null
+   m.fallAt=m.time;m.stageFxUntil=0;m.eventAt=null;m.reviveAt=null;m.discoveryAt=null
    m.hold=false;finger=null;m.shake=collapse?.22:.12;m.until=0
   }
   if(e==='ok')success()
@@ -290,6 +309,12 @@ module.exports=function play(R,screen,platform){
  reset(preview?platform.preview:station(m.farthest))
  if(preview&&m.level>0&&stageAt(m.level).at===m.level){
   platform.unlock();celebrate(stageAt(m.level))
+ }
+ if(preview&&discoveries.at(m.level)){
+  m.discoveryAt=m.time;m.discoveryStep=m.level
+  if(stageAt(m.level).at!==m.level){
+   platform.unlock();highlight(discoveries.at(m.level).sound,.85)
+  }
  }
  return {state:m,frame,down,up,pause,cancelLocation(){request++;m.pending=false}}
 }

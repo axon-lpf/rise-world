@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path')
 const sounds=require('./rise-sounds.cjs').build()
 const read=f=>fs.readFileSync(path.join(__dirname,'wx-rise-world',f))
 let modules=''
-for(const id of ['art','journey','blocks','earth','atmosphere','audio','scenery','events','orbits','solar','interstellar','render','sim','play','rapier']){
+for(const id of ['art','journey','blocks','earth','atmosphere','audio','scenery','events','orbits','solar','interstellar','discoveries','render','sim','play','rapier']){
  modules+="mods['./"+id+"']=function(module,exports,require){\n"+read(id+'.js')+"\n}\n"
 }
 const clips=Object.fromEntries(Object.entries(sounds).map(([key,v])=>[key,v.toString('base64')]))

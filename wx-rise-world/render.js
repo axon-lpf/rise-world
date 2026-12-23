@@ -1,5 +1,6 @@
 const {cities,height,horizon,station,stop,nextStation,planetName}=require('./journey')
 const art=require('./art')
+const discoveries=require('./discoveries')
 const solarTitle=require('./solar').title
 const spaceTitle=require('./interstellar').title
 module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
@@ -214,6 +215,26 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  }
  function modal(m){
   const n=m.level,name=cities[m.city][0]
+  if(m.panel==='starMap'){
+   const n=discoveries.count(m.farthest)
+   board(386)
+   label('火星到木星 · 星图',mid,cy-160,20)
+   label(m.farthest>=300?'航迹完成 · 4/4':'已发现 '+n+'/4',mid,cy-132,14,teal)
+   const points=[[mid-94,cy-70],[mid-28,cy-98],[mid+24,cy-48],[mid+90,cy-83]]
+   for(let i=0;i<points.length;i++){
+    const [x,y]=points[i]
+    if(i&&i<n)line(...points[i-1],x,y,teal,2)
+    oval(x,y,13,13,i<n?'#ffdc86':soft)
+    star(x,y,7,i<n?'#a95b28':'#90a9a6')
+    label(i<n?discoveries.nodes[i].name:'未发现',x,y+23,11,i<n?ink:teal)
+   }
+   const selected=discoveries.nodes[m.mapSelection]
+   label(selected&&m.mapSelection<n?selected.hint:'搭到对应高度点亮星图',mid,cy+10,13,teal)
+   discoveries.nodes.forEach((node,i)=>button('mapNode'+i,i<n?'第 '+node.at+' 块':'· · ·',
+    mid+(i-1.5)*65,cy+53,61,32,i<n?soft:'#eeeeea',ink,11))
+   button('backRoute','返回旅程',mid,cy+143,146,39)
+   return
+  }
   if(m.panel==='originLook'){
    landscape(m,true,0)
    attribution(0)
@@ -299,9 +320,9 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    box(mid-card/2+17,cy-58,card-34,58,13,soft)
    label('本局累计 '+m.built+' 块   ·   剩 '+m.revives+' 次复活',mid,cy-40,14,teal)
    label(m.goal?'累计 5、20 块各得一颗心':'本局两颗心已全部领到',mid,cy-17,12,ink,false)
-   label('开新局清空分数、红心和奖励进度',mid,cy+17,12,'#8c5e45',false)
+   button('starMap','火星到木星 · 星图 '+discoveries.count(m.farthest)+'/4',mid,cy+17,card-52,28,soft,teal,13)
    if(saved)button('resume','从 '+saved+' 块出发',mid,cy+54,card-52,40,teal,milk,16)
-   button('again','从地面重新挑战',mid,cy+(saved?103:76),card-52,40,saved?soft:teal,saved?ink:milk,16)
+   button('again','从地面重开 · 清分',mid,cy+(saved?103:76),card-52,40,saved?soft:teal,saved?ink:milk,16)
    if(m.canVibrate)button('haptics',m.haptics?'震动 · 开':'震动 · 关',mid-61,cy+151,104,34,soft,teal,14)
    button('close','返回',mid+(m.canVibrate?61:0),cy+151,104,34)
   }
@@ -338,6 +359,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   let hint=m.until>m.time?m.msg:!ready?'':!s.score?'按住蓄力，松手弹上去':
    Math.abs(delta)>.27?(delta<0?'重心偏左':'重心偏右'):s.score<4?(s.shot.d>s.shot.old?'远了，多压一点':'近了，轻一点'):
    offer?'对准星星可加分':'再搭 '+(to-n)+' 块到观景台'
+  const nextDiscovery=discoveries.next(n)
+  if(ready&&!m.hold&&m.until<=m.time&&nextDiscovery&&Math.abs(delta)<=.27&&s.score>=4){
+   hint='再搭 '+(nextDiscovery.at-n)+' 块 · '+nextDiscovery.name
+  }
   if(m.intro)hint=m.reviveAt!=null?'复活成功 · 已保留 '+m.pts+' 分':n>=150?'从第 '+m.base+' 块继续':'从 '+m.base+' 块出发 · '+(earth&&earth.visible?'地图俯瞰':stop(n)[2])
   if(m.unsaved)hint='暂时无法存档'
   if(!arriving&&!fall){
@@ -401,7 +426,7 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
  function draw(m){
   spaceView=m.view
   buttons.length=0
-  if(m.panel==='look'||m.panel==='originLook'){modal(m);return}
+  if(m.panel==='look'||m.panel==='originLook'||m.panel==='starMap'){modal(m);return}
   const {s,time:t,hold}=m,n=s.score,ready=s.phase==='ready',done=s.phase==='end',fall=s.phase==='fall'
   cam=m.cam;dy=m.shake*k*Math.sin(t*84)
   // Both supports stay level as the camera catches up to a new landing.
