@@ -1,4 +1,4 @@
-const {cities,height,horizon,station,stop,nextStation,planetName}=require('./journey')
+const {cities,height,horizon,station,stop,mapStop,nextStation,planetName,destination,encounterAt}=require('./journey')
 const art=require('./art')
 const discoveries=require('./discoveries')
 module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
@@ -28,6 +28,19 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   c.bezierCurveTo(5,-14,22,-6,0,9)
   c.fillStyle='#ff6471';c.fill();c.strokeStyle='#962f4e';c.lineWidth=1.5;c.stroke()
   oval(-4,-4,2,1.25,paper);c.restore()
+ }
+ function ripple(x,y,progress,radius){
+  if(progress<0||progress>=1)return
+  c.save()
+  c.translate(x,y);c.scale(1,.26)
+  c.globalAlpha=(1-progress)**2
+  const r=radius*(1-(1-progress)**3)
+  for(const side of [0,Math.PI]){
+   c.beginPath();c.arc(0,0,r,side-.94,side+.94)
+   c.lineWidth=4*d;c.strokeStyle='#ff9d2f';c.stroke()
+   c.lineWidth=2*d;c.strokeStyle=paper;c.stroke()
+  }
+  c.restore()
  }
  function brick(x,y,w,a,idx,lit,win,pressure=0){
   const width=w*k,h=.59*k
@@ -64,7 +77,9 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   const u=m.hold?1:Math.min(1,m.since/.22),load=1-(1-u)**3
   // A seated pad, accelerating rebound and damped free spring. Physics
   // still takes over at the exact uncompressed launch position.
-  const pressure=.14+.86*m.q
+  const tap=m.hold?Math.min(1,(t-m.pressAt)/.11):1
+  const tick=m.hold?Math.max(0,1-(t-m.tickAt)/.094):0
+  const pressure=.14+.86*m.q+.094*Math.sin(tap*Math.PI)+.026*tick
   const q=m.hold?pressure:s.phase==='snap'?pressure*Math.cos(s.age*Math.PI/18):0
   const l=X(-a.old+(a.old-a.d)*load)
   const bounce=s.phase==='air'?-Math.sin(s.age*.30)*Math.exp(-s.age*.069)*(.19+.23*a.q):0
@@ -74,11 +89,24 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   box(l-.97*k,base-.07*k,1.94*k,.41*k,4,ink)
   box(l-.83*k,base,1.66*k,.16*k,2,'#518599')
   const r=k*(.46+.085*q)
+  if(m.hold){
+   for(const side of [-1,1]){
+    const x=l+side*k*(1.31+.34*tick)
+    const size=k*(.06+.11*m.q+.04*tick)
+    for(const j of [-1,1]){
+     const y=sy+k*(-.15+.27*j)
+     line(x,y,x+side*size*1.35,y+j*size,ink,4*d)
+     line(x,y,x+side*size*1.35,y+j*size,'#ffe35b',2.3*d)
+    }
+   }
+  }
+  if(s.phase==='air')ripple(l,Y(a.y)+.35*k,s.age/47,k*(1.92+.73*a.q))
   line(l,base,l,sy,ink,k*.17);line(l-1.5,base,l-1.5,sy,'#8bc4c8',k*.073)
   for(let i=0;i<5;i++){
    const gap=(base-sy-5)/5,y=sy+5+i*gap
    line(l-r,y,l+r,y+gap*.58,ink,6*d)
-   line(l-r,y,l+r,y+gap*.58,q>(i+1)*.19?orange:'#ffb721',3.6*d)
+   const lit=q>(i+1)*.19
+   line(l-r,y,l+r,y+gap*.58,lit?(tick>.6?'#fff4a7':orange):'#ffb721',3.6*d)
    line(l-r,y,l-.15*k,y+gap*.14,paper,1.4*d)
   }
   box(l-1.06*k,sy-1,k*2.12,9*d,4,ink)
@@ -100,7 +128,8 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   if(s.phase==='ready'&&m.hold){
    const v=s.velocity(m.q,a.w)
    const pulse=t*9%5
-   for(let i=1;i<=(s.score<3?16:10);i++){
+   const dots=s.score<3?16:Math.max(10,18-m.level)
+   for(let i=1;i<=dots;i++){
     const sec=.065*i
     const x=l+v.x*sec*k,y=Y(a.y+v.y*sec-s.gravity*sec*sec*.5),r=3.3-.13*i
     oval(x,y,r+.9,r+.9,darkSky(m)?'#0b264ab5':'#fffef7a6')
@@ -229,9 +258,9 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   if(look)button('look','看风景',navX(207),sy,66*navScale,32,paper,ink,size)
  }
  const dark='#173749',soft='#e1f1e9'
- function board(h){
+ function board(h,offset=0){
   c.fillStyle='#092b45a8';c.fillRect(0,0,W,H)
-  box(mid-card/2,cy-h/2,card,h,23,paper)
+  box(mid-card/2,cy-h/2+offset,card,h,23,paper)
  }
  function modal(m){
   const n=m.level,name=cities[m.city][0]
@@ -268,10 +297,10 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    landscape(m,true)
    events(m,true,0,earth&&earth.visible)
    attribution(n)
-   const real=earth&&earth.visible
+   const real=earth&&earth.visible,visit=encounterAt(n)
    button('close',m.s.phase==='end'?'返回结算':'返回塔顶  ↑',mid,by,172,47,paper,dark,16)
    box(mid-121,sy+18,242,n<=100?91:66,23,dark)
-   label(real?earth.label+' · 看风景':n>107?m.stageName:name+'  ·  '+stop(n)[2],mid,sy+38,17,paper)
+   label(real?earth.label+' · 看风景':n>107?m.stageName:name+'  ·  '+(visit?visit.name:stop(n)[2]),mid,sy+38,17,paper)
    const source=real?({street:'街区示意',mixed:'街区与卫星',hd:'星图云影像',sat:'历史影像'})[earth.mode]:n>107?'幻想星海':'主题插画'
    label('第 '+n+' 块  ·  '+height(n)+'  /  '+source,mid,sy+64,13*d,'#bae7e9')
    if(n<=100)label('理想球面 · 地平线约 '+horizon(n)+' 公里',mid,sy+87,12,'#ffe59b')
@@ -347,34 +376,52 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    button('close','返回',mid+(m.canVibrate?61:0),cy+151,104,34)
   }
  }
+ function tutorial(m){
+  const {start,end}=m.guide
+  const y=sy+95+26*d,span=226*d,x=mid-span/2
+  box(x-12*d,y-11*d,span+24*d,22*d,11*d,dark)
+  line(x,y,x+span,y,'#5a7785',5*d)
+  if(m.q>0)line(x,y,x+span*m.q,y,'#ffb844',5*d)
+  box(x+span*start,y-7*d,span*(end-start),14*d,5*d,'#31ce8e')
+  const dot=x+span*m.q
+  oval(dot,y,6.7*d,6.7*d,ink)
+  oval(dot,y,5*d,5*d,paper)
+ }
  function hud(m){
   const s=m.s,n=m.level,ready=s.phase==='ready',done=s.phase==='end',fall=s.phase==='fall'
   const fg=darkSky(m)?paper:ink
   const to=nextStation(n)
   if(done){
-   const route=m.farthest>=3&&n>=3
+   const route=n>=3
    const offerAd=route&&m.pts>0&&!m.revives&&m.canWatchAd&&!m.adUsed
-   board(offerAd?360:310)
-   label(s.reason,mid,cy-121,18,teal)
-   label('第 '+n+' 块',mid,cy-78,32)
-   label(height(n)+'  ·  '+(earth&&earth.visible?'地图俯瞰':stop(n)[2]),mid,cy-40,16,teal)
-   label('本局 '+m.pts+' 分    累计 '+m.built+' 块    连搭 '+s.score+' 块',mid,cy-7,14)
-   const advice=/左|小/.test(s.reason)?'下次晚一点松':/右|过头/.test(s.reason)?'下次早一点松':'试试往另一侧接'
+   const from=station(n),goal=destination(n,m.farthest),left=goal.at-n
+   const advice=/左|小/.test(s.reason)?'下次晚一点松':/右|过头/.test(s.reason)?'下次早一点松':'下一块尽量对准塔心'
    const canRevive=m.revives>0
+   board(offerAd?374:352,offerAd?-5:-16)
+   label(s.reason+' · '+advice,mid,cy-164,14,teal)
+   label(n?'第 '+n+' 块':'从地面出发',mid,cy-128,29)
+   label(height(n)+'  ·  '+(earth&&earth.visible?'地图俯瞰':stop(n)[2]),mid,cy-99,14,teal)
+   const close=left<=2&&s.score>0
+   box(mid-card/2+18,cy-80,card-36,65,15,close?'#ffebc1':soft)
+   const title=close?'刚才离'+goal.name+'只差 '+left+' 块':'下一站 · '+goal.name
+   label(title,mid,cy-60,Math.min(17,(card-46)/title.length),close?'#a3472c':ink)
+   label((from?'从第 '+from+' 块继续':'从地面出发')+'，还要搭 '+(goal.at-from)+' 块',mid,cy-34,14,ink,false)
+   label('本局 '+m.pts+' 分    累计 '+m.built+' 块    连搭 '+s.score+' 块',mid,cy+4,13)
+   const warning=m.unsaved?'存档失败，退出后可能丢失进度':''
    if(offerAd){
-    label(m.adNotice||'从第 '+station(n)+' 块继续 · 新局清分',mid,cy+24,13,'#a3472c')
+    label(m.adNotice||warning||'视频复活保留累计，连搭归零',mid,cy+26,13,'#a3472c')
     button(m.adPending?'cancelAd':'adRevive',m.adPending?'取消加载':'看完视频 · 保留 '+m.pts+' 分',mid,cy+65,card-42,43,orange,milk,16)
     button('restart','免费重开 · 清分',mid-card*.21,cy+113,card*.4,35,soft,ink,13)
     button('again','从地面重来',mid+card*.21,cy+113,card*.4,35,soft)
     button('look','看风景',mid,cy+151,112,28,soft,ink,13)
     return
    }
-   const note=canRevive?'从第 '+station(n)+' 块继续 · 保留累计 · 连搭归零':route&&m.pts?'开新局清空分数和奖励进度':advice
-   label(m.unsaved?'存档失败，退出后可能丢失进度':note,mid,cy+24,13,'#a3472c')
-   const primary=canRevive?'用 1 颗心 · 保留 '+m.pts+' 分':route?'从 '+station(n)+' 块开新局':'从地面再来'
+   const note=canRevive?'剩 '+m.revives+' 颗心 · 复活保留累计，连搭归零':m.pts?'开新局清空分数和奖励进度':''
+   label(warning||note,mid,cy+27,13,'#a3472c')
+   const primary=canRevive?'用 1 颗心 · 保留 '+m.pts+' 分':route?'从 '+from+' 块开新局':'从地面再来'
    button(canRevive?'revive':route?'restart':'again',primary,mid,cy+71,card-42,46,orange,milk,17)
-   button(route?'again':'origin',route?'从地面重来':'选择出发地',mid-card*.21,cy+122,card*.4,37,soft)
-   button(n>=3?'look':'route',n>=3?'看风景':'我的旅程',mid+card*.21,cy+122,card*.4,37,soft)
+   button(route?'again':'origin',route?'从地面重来':'选择出发地',mid-card*.21,cy+126,card*.4,37,soft)
+   button(n>=3?'look':'route',n>=3?'看风景':'我的旅程',mid+card*.21,cy+126,card*.4,37,soft)
    return
   }
   navigation(m,n>=3&&ready&&!m.hold)
@@ -382,18 +429,39 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   label(height(n),mid-100*d,sy+44,15*d,fg)
   coin(mid+64*d,sy+43,9*d);label(m.pts+' 分',mid+111*d,sy+44,14*d,fg)
   const arriving=m.stageFxUntil>m.time
-  const sceneTitle=n>=120&&n<680?'太阳系 · '+m.stageName:m.stageName
-  if(!arriving)label(sceneTitle,mid,sy+69,13*d,fg)
-  const delta=s.center(),offer=s.starX()!==null
-  let hint=m.until>m.time?m.msg:!ready?'':!s.score?'按住蓄力，松手弹上去':
-   Math.abs(delta)>.27?(delta<0?'重心偏左':'重心偏右'):s.score<4?(s.shot.d>s.shot.old?'远了，多压一点':'近了，轻一点'):
-   offer?'对准星星可加分':'再搭 '+(to-n)+' 块到观景台'
-  const nextDiscovery=discoveries.next(n)
-  if(ready&&!m.hold&&m.until<=m.time&&nextDiscovery&&Math.abs(delta)<=.27&&s.score>=4){
-   hint='再搭 '+(nextDiscovery.at-n)+' 块 · '+nextDiscovery.name
+  const visit=encounterAt(n),guide=m.guide&&n<3&&ready
+  let sceneTitle=n>=120&&n<680?'太阳系 · '+m.stageName:m.stageName
+  if(visit&&visit.at!==3&&visit.at!==10){
+   if(m.eventAt!=null&&m.time-m.eventAt<3.85)sceneTitle=visit.name
+   else if(earth&&earth.visible)sceneTitle=n<=10?mapStop(n)[2]:'地图俯瞰'
+   else sceneTitle=stop(n)[2]
   }
-  if(m.intro)hint=m.reviveAt!=null?'复活成功 · 已保留 '+m.pts+' 分':n>=150?'从第 '+m.base+' 块继续':'从 '+m.base+' 块出发 · '+(earth&&earth.visible?'地图俯瞰':stop(n)[2])
-  if(m.hold&&m.until<=m.time)hint=m.q>=1?'蓄力已满':''
+  if(guide)sceneTitle=n?'再搭 '+(3-n)+' 块 · 气球小猫':'人间起点 · 第 3 块遇见小猫'
+  const delta=s.center(),offer=s.starX()!==null
+  const busy=m.until>m.time
+  let hint=busy?m.msg:''
+  if(ready&&!m.hold&&!guide){
+   const goal=destination(n,m.farthest),left=goal.at-n
+   const target='再搭 '+left+' 块 · '+goal.name
+   // A quick player may start the next throw before the reward fades.
+   if(busy&&left<=2)sceneTitle=target
+   if(!busy){
+    if(m.intro&&m.reviveAt!=null&&m.time-m.reviveAt<1.25)hint='复活成功 · 已保留 '+m.pts+' 分'
+    else if(Math.abs(delta)>.27)hint=delta<0?'重心偏左':'重心偏右'
+    else if(!s.score||left<=2)hint=target
+    else if(s.score<4)hint=s.shot.d>s.shot.old?'远了，多压一点':'近了，轻一点'
+    else hint=offer&&n>=30?'对准星星可加分':target
+   }
+  }
+  if(!arriving)label(sceneTitle,mid,sy+69,13*d,fg)
+  if(m.hold&&!busy)hint=m.q>=1?'蓄力已满':n<6?'看准弧线，松手弹出':''
+  if(guide){
+   if(m.hold||m.until<=m.time){
+    const {start,end}=m.guide
+    hint=m.q<start?'白点进绿区时松手':m.q<=end?'松手！':'已过绿区'
+   }
+   tutorial(m)
+  }
   if(m.unsaved)hint='暂时无法存档'
   if(!arriving&&!fall){
    const reward=m.gift&&m.until>m.time&&hint===m.chainTitle
@@ -411,19 +479,19 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
    }
   }
   // Keep the full play field touchable. Reserve the bottom for progress.
-  const push=m.hold?.44+.56*m.q:0
+  const push=m.hold?.48+.52*m.q:s.phase==='snap'?(1-s.age/9)*(.48+.52*m.q):0
   const recoil=s.phase==='air'&&s.age<38?Math.sin(s.age*.22)*Math.exp(-s.age*.08):0
-  const w=Math.min(242,W*.68)*(1+.028*push),y=by+5*push-3*recoil
+  const w=Math.min(242,W*.68)*(1+.052*push-.034*recoil),y=by+5*push-6*recoil
   box(mid-w*.5,by-21,w,51,25,ready?'#b6442a':ink)
   box(mid-w*.5,y-26,w,51,25,ready?orange:'#477586')
-  if(m.hold){
+  if(m.hold&&!guide){
    const span=w-42
    box(mid-span/2,y+13,span,4,2,'#b44029a8')
    if(m.q>0)box(mid-span/2,y+13,span*m.q,4,2,'#ffe78c')
    oval(mid+span*(m.q-.5),y+15,3.2,3.2,paper)
   }
   label(m.hold?'松手弹出':ready?'按住蓄力':fall?'失衡了':s.impact?'稳住…':'接住它！',mid,y,19,paper)
-  const status=m.goal?'再搭 '+(m.goal-m.built)+' 块得复活':'下一站 · '+to+' 块'
+  const status=m.goal?'再搭 '+(m.goal-m.built)+' 块得复活':'存档点 · '+to+' 块'
   const size=Math.min(12,W/28)
   heart(mid-117*d,by+40,9*d)
   label('× '+m.revives,mid-94*d,by+40,size,ink)
@@ -503,13 +571,19 @@ module.exports=({ctx:c,W,H,safe,bottom,earth,menu,orbits})=>{
   for(const p of s.pieces){
    const pos=p.b.translation(),y=Y(pos.y)
    if(y>rail+2*k)continue
-   brick(X(pos.x),y,p.w,s.angle(p),m.base+p.level,p===s.active,p.star)
+   const flying=p===s.active&&s.phase==='air'&&!s.impact
+   const squash=flying?-.6*Math.sin(Math.PI*Math.min(1,s.age/30)):0
+   brick(X(pos.x),y,p.w,s.angle(p),m.base+p.level,p===s.active,p.star,squash)
   }
   c.restore()
   liftShoe(rail)
   const offset=s.center()
   if(!done&&!fall){
    const y=Y(s.top())
+   if(s.impact&&m.hitAt!=null){
+    const pos=s.active.b.translation()
+    ripple(X(pos.x),Y(pos.y-s.h/2),(t-m.hitAt)/.22,k*2.35)
+   }
    if(n){
     const x=X(offset),col=Math.abs(offset)>.36?'#cf4627':m.view>68?paper:ink
     line(x,y+7,x,Math.min(Y(0)+8,y+3*k),'#ffffe7be',1.7)

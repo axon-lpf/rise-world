@@ -1,7 +1,7 @@
 // Draw behind the tower in screen space so map and illustrated modes get the
 // same encounter. All motion is relative to arrival, never to device time.
 const art=require('./art')
-const {stageAt}=require('./journey')
+const {stageAt,encounterAt}=require('./journey')
 const {centerY}=require('./solar')
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -37,6 +37,62 @@ module.exports=function events(c,W,H,orbits){
    box(-19,23,38,16,6,ink);box(-17,25,34,12,5,'#ed8851')
    line(-16,28,16,28,'#ffd580',3)
    oval(-10,23,4,3,white);oval(10,23,4,3,white)
+  })
+ }
+ // These short visits share the landing cue with a chain or a heart.
+ // Leave the right-hand landing column free for the next shot.
+ function pinwheel(t){
+  at(65+9*Math.sin(t*2),51-63*ease(t/.72)+4*Math.sin(t*3),1,.15*Math.sin(t*2),()=>{
+   line(0,0,-9,64,ink,5);line(0,0,-9,64,'#f5b368',2.5)
+   for(let i=0;i<4;i++)at(0,0,1,t*4+.35*Math.sin(4*t)+i*tau/4,()=>{
+    poly([0,0,-7,-24,18,-29,22,-12,0,0],ink)
+    poly([0,0,-5,-23,17,-27,20,-13],['#ff7856',gold,'#5ad8bb','#63b9fd'][i])
+    poly([0,0,17,-27,20,-13],'#ffffffaa')
+   })
+   oval(0,0,6,6,ink);oval(0,0,4.4,4.4,white)
+  })
+ }
+ function paperPlane(t){
+  const u=t/3.65,x=-32+421*u,y=2+23*Math.cos(u*tau)
+  for(let i=1;i<9;i++){
+   const v=u-i*.028
+   line(x-421*.028*i,2+23*Math.cos(v*tau),x-421*.028*i+5,2+23*Math.cos((v+.012)*tau),white,2)
+  }
+  at(x,y,1,-.32*Math.sin(u*tau),()=>{
+   poly([-31,-17,33,0,-16,16,-13,4],ink)
+   poly([-26,-14,26,0,-12,2],white)
+   poly([-12,3,26,0,-15,13],'#598cb2')
+   poly([-14,14,-5,5,28,0,0,15],ink)
+   poly([-10,13,-4,6,21,2,0,13],'#fff7d8')
+   line(-18,-9,-5,-6,'#ff7551',2.5)
+  })
+ }
+ function kite(t){
+  const x=62+32*t+13*Math.sin(3*t),y=12-30*ease(t)+8*Math.sin(4*t)
+  let px=x,py=y
+  for(let i=1;i<=8;i++){
+   const dx=x-i*4+Math.sin(i*.8-5*t)*i*1.5,dy=y+9*i
+   line(px,py,dx,dy,ink,1.4)
+   if(i>3&&i%2===0)poly([dx-6,dy-4,dx+6,dy+4,dx+6,dy-4,dx-6,dy+4],i===6?gold:'#ff6248')
+   px=dx;py=dy
+  }
+  at(x,y,1,.28+.21*Math.cos(3*t),()=>{
+   poly([0,-25,25,-5,0,32,-25,-5],ink)
+   poly([0,-22,22,-5,0,-5],'#ff725d');poly([0,-22,-22,-5,0,-5],gold)
+   poly([-22,-5,0,-5,0,28],'#369ecb');poly([22,-5,0,-5,0,28],'#17b79a')
+   line(0,-21,0,27,white,1.5);line(-21,-5,21,-5,white,1.5)
+  })
+ }
+ function aerostat(t){
+  at(52+25*t,39-64*ease(t/2.8),.83+.12*ease(t),.07*Math.sin(3*t),()=>{
+   for(const i of [-1,1])line(i*14,11,i*7,37,ink,1.7)
+   box(-10,34,20,14,4,ink);box(-8,36,16,10,3,'#db8142')
+   line(-9,37,9,37,gold,3)
+   poly([-26,5,26,5,10,26,-10,26],ink)
+   oval(0,-8,31,31,ink);oval(0,-8,29,29,'#fa6d52')
+   oval(0,-8,20,29,white);oval(0,-8,10,29,'#ff9058')
+   box(-10,20,20,6,2,ink);box(-9,20,18,4,2,gold)
+   oval(-14,-23,3,5,'#ffffffbf')
   })
  }
  function flock(t){
@@ -167,13 +223,17 @@ module.exports=function events(c,W,H,orbits){
    }
    star(25+u*25,-42,4,gold);c.restore()
   }
-  const height=stageAt(m.level).at
+  const height=(encounterAt(m.level)||stageAt(m.level)).at
   if(m.level>=1000&&m.planet)world(m.planet,m.time,look,height===1000?ease(t/1.3):1,m.level>=2000)
   if(live){
    c.globalAlpha*=ease(t/.18)*(1-ease((t-3.02)/.83))
    switch(height){
     case 3:balloon(t);break
+    case 5:pinwheel(t);break
     case 10:flock(t);break
+    case 15:paperPlane(t);break
+    case 20:kite(t);break
+    case 25:aerostat(t);break
     case 30:flight(t);break
     case 60:sunrise(t,m.atmosphere.period.id==='night');break
     case 100:if(map)meteors(t,1);break

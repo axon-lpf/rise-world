@@ -37,8 +37,8 @@ function setup(seed,mem={},extra={}){
 }
 R.init().then(()=>{
  assert.equal(horizon(3),6.2);assert.equal(horizon(100),1133.2);assert.equal(horizon(110),null)
- assert.equal(mapStop(1)[2],'第一排楼房出现');assert.equal(mapStop(10)[2],'第一处城市地标')
- assert.equal(stageAt(3).name,'屋檐之上');assert.equal(stageAt(200).name,'火星赤境');assert.equal(stageAt(500).name,'天王星')
+ assert.equal(mapStop(1)[2],'从这里出发');assert.equal(mapStop(10)[2],'街区远眺')
+ assert.equal(stageAt(3).name,'窗台初遇');assert.equal(stageAt(200).name,'火星赤境');assert.equal(stageAt(500).name,'天王星')
  assert(!stageAt(3).name.includes('重天'));assert(!stageAt(200).name.includes('重天'))
  assert.deepEqual([0,1,2,3,5,8,10,15,20,30,40,50,60,70,80,100,110].map(height),
  ['0 米','1 米','2 米','3 米','5 米','8 米','12 米','25 米','50 米','150 米','500 米','1.5 公里','5 公里','12 公里','35 公里','100 公里','星际旅程'])

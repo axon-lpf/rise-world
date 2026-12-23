@@ -1,4 +1,4 @@
-const {cities,station,nearby,stop,mapStop,stageAt,planetName}=require('./journey')
+const {cities,station,nearby,stop,mapStop,stageAt,planetName,encounterAt}=require('./journey')
 const atmosphere=require('./atmosphere')
 const weather=require('./weather')
 const discoveries=require('./discoveries')
@@ -11,6 +11,20 @@ const scale=[0,2,4,7,9,12]
 const phrase=[0,4,7,9,7,4,2,-3,0,4,7,12,9,7,4,2]
 const reviveGoals=[5,20]
 const pitch=semitones=>2**(semitones/12)
+// A visual reference for the first three throws only. Estimate where the
+// falling brick crosses the top plane. Never feed this estimate to fire().
+function releaseZone(s,level){
+ if(level>=3)return null
+ const {w,d}=s.shot,v=s.velocity(0,w),g=s.gravity
+ const seconds=(v.y+Math.sqrt(v.y*v.y-2*g*(s.launchOffset+s.h/2)))/g
+ const range=(s.velocity(1,w).x-v.x)*seconds
+ const tip=s.score?s.pieces[s.score-1].b.translation().x:0
+ // Aim mostly at the foundation. A large left overhang can block the
+ // next brick on its way up. Allow slightly for sliding after contact.
+ const aim=(d+tip*.38-v.x*seconds)/range
+ return {start:Math.max(0,aim-.047),end:Math.min(1,aim+.043)}
+}
+const detentNotes=[-4,-2,0,2,3,5,7,8,9]
 module.exports=function play(R,screen,platform){
  const ui=renderer(screen),mem=platform.load()||{},earth=screen.earth
  const m={best:mem.best||0,high:mem.high||0,muted:!!mem.muted,time:0}
@@ -80,6 +94,8 @@ module.exports=function play(R,screen,platform){
   refreshAtmosphere()
   Object.assign(m,{s:sim(R,platform.seed),hold:false,q:0,msg:'',until:0,trail:[],saved:0,previous:m.best,
    combo:0,maxCombo:0,streak:0,cam:0,since:2,burst:null,shake:0,record:false})
+  m.guide=releaseZone(m.s,base)
+  m.hitAt=null
   finger=null;acc=0;last=null
   if(revive){highlight('revive',1.14);buzz('light')}
  }
@@ -102,8 +118,8 @@ module.exports=function play(R,screen,platform){
   pause()
   if(name==='look'){
    m.stageFxUntil=0;m.eventAt=null;m.lookAt=m.time
-   const stage=stageAt(m.level)
-   if(stage.cue)sound(stage.cue,stagePitch(stage.at))
+   const stage=stageAt(m.level),visit=encounterAt(m.level)
+   if(stage.cue&&(!visit||visit.at===stage.at))sound(stage.cue,stagePitch(stage.at))
   }
  }
  function locate(){
@@ -217,8 +233,9 @@ module.exports=function play(R,screen,platform){
   // Keep rewards legible while charging the next brick. Clear before flight.
   if(!m.chainTitle&&m.streak<2)m.until=0
   finger=id;start=now;m.hold=true;m.q=notch=0
-  sound('press')
-  stopTension=sound('tension',1,.55)
+  m.pressAt=m.tickAt=m.time
+  sound('press',.94)
+  stopTension=sound('tension',1,.62)
  }
  function chargeNow(now){
   m.q=charge(now-start)
@@ -226,8 +243,8 @@ module.exports=function play(R,screen,platform){
   // missed ticks after a slow frame, or repeat while held at full power.
   const n=Math.floor(9*Math.pow(m.q,1.1))
   if(n>notch){
-   notch=n
-   sound('charge',.84+.72*m.q,.75+.24*m.q)
+   notch=n;m.tickAt=m.time
+   sound('charge',pitch(detentNotes[n-1]),.65+.33*m.q)
   }
  }
  function up(id,now){
@@ -236,8 +253,8 @@ module.exports=function play(R,screen,platform){
   m.q=charge(now-start)
   if(now-start<145){m.msg='按住一会儿再松手';m.until=m.time+.85;m.q=0;return}
   m.stageFxUntil=0;m.until=0
-  m.trail=[];m.s.fire(m.q)
-  sound('snap',.88+.27*m.q,.8+.2*m.q)
+  m.trail=[];m.hitAt=null;m.s.fire(m.q)
+  sound('snap',.82+.36*m.q,.8+.2*Math.sqrt(m.q))
   buzz('light')
  }
  function pause(){silence();finger=null;m.hold=false;m.pendingSlip=false;m.q=0;last=null;acc=0}
@@ -254,6 +271,7 @@ module.exports=function play(R,screen,platform){
   m.burst={x:r.x,y:r.y,star:r.star,perfect:r.perfect||r.rescue}
   m.until=m.time+.74;m.since=0;m.q=0
   m.level=m.base+s.score
+  m.guide=releaseZone(s,m.level)
   m.landed=station(m.level)===m.level
   m.record=!m.base&&m.previous>0&&s.score===m.previous+1
   if(m.record)m.msg='新高度！  '+s.score+' 块'
@@ -265,6 +283,8 @@ module.exports=function play(R,screen,platform){
   if(m.level===100)m.msg='你抵达了太空边缘！'
   if(m.landed||m.level<=10)m.until=m.time+1.3
   const stage=stageAt(m.level),stageChanged=stage.id!==m.stage
+  const visit=encounterAt(m.level)
+  if(visit&&visit.at===m.level&&!stageChanged)m.eventAt=m.time
   if(m.level===300&&m.farthest<300)m.routeAt=m.time
   const discovery=m.level>m.farthest&&discoveries.at(m.level)
   const chainAward=chainAwards[s.score]||(s.score>100&&s.score%50===0?'星海筑塔师':'')
@@ -311,7 +331,7 @@ module.exports=function play(R,screen,platform){
    m.trail.push(s.active.b.translation());if(m.trail.length>25)m.trail.shift()
   }
   if(e==='launch')sound(m.level>=100?'drift':m.level>=30?'wind':'launch',.88+.24*s.shot.q,.83)
-  if(e==='hit'){sound('hit',2.5/s.shot.w,.79);m.shake=.063}
+  if(e==='hit'){sound('hit',2.5/s.shot.w,.79);m.shake=.063;m.hitAt=m.time}
   if(e==='fall'){
    const collapse=s.reason==='塔倒了'
    silence()

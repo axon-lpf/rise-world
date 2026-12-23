@@ -1,3 +1,4 @@
+const discoveries=require('./discoveries')
 // Heights describe the illustrated view, independent of Rapier units.
 const stops=[
  [0,0,'街角出发'],[1,1,'小狗抬头了'],[2,2,'看见车顶'],[3,3,'窗台上的猫'],
@@ -14,9 +15,9 @@ const stops=[
 ]
 const stages=[
  [0,'人间起点','从街道出发，先把下一块搭稳。'],
- [3,'屋檐之上','小猫坐着气球来迎接你了','welcome'],
- [10,'城市之巅','屋顶的白鸽与你一起起飞','flock'],
- [30,'天际线','直升机来为你领航','flight'],
+ [3,'窗台初遇','小猫坐着气球来迎接你了','welcome'],
+ [10,'屋顶鸽群','屋顶的白鸽与你一起起飞','flock'],
+ [30,'城市天际线','直升机来为你领航','flight'],
  [60,'云海之上','云层散开，阳光洒下来了','clouds'],
  [100,'大气边缘','安静一瞬，看地球的弧线','orbit'],
  [120,'月球轨道','月面的陨石坑从眼前掠过','orbit'],
@@ -38,11 +39,20 @@ const stages=[
 ]
 const cities=[['江湾'],['上海',31.23,121.47],['广州',23.13,113.26],['重庆',29.56,106.55],
  ['杭州',30.27,120.16],['青岛',36.07,120.38],['北京',39.91,116.40],['深圳',22.54,114.06]]
-const mapStops=[
- [0,0,'街角出发'],[1,1,'第一排楼房出现'],[2,2,'道路在脚下展开'],[3,3,'看见街区边缘'],
- [4,4,'发现一条新街道'],[5,5,'楼群之间露出空地'],[6,6,'河岸开始出现'],[7,7,'道路和河流连成一片'],
- [8,8,'视野越过屋顶'],[9,10,'街区逐渐缩小'],[10,12,'第一处城市地标']
+// These are game encounters, including when a real map is underneath.
+const encounters=[
+ {at:3,name:'气球小猫'},{at:5,name:'小风车'},{at:10,name:'屋顶鸽群'},
+ {at:15,name:'纸飞机'},{at:20,name:'彩色风筝'},{at:25,name:'热气球'},{at:30,name:'直升机'}
 ]
+function encounterAt(n){
+ if(n<3||n>=30)return null
+ return encounters.find(e=>e.at===station(n))
+}
+const mapLabels=[
+ '地图起点','从这里出发','视野在变宽','街区初览','拉远一点','街区观景台',
+ '视野继续展开','再升高一点','俯瞰出发地','街区渐远','街区远眺'
+]
+const mapStops=mapLabels.map((name,i)=>[i,stops[i][1],name])
 function nearby(lat,lon){
  let best=0,min=36
  for(let i=1;i<cities.length;i++){
@@ -72,6 +82,19 @@ function height(n){
 }
 const station=n=>n<3?0:n<5?3:Math.floor(n/5)*5
 const nextStation=n=>n<3?3:n<5?5:station(n)+5
+// Choose from the saved height so a retry still leads to the same goal.
+// First-time discoveries do not play again on a lower replay.
+function destination(n,farthest){
+ const near=encounters.find(e=>e.at>n)
+ if(near)return near
+ const discovery=discoveries.next(n)
+ if(discovery&&discovery.at>farthest)return discovery
+ const base=station(n)
+ const next=stages.find(([at])=>at>base)
+ if(next&&next[0]-base<=20)return {at:next[0],name:next[1]}
+ const at=nextStation(n)
+ return {at,name:at+' 块观景台'}
+}
 const mapStop=n=>{let i=0;while(i+1<mapStops.length&&mapStops[i+1][0]<=n)i++;return mapStops[i]}
 function stageAt(n){
  let i=0
@@ -82,4 +105,4 @@ function stageAt(n){
 function planetName(seed){
  return ['薄荷','流萤','琥珀','暮羽','珊瑚','浅蓝'][seed%6]+'星 · '+String(seed).padStart(4,'0')
 }
-module.exports={cities,nearby,height,horizon,stop,mapStop,station,nextStation,stageAt,planetName}
+module.exports={cities,nearby,height,horizon,stop,mapStop,station,nextStation,stageAt,planetName,encounterAt,destination}
