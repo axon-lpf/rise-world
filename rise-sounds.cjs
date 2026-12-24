@@ -2,13 +2,33 @@
 // and echoes, so a slow frame never changes the rhythm of a reward.
 const fs=require('node:fs'),path=require('node:path')
 const rate=22050,pi2=2*Math.PI
-function wav(samples){
- const b=Buffer.alloc(44+samples.length*2)
+// Only long, band-limited cues. Preserve the original transients and
+// high-frequency ambience of the other clips, including the spring recordings.
+const compact=new Set(['arrival','birth','genesis','gift','orbit','revive','shower','spiral','welcome'])
+const sampleRate=name=>compact.has(name)?16000:rate
+function header(bytes,hz){
+ const b=Buffer.alloc(44+bytes)
  b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8)
  b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22)
- b.writeUInt32LE(rate,24);b.writeUInt32LE(2*rate,28);b.writeUInt16LE(2,32)
+ b.writeUInt32LE(hz,24);b.writeUInt32LE(2*hz,28);b.writeUInt16LE(2,32)
  b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40)
+ return b
+}
+function wav(samples){
+ const b=header(samples.length*2,rate)
  samples.forEach((v,i)=>b.writeInt16LE(Math.round(v*32767),44+2*i))
+ return b
+}
+// Run only when regenerating assets. Use an anti-aliasing resampler on
+// the full-rate master, never re-encode the packaged copy.
+function encode(name,master){
+ const hz=sampleRate(name)
+ if(hz===rate)return master
+ const pcm=require('node:child_process').execFileSync('ffmpeg',
+  ['-v','error','-i','pipe:0','-ar',String(hz),'-f','s16le','pipe:1'],{input:master,windowsHide:true})
+ const b=header(pcm.length,hz)
+ pcm.copy(b,44)
+ b.writeInt16LE(0,b.length-2)
  return b
 }
 function render(){
@@ -264,6 +284,7 @@ function master(source){
 function build(){
  const dir=path.join(__dirname,'wx-rise-world','sounds'),clips=render()
  fs.mkdirSync(dir,{recursive:true})
+ for(const name of Object.keys(clips))clips[name]=encode(name,clips[name])
  for(const [name,data] of Object.entries(clips)){
   const file=path.join(dir,name+'.wav')
   if(!fs.existsSync(file)||!fs.readFileSync(file).equals(data))fs.writeFileSync(file,data)
@@ -278,9 +299,10 @@ function packaged(){
   const b=fs.readFileSync(path.join(dir,f))
   if(b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',36,40)!=='data'||
     b.readUInt16LE(20)!==1||b.readUInt16LE(22)!==1||b.readUInt16LE(34)!==16||
-    b.readUInt32LE(24)!==rate||b.readUInt32LE(40)!==b.length-44)throw Error('Unsupported WAV: '+f)
+    b.readUInt32LE(24)!==sampleRate(f.slice(0,-4))||b.readUInt32LE(28)!==2*b.readUInt32LE(24)||
+    b.readUInt32LE(40)!==b.length-44)throw Error('Unsupported WAV: '+f)
   return [f.slice(0,-4),b]
  }))
 }
-module.exports={build,render,rate,wav,packaged}
+module.exports={build,render,rate,sampleRate,wav,packaged}
 if(require.main===module)build()

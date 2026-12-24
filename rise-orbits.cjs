@@ -320,3 +320,58 @@ function jovianMoon(ice,x,y,z){
 if(want('moons'))for(const name of ['io','europa']){
  bake(name+'.jpg',288,288,sphere((x,y,z)=>jovianMoon(name==='europa',x,y,z)),3)
 }
+// Saturn's moons share the warm key light from upper left. Bake the haze
+// and the fractures; only the moving limb and the ice jets run on device.
+function titan(x,y,z){
+ const lat=y*.94+.21*x+.23*z,lon=atan2(x-.23*y,z)
+ const curl=fb(lon*2,lat*8,4,.54)-.5
+ const stripes=fb(3*lon,32*lat+curl*2,5,.58)-.5
+ const tint=.47+.26*lat+.22*curl+.23*stripes+.054*sin(lat*16+curl)
+ const haze=blend([184,80,26],[255,210,109],clamp(tint))
+ const sun=-.68*x+.55*y+.47*z
+ const light=.092+.89*pow(clamp((sun+.13)/1.13),.62)
+ const rim=pow(1-z,2.4)*(.24+.76*smooth(-.62,.32,sun))
+ const edge=pow(1-z,8)*smooth(-.61,.07,sun)
+ return haze.map((v,i)=>v*light+[4,9,24][i]+[113,106,69][i]*rim+[18,68,114][i]*edge)
+}
+function enceladus(x,y,z){
+ const u=x+.18*z,v=y-.12*z
+ const a=fb(u*5,v*6,6,.62),fine=fb(75*u,78*v,4,.72)
+ const basin=moon(x,y,z)[1]
+ const ridge=v+.29*u-.24*u*u+.15*(a-.5)+.034*(fine-.5)
+ const line=(ridge+.82)*31
+ const pole=smooth(-.28,-.79,v)*smooth(-.96,-.69,u)*smooth(.86,.51,u)
+ const trench=exp(-((sin(line)*3.7)**2))*pole
+ const facets=sin(72*u+20*a+47*v)*.024+sin(line+.65)*.16*pole
+ const ice=blend([108,161,191],[247,249,250],clamp(.40+.52*a+.27*(fine-.5)+facets))
+ const sun=-.61*x+.46*y+.64*z
+ const light=.09+.87*pow(clamp(sun),.61)
+ const pits=(.94+.19*(fine-.5))*(.87+.13*clamp(basin/128))
+ return ice.map((l,i)=>[4,10,23][i]+l*light*pits*(1-trench*[.75,.46,.29][i])
+  +[20,33,49][i]*pow(1-z,3)+pole*[2,13,20][i])
+}
+if(want('saturn')){
+ bake('titan.jpg',256,256,sphere(titan),3)
+ bake('enceladus.jpg',256,256,sphere(enceladus),3)
+}
+// A fractured icy moon. The terraces cut across older cratered terrain.
+function miranda(x,y,z){
+ const u=x+.14*z,v=y-.06*z
+ const grain=fb(u*54,v*54,4,.68)-.5
+ const patch=fb(u*5,v*5,5,.7)-.5
+ const bend=.085*patch+.042*grain
+ const arc=hypot((u+.39)*.78,v+.91)-.83+bend
+ const fault=.58*u+.76*v-.15*abs(u+.26)+bend
+ const basin=hypot((u-.27)*1.14,v-.66)-.40+bend
+ let relief=0
+ for(const d of [fault-.09,fault-.15,fault-.22,arc,arc-.10,basin,basin+.06]){
+  relief+=.37*exp(-((d/.022)**2))-.40*exp(-(((d+.026)/.037)**2))
+ }
+ const terrace=sin(arc*147)*exp(-abs(arc)*7)+sin(fault*96)*exp(-abs(fault-.13)*8)
+ const lit=clamp(-.67*x+.46*y+.58*z)
+ const pits=(moon(x,y,z)[1]-25)/224
+ const land=(.65+patch*.49+grain*.33+.09*terrace+relief)*pow(lit,.63)
+ const albedo=clamp(.67*land+.38*pits)
+ return [12+231*albedo,18+218*albedo,33+190*albedo+10*pow(1-z,3)]
+}
+if(want('uranus'))bake('miranda.jpg',256,256,sphere(miranda),3)

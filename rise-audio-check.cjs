@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
-const {packaged,rate}=require('./rise-sounds.cjs')
+const {packaged,render,rate,sampleRate}=require('./rise-sounds.cjs')
 const createSound=require('./wx-rise-world/audio')
-const clips=packaged(),heard=[],nodes=[],native=[]
+const clips=packaged(),masters=render(),heard=[],nodes=[],native=[]
 const {stageAt}=require('./wx-rise-world/journey')
 const cues=new Set([3,10,30,60,100,150,180,200,260,300,400,500,600,1000,2000,5000].map(n=>stageAt(n).cue))
 assert(cues.size>=10)
@@ -23,9 +23,9 @@ const ctx={
   return g
  },
  createBuffer(n,len,hz){
-  assert.equal(n,1);assert.equal(hz,rate)
+  assert.equal(n,1)
   const samples=new Float32Array(len)
-  return {getChannelData:()=>samples}
+  return {getChannelData:()=>samples,sampleRate:hz}
  },
  createBufferSource(){
   return {playbackRate:{},connect(){},disconnect(){this.disconnected=true},
@@ -39,6 +39,17 @@ assert.equal(ctx.state,'running')
 for(const name of Object.keys(clips)){
  audio.play(name)
  const data=heard.at(-1)
+ const hz=nodes.at(-1).buffer.sampleRate
+ assert.equal(hz,sampleRate(name))
+ if(hz!==rate){
+  const source=masters[name]
+  const length=(source.length-44)/2
+  assert(Math.abs(length/rate-data.length/hz)<=1/hz,name+' duration')
+  let power=0,original=0
+  for(let i=0;i<length;i++)original+=(source.readInt16LE(44+2*i)/32768)**2
+  for(const v of data)power+=v*v
+  assert(Math.abs(10*Math.log10(power*length/(original*data.length)))<.05,name+' level')
+ }
  assert.equal(data.length,(clips[name].length-44)/2)
  assert.equal(data.at(-1),0)
  const peak=data.reduce((a,b)=>Math.max(a,Math.abs(b)),0)
@@ -86,8 +97,8 @@ for(const x of crash){
 }
 assert(Math.sqrt(energy/crash.length)>.06)
 const orbit=heard[Object.keys(clips).indexOf('orbit')]
-assert(orbit.subarray(0,Math.floor(rate*.35)).every(x=>x===0))
-assert(orbit.subarray(Math.ceil(rate*.4)).some(x=>Math.abs(x)>.1))
+assert(orbit.subarray(0,Math.floor(sampleRate('orbit')*.35)).every(x=>x===0))
+assert(orbit.subarray(Math.ceil(sampleRate('orbit')*.4)).some(x=>Math.abs(x)>.1))
 function player(name){
  const p={name,play(){this.played=true},stop(){this.stopped=true},destroy(){this.destroyed=true}}
  native.push(p)

@@ -51,7 +51,7 @@ a{color:inherit}
 <small>需自有<a target="_blank" rel="noreferrer" href="https://open.geovisearth.com/support/document?detail=client&amp;docId=59">星图云影像服务</a>令牌，可能消耗配额。仅本页使用，向星图云发送令牌、IP 和图块请求。失败时使用默认地图。</small>
 <div class="latlon"><input style="flex:2" aria-label="星图云 Token" id="hdToken" type="password" autocomplete="off" placeholder="仅在本机输入 Token"><button id="applyHD">选用</button></div>
 </details>
-<p>按住蓄力，松手发射。本局累计搭到 5、20 块各得一颗心。复活保留分数和奖励进度。点「看风景」重温抵达瞬间。</p>
+<p>按住蓄力，松手发射。本局累计搭到 5、20 块各得一颗心。复活保留分数和累计，连搭归零。免费重开保留观景台，清空本局分数、红心和累计。</p>
 <hr>
 <label>试玩起点
 <select id="jump">
@@ -155,7 +155,7 @@ function locate(done){
 near.onclick=()=>{cancelGeo();earth.off();locate(p=>{if(p)earth.start(p.latitude,p.longitude,'附近',p.accuracy)})}
 demo.onclick=()=>{cancelGeo();earth.start(31.24158,121.49758,'上海示例')}
 resetEarth.onclick=()=>{cancelGeo();earth.off();geo.textContent='已切回插画，出发点已清除。';resetEarth.hidden=true}
-for(const n of [0,3,5,7,10,15,20,30,40,50,60,70,80,100,110,120,130,140,150,180,200,220,240,260,280,300,320,340,360,380,395,400,500,600,680,750,850,950,1000,2000,5000]){
+for(const n of [0,3,5,7,10,15,20,30,40,50,60,70,80,100,110,120,130,140,150,180,200,220,240,260,280,300,320,340,360,380,395,400,415,420,440,460,480,495,500,515,520,540,560,580,595,600,680,750,850,950,1000,2000,5000]){
  const point=require('./discoveries').at(n)
  jump.add(new Option('试玩 '+n+' 块 · '+(point?point.name:stop(n)[2]),n))
 }
@@ -192,7 +192,7 @@ function start(){
  game=play(R,screenInfo,platform)
  game.frame(performance.now())
 }
-function tick(){game.frame(performance.now());requestAnimationFrame(tick)}
+function tick(){if(!document.hidden)game.frame(performance.now());requestAnimationFrame(tick)}
 canvas.onpointerdown=e=>{
  if(!game)return
  e.preventDefault();canvas.setPointerCapture(e.pointerId)

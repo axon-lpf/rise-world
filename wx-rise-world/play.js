@@ -2,6 +2,7 @@ const {cities,station,nearby,stop,mapStop,stageAt,planetName,encounterAt}=requir
 const atmosphere=require('./atmosphere')
 const weather=require('./weather')
 const discoveries=require('./discoveries')
+const sightings=require('./sightings')
 const {sim,charge}=require('./sim'),renderer=require('./render')
 const chainAwards={3:'初露锋芒',5:'稳如泰山',10:'势如破竹',15:'行云流水',20:'登峰造极',30:'出神入化',50:'超凡入圣',100:'天选筑塔师'}
 const chainSteps=Object.keys(chainAwards).map(Number)
@@ -28,6 +29,10 @@ const detentNotes=[-4,-2,0,2,3,5,7,8,9]
 module.exports=function play(R,screen,platform){
  const ui=renderer(screen),mem=platform.load()||{},earth=screen.earth
  const m={best:mem.best||0,high:mem.high||0,muted:!!mem.muted,time:0}
+ const preview=Number.isInteger(platform.preview)&&platform.preview>=0
+ m.preview=preview
+ m.sightings=sightings.read(preview?null:mem.sightings)
+ m.newSky=null
  m.runHigh=Math.max(m.high,mem.runHigh||0)
  m.haptics=mem.haptics!==false
  m.canVibrate=!!platform.canVibrate
@@ -43,12 +48,34 @@ module.exports=function play(R,screen,platform){
   if(city===cities[m.city][0])refreshAtmosphere()
  })
  let finger=null,start,last=null,acc=0,notch=0,stopTension=null
+ let nextPaint=0
  function releaseTension(){
   if(typeof stopTension==='function')stopTension()
   stopTension=null
  }
  function save(){m.unsaved=platform.save({best:m.best,high:m.high,runHigh:m.runHigh,muted:m.muted,
-  haptics:m.haptics,city:m.city,farthest:m.farthest,planet:m.planet})===false}
+  haptics:m.haptics,city:m.city,farthest:m.farthest,planet:m.planet,
+  ...(!preview&&{sightings:{...m.sightings}})})===false}
+ function paint(){
+  const id=ui.draw(m)
+  if(!id||m.s.phase==='end'||m.s.phase==='fall')return
+  if(m.panel&&m.panel!=='look'&&m.panel!=='skyWatch')return
+  const height=m.panel==='skyWatch'?m.watchHeight:m.level
+  const entry=sightings.entries.find(e=>e.id===id)
+  if(!entry||!sightings.eligible(entry,height))return
+  if(m.sightings[id]){
+   if(m.panel==='skyWatch'){
+    m.repeatSky=id
+    m.skyNoticeUntil=m.time+3.2
+   }
+   return
+  }
+  m.sightings[id]=height
+  m.repeatSky=null
+  m.newSky=id
+  m.skyNoticeUntil=m.time+3.2
+  if(!preview)save()
+ }
  function unlockPlanet(){
   if(m.planet||m.farthest<1000)return
   m.planet=1+Math.floor(Math.random()*9999)
@@ -78,8 +105,11 @@ module.exports=function play(R,screen,platform){
  function buzz(strength){if(m.haptics&&platform.buzz)platform.buzz(strength)}
  function reset(base=0,revive=false,ad=false){
   request++
+  m.skyNoticeUntil=0
+  nextPaint=0
   silence()
   const stage=stageAt(base)
+  m.replayUntil=base<m.farthest?m.farthest:0
   if(!revive){
    m.revives=0;m.earned=0;m.pts=0;m.built=0;m.adUsed=false
    m.skySeed=clock()>>>0
@@ -161,6 +191,7 @@ module.exports=function play(R,screen,platform){
   try{platform.locate(finish)}catch(e){finish()}
  }
  function action(key){
+  nextPaint=0
   if(m.adPending){
    if(!['cancelAd','again','restart','look'].includes(key))return
    adAttempt++;m.adPending=false;m.adNotice='已取消，可免费重开'
@@ -177,7 +208,32 @@ module.exports=function play(R,screen,platform){
    selectChapter(discoveries.pageFor(m.level>=200?m.level:m.farthest))
    return panel('starMap')
   }
-  if(key==='mapFirst'||key==='mapSecond')return selectChapter(key==='mapSecond'?1:0)
+  if(key==='skyAlbum'){
+   if(m.panel==='route')selectChapter(discoveries.pageFor(m.level>=200?m.level:m.farthest))
+   m.newSky=m.repeatSky=null
+   return panel('skyAlbum')
+  }
+  if(key==='skyWatch'&&m.farthest>=300){
+   // Past the route, the player can still watch a live sky without
+   // resetting the run, jumping to a checkpoint or replaying a reward.
+   m.watchHeight=sightings.station(m.level,m.farthest)
+   m.lookAt=m.time
+   return panel('skyWatch')
+  }
+  if(key.startsWith('showSky-')){
+   const entry=sightings.entries.find(e=>e.id===key.slice(8))
+   if(!entry||!m.sightings[entry.id])return
+   m.skyShow=entry.id
+   m.lookAt=m.time
+   panel('skyShow')
+   sound(entry.sound,1,.73)
+   return
+  }
+  if(key.startsWith('mapPage')){
+   const page=Number(key.slice(7))
+   if(Number.isInteger(page)&&discoveries.chapters[page])selectChapter(page)
+   return
+  }
   if(key==='returnMap')return panel('starMap')
   if(key==='replayNode'){
    const node=discoveries.chapters[m.mapPage].nodes[m.mapSelection]
@@ -225,13 +281,14 @@ module.exports=function play(R,screen,platform){
   }
   if(key==='again')return reset(0)
   if(key==='resume')return reset(station(m.farthest))
-  if(key==='restart'&&m.s.phase==='end'&&!m.revives)return reset(station(m.level))
+  if(key==='restart'&&m.s.phase==='end'&&m.level>=3)return reset(station(m.level))
   if(key==='revive'&&m.s.phase==='end'&&m.revives>0)return reset(station(m.level),true)
   if(key==='adRevive'&&m.s.phase==='end'&&m.level>=3&&m.pts>0&&!m.revives&&m.canWatchAd&&!m.adUsed){
    const ended=m.s,token=++adAttempt
    m.adPending=true;m.adNotice='正在加载视频…'
    function finish(ok){
     if(m.s!==ended||!m.adPending||adAttempt!==token)return
+    nextPaint=0
     m.adPending=false
     if(ok===true&&m.s.phase==='end'&&!m.revives&&!m.adUsed)return reset(station(m.level),true,true)
     m.adNotice='未完成视频，可直接开新局'
@@ -274,7 +331,7 @@ module.exports=function play(R,screen,platform){
   sound('snap',.82+.36*m.q,.8+.2*Math.sqrt(m.q))
   buzz('light')
  }
- function pause(){silence();finger=null;m.hold=false;m.pendingSlip=false;m.q=0;last=null;acc=0}
+ function pause(){silence();finger=null;m.hold=false;m.pendingSlip=false;m.q=0;last=null;acc=0;nextPaint=0}
  function success(){
   const s=m.s,r=s.last
   if(r.rescue)m.saved++
@@ -329,8 +386,13 @@ module.exports=function play(R,screen,platform){
    m.discoveryAt=m.time;m.discoveryStep=discovery.at
    if(!stageChanged&&!m.gift&&!chainAward)m.until=m.time+1.5
   }
-  const accent=stageChanged||m.gift||chainAward||m.record||r.star||r.rescue
-  if(r.perfect&&!(stageChanged&&stage.at===100))sound('perfect',pitch(phrase[(m.streak-1)%phrase.length]),accent ? .24 : 1)
+  const accent=stageChanged||discovery||m.gift||chainAward||m.record||r.star||r.rescue
+  if(r.perfect&&!(stageChanged&&stage.at===100)){
+   // Ease off the repeated chime over the second half of a long phrase.
+   // Keep the spring, impact transient and milestone accents unchanged.
+   const volume=1-.02*Math.min(8,Math.max(0,m.streak-8))
+   sound('perfect',pitch(phrase[(m.streak-1)%phrase.length]),accent ? .24 : volume)
+  }
   if(!stageChanged)buzz(m.gift?'medium':'light')
   // Only one fanfare per landing. A stage subsumes simultaneous bonuses.
   if(stageChanged)celebrate(stage)
@@ -369,7 +431,12 @@ module.exports=function play(R,screen,platform){
   const dt=last==null?0:Math.min(.09,Math.max(0,(now-last)/1000))
   last=now;m.time+=dt
   if(Math.abs(clock()-m.atmosphereAt)>=30000)refreshAtmosphere()
-  if(m.panel){ui.draw(m);return}
+  // The tower is stopped here. Keep the sky drifting behind menus without
+  // redrawing the whole game on every display refresh. Inputs bypass the cap.
+  const resting=m.panel?m.panel==='route'||m.panel==='starMap'||m.panel==='skyAlbum':m.s.phase==='end'
+  if(resting&&m.time<nextPaint)return
+  nextPaint=resting?m.time+.1:0
+  if(m.panel||resting){paint();return}
   m.since+=dt
   m.view+=(m.level-m.view)*(1-Math.exp(-dt*6))
   if(m.level-m.view<.001)m.view=m.level
@@ -381,9 +448,8 @@ module.exports=function play(R,screen,platform){
   }
   if(m.s.phase!=='fall'&&m.s.phase!=='end')m.cam+=(m.s.top()-m.cam)*(1-Math.exp(-dt*9))
   m.shake*=Math.exp(-dt*14)
-  ui.draw(m)
+  paint()
  }
- const preview=Number.isInteger(platform.preview)&&platform.preview>=0
  if(preview)m.farthest=Math.max(m.farthest,platform.preview)
  unlockPlanet()
  reset(preview?platform.preview:station(m.farthest))

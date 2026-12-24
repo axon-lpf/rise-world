@@ -63,8 +63,11 @@ async function run(){
  assert.equal(long.m.s.phase,'ready')
  assert.equal(long.m.level,228)
  assert(!long.buzzes.includes('heavy'))
+ const notes=long.sounds.filter(s=>s[1]==='perfect').map(s=>s[3])
+ assert(notes.includes(1)&&notes.some(v=>v<1&&v>=.84))
+ assert(notes.every(v=>v===.24||v>=.84))
  long.close()
- for(const n of [220,240,260,280,300,320,340,360,380,400]){
+ for(const n of [220,240,260,280,300,320,340,360,380,400,420,440,460,480,500,520,540,560,580,600]){
   const q=setup(73,{farthest:n-10})
   for(let j=0;j<10;j++){
    q.frame(300)
@@ -73,10 +76,10 @@ async function run(){
    assert.deepEqual(q.buzzes.slice(count),['light',q.m.gift||q.m.stageFxUntil>q.m.time?'medium':'light'])
   }
   assert.equal(q.m.level,n)
-  assert.equal(q.m.routeAt!==null,n===300||n===400)
+  assert.equal(q.m.routeAt!==null,n===300||n===400||n===500||n===600)
   q.close()
  }
- for(const at of [300,400]){
+ for(const at of [300,400,500,600]){
   const repeat=setup(73,{farthest:at},{preview:at-5})
   for(let j=0;j<5;j++){repeat.frame(300);repeat.shoot()}
   assert.equal(repeat.m.level,at)

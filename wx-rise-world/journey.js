@@ -102,7 +102,24 @@ function stageAt(n){
  const [at,name,welcome,cue]=stages[i]
  return {id:i,at,name,welcome,cue}
 }
+// Keep the scenic landmark separate from the short checkpoint used on a miss.
+// A previously lit star does not replay, but stage arrivals always do.
+function scenicLeg(n,farthest,replayUntil=0){
+ const here=stageAt(n),next=stages[here.id+1]
+ if(!next)return null
+ let from=here.at
+ for(const node of discoveries.nodes){
+  if(node.at<=here.at||node.at>=next[0])continue
+  if(node.at<=n){
+   // Crossing a previously unlocked node from below must not send the
+   // progress marker back to zero when the destination hasn't changed.
+   if(node.at>replayUntil)from=node.at
+  }
+  else if(node.at>farthest)return {from,at:node.at,name:node.name}
+ }
+ return {from,at:next[0],name:next[1]}
+}
 function planetName(seed){
  return ['薄荷','流萤','琥珀','暮羽','珊瑚','浅蓝'][seed%6]+'星 · '+String(seed).padStart(4,'0')
 }
-module.exports={cities,nearby,height,horizon,stop,mapStop,station,nextStation,stageAt,planetName,encounterAt,destination}
+module.exports={cities,nearby,height,horizon,stop,mapStop,station,nextStation,stageAt,planetName,encounterAt,destination,scenicLeg}

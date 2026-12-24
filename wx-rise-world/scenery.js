@@ -357,6 +357,7 @@ module.exports=function scenery(c,W,H,orbits,bounds){
   }
  return function draw(n,m,look,elapsed){
   const {time:t,city,atmosphere,planet:planetSeed}=m
+  let sighting
   c.save();c.scale(W/360,H/720)
   const period=atmosphere&&atmosphere.period.id
   evening=period==='night'||period==='dusk'
@@ -376,7 +377,7 @@ module.exports=function scenery(c,W,H,orbits,bounds){
    if(n>130&&!orbits)fade(ramp(n,130,140),()=>{
     for(let i=0;i<16;i++)oval(28*i,615-i*31,83,75,'#d887de13')
    })
-   skyfield(n,m,look,elapsed)
+   sighting=skyfield(n,m,look,elapsed)
   })
   fade(1-ramp(n,54,59),()=>{
    if(period==='night'){
@@ -390,7 +391,10 @@ module.exports=function scenery(c,W,H,orbits,bounds){
   })
   if(n>67&&n<125)fade(ramp(n,67,80)*(1-ramp(n,110,125)),()=>planet(n,t,look,elapsed))
   if(n>=1000)fade(ramp(n,1000,1030),()=>cosmic(n,t,look,elapsed))
-  if(n>108)solar(n,t,look,bounds.cardBottom)
+  if(n>108){
+   if(m.panel==='skyShow')c.translate(0,92)
+   solar(n,t,look,bounds.cardBottom,!look&&(m.hold||m.s.phase!=='ready'))
+  }
   if(n>=640&&n<1000)interstellar(n,t,look,planetSeed)
   if(look&&n<10){
    river(n,t,city)
@@ -424,5 +428,6 @@ module.exports=function scenery(c,W,H,orbits,bounds){
   if(look&&n>=10&&n<76)lamp(88,353,t)
   fade(1-ramp(n,40,60),()=>atmosphereOverlay(atmosphere,t))
   c.restore()
+  return sighting
  }
 }

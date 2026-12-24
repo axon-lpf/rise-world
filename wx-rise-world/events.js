@@ -207,20 +207,21 @@ module.exports=function events(c,W,H,orbits){
   if(!live&&!crossing&&m.level<1000&&!discover)return
   const baseline=look?H*.44:Math.max(H*.365,cardBottom+W/6)
   c.save();c.translate(0,baseline);c.scale(W/360,W/360)
-  if(!look&&(m.hold||m.s.phase!=='ready'))c.globalAlpha*=.54
+  const focused=!look&&(m.hold||m.s.phase!=='ready')
+  if(focused&&!(m.level>=440&&m.level<480||m.level>=540&&m.level<560))c.globalAlpha*=.54
   if(crossing){
    const age=look?t:discoveryTime
    const step=look?crossing.at:age<3.35?m.discoveryStep:m.level
    const y=(centerY(W,H,cardBottom,look)-baseline)*360/W
    at(look?180:111,y,1,0,()=>{
-    if(!look&&m.base<step&&(step===340||step===360)&&age<.48){
+    if(!look&&m.base<step&&[340,360,460,480,560,580].includes(step)&&age<.48){
      const departure=ease(age/.48)
      c.save();c.globalAlpha*=1-departure
      c.translate(-64*departure,0);c.scale(1-.45*departure,1-.45*departure)
      sky.passage(step-20,10,m.time,false)
      c.restore()
     }
-    sky.passage(step,age,m.time,look)
+    sky.passage(step,age,m.time,look,focused)
    })
   }
   if(discover){
@@ -279,7 +280,23 @@ module.exports=function events(c,W,H,orbits){
        }
       }else if(height===400){
        sky.iceRing(t,look)
-      }else if(height===500||height===950){
+      }else if(height===500){
+       const a=-1.27+Math.PI*.78*u
+       c.save()
+       if(!look)c.translate(0,16)
+       c.rotate(-1.27)
+       const x=89*Math.cos(a),y=28*Math.sin(a)
+       if(Math.abs(x)>57||y>0){
+        oval(x,y,9,9,'#abfaff29');star(x,y,5,'#ddfffa')
+       }
+       c.restore()
+      }else if(height===600){
+       // Brief trailing clouds catch the light on the windward limb.
+       for(let i=0;i<4;i++){
+        const a=-2.96+.25*i+u*.73
+        arc(0,0,65+i*3,a,a+.75-u*.28,['#cbf7ffde','#8cccfbaa','#78baff73','#73eaff33'][i],2-i*.28)
+       }
+      }else if(height===950){
        c.save();c.scale(1,.34)
        arc(0,0,46+u*28,0,Math.PI,'#d4f4ffab',3)
        c.restore()

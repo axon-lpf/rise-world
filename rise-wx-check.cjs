@@ -2,12 +2,17 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const root=path.join(__dirname,'wx-rise-world'),noop=()=>{}
 const events={},sounds=[],labels=[],pulses=[],store={farthest:200}
+let drawing=false,paints=0
 let now=0,tick,stops=0,permissions=0,started
 const ready=new Promise(resolve=>{started=resolve})
 const fail=setTimeout(()=>{throw Error('game did not start')},10000)
 const ctx=new Proxy({
  createLinearGradient:()=>({addColorStop:noop}),
- fillText(label){labels.push(label)}
+ createRadialGradient:()=>({addColorStop:noop}),
+ fillText(label){
+  if(!drawing){labels.length=0;drawing=true;paints++}
+  labels.push(label)
+ }
 },{get:(o,k)=>o[k]||noop})
 global.WXWebAssembly={instantiate:(p,i)=>WebAssembly.instantiate(fs.readFileSync(path.join(root,p)),i)}
 global.requestAnimationFrame=fn=>{tick=fn;started();return 1}
@@ -41,7 +46,7 @@ for(const name of ['TouchStart','TouchEnd','TouchCancel','Hide','Show'])wx['on'+
 require('./wx-rise-world/game')
 function step(ms=16){
  const end=now+ms
- while(now<end){now=Math.min(end,now+16);labels.length=0;tick()}
+ while(now<end){now=Math.min(end,now+16);drawing=false;tick()}
 }
 function down(x,y){events.TouchStart({touches:[{clientX:x,clientY:y,identifier:2}]})}
 function up(){events.TouchEnd({changedTouches:[{identifier:2}]})}
@@ -51,6 +56,9 @@ ready.then(async()=>{
  clearTimeout(fail)
  visible('太阳系 · 火星');visible('看风景')
  tap(155,66);visible('震动 · 开');visible('单局最高分')
+ const menuPaints=paints
+ step(1000)
+ assert(paints-menuPaints>=8&&paints-menuPaints<=10)
  tap(126,562);visible('震动 · 关');assert.equal(store.haptics,false)
  tap(248,562);visible('按住蓄力')
  down(188,725);step(150);up();step(3100)
@@ -81,6 +89,8 @@ ready.then(async()=>{
  assert.deepEqual(pulses,['light','light'])
  step(3300)
  visible('力气小了');visible('从地面重来');visible('从 200 块开新局')
+ const resting=paints
+ step(1000);assert(paints-resting>=8&&paints-resting<=10)
  assert.deepEqual(pulses,['light','light','light'])
  const short=fs.statSync(path.join(root,'sounds/short.wav'))
  assert.equal(sounds.at(-1),(short.size-44)/2)
@@ -100,11 +110,59 @@ ready.then(async()=>{
  visible('341')
  assert.equal(store.farthest,341)
  const count=pulses.length
- tap(155,66);visible('已发现 6/8')
+ tap(155,66);visible('已发现 6/16')
  tap(188,428);visible('木星到土星');visible('木卫二冰原')
  tap(188,539);step(620);visible('返回星图');visible('木卫二冰原')
  tap(188,725);tap(188,580);tap(248,562)
  visible('341');visible('按住蓄力')
  assert.equal(pulses.length,count);assert.equal(store.farthest,341)
+ Object.assign(store,{farthest:460})
+ const third=new Promise(resolve=>{started=resolve})
+ delete require.cache[require.resolve('./wx-rise-world/game')]
+ require('./wx-rise-world/game')
+ await third
+ step(320);visible('土星光环');visible('遥望天王星')
+ down(188,725);step(665);up();step(2400);visible('461')
+ const beforeReplay=pulses.length
+ tap(155,66);visible('已发现 11/16')
+ tap(188,428);visible('土星到天王星');visible('重看土卫二冰泉')
+ tap(188,539);step(920);visible('返回星图');visible('土卫二冰泉')
+ tap(188,725);tap(188,580);tap(248,562)
+ visible('461');visible('按住蓄力')
+ assert.equal(pulses.length,beforeReplay);assert.equal(store.farthest,461)
+ // An old save starts with an empty album. Pausing WeChat for a minute
+ // does not advance real encounters, and replays survive a cold start.
+ tap(155,66);visible('天象图鉴 0/4')
+ tap(270,428);visible('尚未遇见');tap(254,574);visible('土星观星台')
+ events.Hide();now+=60000;events.Show();step(350)
+ assert(!store.sightings||Object.keys(store.sightings).length===0)
+ step(10000)
+ assert.equal(Object.keys(store.sightings).length,1)
+ const [id]=Object.keys(store.sightings)
+ assert.equal(store.sightings[id],461)
+ tap(188,725);visible('初遇 · 第 461 块')
+ const saved=JSON.stringify(store)
+ const fourth=new Promise(resolve=>{started=resolve})
+ delete require.cache[require.resolve('./wx-rise-world/game')]
+ require('./wx-rise-world/game')
+ await fourth
+ tap(155,66);tap(270,428);visible('天象图鉴  1/4')
+ tap(188,322+62*['shower','comet','eclipse'].indexOf(id));visible('返回图鉴')
+ step(5500);tap(188,725);visible('初遇 · 第 461 块')
+ assert.equal(JSON.stringify(store),saved);assert.equal(pulses.length,beforeReplay)
+ Object.assign(store,{farthest:560})
+ const fifth=new Promise(resolve=>{started=resolve})
+ delete require.cache[require.resolve('./wx-rise-world/game')]
+ require('./wx-rise-world/game')
+ await fifth
+ step(320);visible('天王星');visible('遥望海王星')
+ down(188,725);step(665);up();step(2400);visible('561')
+ const beforeProbe=pulses.length
+ tap(155,66);visible('已发现 15/16')
+ tap(188,428);visible('天王星到海王星');visible('重看深空信使')
+ tap(188,539);step(920);visible('返回星图');visible('深空信使')
+ tap(188,725);tap(188,580);tap(248,562)
+ visible('561');visible('按住蓄力')
+ assert.equal(pulses.length,beforeProbe);assert.equal(store.farthest,561)
  console.log('OK: wx entry with simulated touch, permission denial, look, pause, mute, packaged sounds and checkpoint')
 }).catch(e=>{console.error(e);process.exitCode=1})
