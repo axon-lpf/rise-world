@@ -240,7 +240,8 @@ function makeRenderer(ctx,screen,images){
 		const w=right-left
 		const body=Math.max(3,w*.087)
 		const stage=game.base+node.index
-  const style=camera.terrace&&stage>=160&&stage<=170?require('./height-test').config.style:0
+  const test=require('./height-test').config
+  const style=!test.mode&&!position?13:camera.terrace&&stage>=160&&stage<=170?test.style:0
   const slate=style>=7
   const age=game.time-game.landed
   const hit=style>=8&&active&&game.reward&&age>=0?(style===8?1:1-smooth((age-.26)/.33)):0
@@ -254,8 +255,9 @@ function makeRenderer(ctx,screen,images){
 			:clamp((depth+ .56)/ .31)
 		const inner=corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
   if(style>=10){
-   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,style===11,style===12)
+   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,style===11,style>=12,style===13?decks.palette(stage):null,padColors.target)
    ctx.save();ctx.clip()
+   if(style===13)decks.face(stage,x,top,front,w,game.time,gold)
   }else{
   if(camera.terrace&&stage>=160&&stage<=170)require('./terrace')(ctx,x,front+body,w,stage,game.time,gold,hit)
   else decks.hull(stage,x,front+body*.42,w,game.time,active?game.time-game.landed:-1)

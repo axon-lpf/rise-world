@@ -1,10 +1,25 @@
+const cache=new Map()
+function shades(p){
+ const key=p[0]+p[1]
+ if(!cache.has(key)){
+  const a=parseInt(p[0].slice(1),16),b=parseInt(p[1].slice(1),16)
+  cache.set(key,[1,.38,.69,.2,.88,.32,0,.54].map(f=>'#'+[16,8,0].map(j=>Math.round((a>>j&255)*(1-f)+(b>>j&255)*f).toString(16).padStart(2,'0')).join('')))
+ }
+ return cache.get(key)
+}
+function fade(from,to,f){
+ if(!f)return from
+ if(f>=1)return to
+ const a=parseInt(from.slice(1),16),b=parseInt(to.slice(1),16)
+ return 'rgb('+[16,8,0].map(j=>Math.round((a>>j&255)*(1-f)+(b>>j&255)*f)).join(',')+')'
+}
 // The ledge follows the projected rim. Keep the centre line intact at both ends.
-module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false){
+module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,palette,target){
  const u=w/100,s=Math.sin(n*71),warm=gold||hit>.5
  const at=(i,dx=0,dy=0)=>[p[i].x+u*dx,p[i].y+u*dy]
  // Fixed silhouettes by stage, including after a cold restart.
- const kind=natural?[0,1,3,4,0,2,1,3,4,2,0][n-160]:-1
- const scale=natural?[.49,1.03,.83,.69,.61][kind]:1
+ const kind=natural?[0,1,3,4,0,2,1,3,4,2,0][(n+5)%11]:-1
+ const scale=palette?[.38,.68,.58,.51,.43][kind]:natural?[.49,1.03,.83,.69,.61][kind]:1
  const lean=kind===2?(n%2?-.34:.34):kind===4?-.13:0
  const q=(a,b)=>[x+(a+lean*b)*u,p[11].y+b*u*scale]
  const mix=(a,b,f)=>a+(b-a)*f
@@ -33,7 +48,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false){
   lower[0]=q(-36,46);lower[1]=q(-25,68);lower[2]=q(-12,61)
   lower[3]=q(4,59);lower[4]=q(23,65);lower[5]=q(35,37)
  }
- const tones=['#93aec7','#4c6084','#687da0','#394a71','#8199b6','#425776','#293957','#566e95']
+ const tones=palette?shades(palette):['#93aec7','#4c6084','#687da0','#394a71','#8199b6','#425776','#293957','#566e95']
  function facet(k,depth,...pts){
   const f=hit*Math.min(1,Math.max(0,(age-depth*.12)*22))
   let col=tones[k]
@@ -82,7 +97,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false){
  facet(4,.45,mid[1],mid[2],q(-30,29))
  facet(7,.65,lower[4],lower[5],q(21,59))
  }
- const shine=crystal&&!warm?'#8efffa':warm?'#fff3b4':'#cfedff'
+ const shine=palette?fade(palette[2],target[2],gold?1:hit):crystal&&!warm?'#8efffa':warm?'#fff3b4':'#cfedff'
  if(crystal){
   for(const [a,b,k] of [[-33,19,8],[24,22,6],[-15,52,4]]){
    const v=q(a,b-k*1.9),l=q(a-k*.65,b),r=q(a+k*.55,b+2),m=q(a,b+6)
@@ -104,7 +119,11 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false){
  }
  const surface=[...back,...rim]
  const g=c.createLinearGradient(0,p[3].y,0,A[1])
+ if(palette){
+  for(const [i,k] of [2,3,1].entries())g.addColorStop(i*.5,fade(palette[k],target[k],gold?1:hit))
+ }else{
  g.addColorStop(0,warm?'#fff6ba':'#dceafa');g.addColorStop(1,warm?'#f5b856':crystal?'#80b4d2':'#92a7c5')
+ }
  face(g,...surface);c.strokeStyle=shine;c.lineWidth=Math.max(1,u*.97);c.stroke()
  c.save();c.clip()
  const center=along(at(3),A,.55)
