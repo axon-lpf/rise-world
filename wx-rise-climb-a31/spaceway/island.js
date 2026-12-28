@@ -14,7 +14,7 @@ function fade(from,to,f){
  return 'rgb('+[16,8,0].map(j=>Math.round((a>>j&255)*(1-f)+(b>>j&255)*f)).join(',')+')'
 }
 // The ledge follows the projected rim. Keep the centre line intact at both ends.
-module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,palette,target){
+module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,palette,target,region){
  const u=w/100,s=Math.sin(n*71),warm=gold||hit>.5
  const at=(i,dx=0,dy=0)=>[p[i].x+u*dx,p[i].y+u*dy]
  // Fixed silhouettes by stage, including after a cold restart.
@@ -117,6 +117,54 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
    facet(1,.7,a,b,e,d);facet(4,.6,a,d,b);facet(3,.8,d,b,e)
   }
  }
+ if(region&&w>38){
+  c.save()
+  c.globalAlpha*=1-hit
+  const [dark,midTone,cap]=palette
+  if(region==='ice'){
+   for(let i=0;i<6;i++){
+    const a=i*13-34,b=33+32*(.5+.5*Math.cos(n*6+i*4)),tip=q(a-3,b)
+    face('#276ccc',q(a-6,2),q(a+6,1),tip)
+    face('#9deaff',q(a-6,2),q(a+1,10),tip)
+    face('#eaffff',q(a-5,3),q(a-3,6),tip)
+   }
+   face('#e3fdff',...rim,q(32,8),q(19,6),q(1,11),q(-23,5),q(-38,9))
+  }else if(region==='void'){
+   for(const side of [-1,1]){
+    const a=side*24,v=4*Math.sin(n+t*.8)
+    face('#251137',q(a,1),q(a*.46,24),q(a*.63,29),q(a*.22,58),q(a*.42,31),q(a*.23,25))
+    face('#ffb779',q(a,1),q(a*.46,24),q(a*.63,29),q(a*.53,24))
+    facet(1,.4,q(side*47,24+v),q(side*37,31+v),q(side*42,47+v))
+    face('#ef9aff',q(side*47,24+v),q(side*37,31+v),q(side*42,32+v))
+   }
+  }else if(region==='mist'){
+   for(const side of [-1,1]){
+    const a=side*(34+4*s),l=q(a-7,15),r=q(a+7,14),v=q(a,1),b=q(a+side*2,43)
+    face('#5935a8',l,v,r,b);face('#83f8ff',l,v,b);face('#ffdbff',l,v,r)
+   }
+   face('#ceebff',q(-26,19),q(-6,32),q(12,19),q(27,17),q(11,21),q(-6,35))
+  }else if(region==='sea'){
+   for(let i=0;i<3;i++){
+    const v=8+12*i,r=42-i*6
+    const wave=a=>q(a,v+5*Math.sin(a*.09+t+i))
+    face(i===1?'#44bdff':'#8bfff0',wave(-r),wave(-r/2),wave(0),wave(r/2),wave(r),q(r*.5,v+5),q(-r*.5,v+7))
+   }
+  }else if(region==='storm'||region==='rock'||region==='mars'){
+   for(let i=0;i<3;i++){
+    const v=7+11*i,span=38-5*i
+    face(i===1?dark+'99':cap+'b3',q(-span,v),q(-8,v+6*s),q(span,v-4),q(span-3,v+2),q(-9,v+6*s+4),q(2-span,v+2))
+   }
+  }else if(region==='grove'){
+   for(const side of [-1,1]){
+    for(let j=0;j<3;j++){
+     const a=side*(38-j*8),b=23+10*Math.cos(n+j)
+     face(j%2?midTone:cap,q(a-6,1),q(a+6,2),q(a+3*side,b*.68),q(a,b))
+    }
+
+   }
+  }
+  c.restore()
+ }
  const surface=[...back,...rim]
  const g=c.createLinearGradient(0,p[3].y,0,A[1])
  if(palette){
@@ -125,6 +173,18 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  g.addColorStop(0,warm?'#fff6ba':'#dceafa');g.addColorStop(1,warm?'#f5b856':crystal?'#80b4d2':'#92a7c5')
  }
  face(g,...surface);c.strokeStyle=shine;c.lineWidth=Math.max(1,u*.97);c.stroke()
+ if(region==='grove'&&w>45){
+  c.save();c.globalAlpha*=1-hit
+  for(const side of [-1,1]){
+   const stem=side<0?L:R
+   const leaf=(a,b)=>[stem[0]+side*a*u,stem[1]+b*u]
+   face('#47794a',stem,leaf(-3,-7),leaf(-2,-12),leaf(1,-5))
+   face('#a2ed62',leaf(-1,-4),leaf(2,-11),leaf(10,-13),leaf(7,-6))
+   face('#e4ff91',leaf(-1,-4),leaf(-8,-9),leaf(-10,-17),leaf(-3,-14))
+   face('#55944f',leaf(-1,-4),leaf(8,-11),leaf(5,-6))
+  }
+  c.restore()
+ }
  c.save();c.clip()
  const center=along(at(3),A,.55)
  for(const i of [1,3,6]){

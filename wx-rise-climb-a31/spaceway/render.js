@@ -257,9 +257,9 @@ function makeRenderer(ctx,screen,images){
 			:clamp((depth+ .56)/ .31)
 		const inner=corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
   if(style>=10){
-   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,style===11,style>=12,style===13?decks.palette(stage):null,padColors.target)
+   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,style===11,style>=12,style===13?decks.palette(stage):null,padColors.target,style===13?decks.region(stage):null)
    ctx.save();ctx.clip()
-   if(style===13)decks.face(stage,x,top,front,w,game.time,gold)
+   if(style===13)decks.face(stage,x,top,front,w,game.time,gold,true)
    if(landing&&!game.reward.perfect&&age<.26){
     ctx.save()
     ctx.globalAlpha*=.46*press*(1-smooth(age/.26))
