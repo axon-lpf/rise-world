@@ -25,6 +25,17 @@ module.exports=function eye(c,W,H){
   c.globalAlpha*=span(p,0,.19)
   mist(225,180,'#07051fff')
   mist(158,140,'#802151c4')
+  // Inward drift stays in sky space, behind the landing decks.
+  for(let i=0;i<12;i++){
+   const f=fract(t*.225+i*.618),a=i*2.4+f*f*2.6
+   const d=193-131*f,x=d*Math.cos(a),y=d*Math.sin(a)*.69
+   const size=(3+i%5)*Math.sin(f*Math.PI)*p
+   c.save();c.translate(x,y);c.rotate(a+f*4);c.scale(size,size)
+   c.beginPath();c.moveTo(-1,0);c.lineTo(-.4,-.62);c.lineTo(.94,-.18);c.lineTo(.55,.56);c.closePath()
+   c.fillStyle='#493568';c.fill()
+   c.beginPath();c.moveTo(-1,0);c.lineTo(-.4,-.62);c.lineTo(.94,-.18);c.closePath()
+   c.fillStyle=f>.58?'#ffc078':'#c197ff';c.fill();c.restore()
+  }
   // Background stars stretch tangentially before the disc has come into view.
   for(let i=1;i<86;i++){
    const a=i*2.4+t*.032,d=58+fract(i*.618+n*.027)*107

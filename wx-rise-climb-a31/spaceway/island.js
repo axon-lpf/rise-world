@@ -14,7 +14,7 @@ function fade(from,to,f){
  return 'rgb('+[16,8,0].map(j=>Math.round((a>>j&255)*(1-f)+(b>>j&255)*f)).join(',')+')'
 }
 // The ledge follows the projected rim. Keep the centre line intact at both ends.
-module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,palette,target,region){
+module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,palette,target,region,distant=false){
  const u=w/100,s=Math.sin(n*71),warm=gold||hit>.5
  const at=(i,dx=0,dy=0)=>[p[i].x+u*dx,p[i].y+u*dy]
  // Fixed silhouettes by stage, including after a cold restart.
@@ -42,6 +42,17 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  }
  function face(color,...pts){path(pts);c.fillStyle=color;c.fill()}
  const h=103+9*Math.cos(n*7),tip=q(9*s,h)
+ // Background silhouettes keep the exact top polygon and regional colours.
+ if(distant&&palette&&!gold&&!hit&&w<58){
+  const tones=shades(palette),left=q(-29,40),right=q(28,41),base=q(1,24)
+  face(tones[6],...rim,right,tip,left)
+  face(tones[1],L,base,tip,left)
+  face(tones[3],base,R,right,tip)
+  face(tones[2],...rim,base)
+  face(palette[2],...back,...rim)
+  c.strokeStyle=palette[3];c.lineWidth=1;c.stroke()
+  return
+ }
  const mid=[q(-42,13),q(-33,23),q(-21,17),q(-16,27),q(-4,22),q(14,16),q(26,25),q(37,18),q(42,10)]
  const lower=[q(-29,43),q(-17,58),q(-12,52),q(2,70),q(17,48),q(26,42)]
  if(kind===0||kind===4){
@@ -50,7 +61,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  }
  const tones=palette?shades(palette):['#93aec7','#4c6084','#687da0','#394a71','#8199b6','#425776','#293957','#566e95']
  function facet(k,depth,...pts){
-  const f=hit*Math.min(1,Math.max(0,(age-depth*.12)*22))
+  const f=hit*(1-depth*.32)*Math.min(1,Math.max(0,(age-depth*.12)*22))
   let col=tones[k]
   if(f){
    const a=parseInt(col.slice(1),16),b=[0xffdf83,0xd98424,0xf5a837,0xb96117,0xffca54,0xc67a22,0x89431a,0xe7972c][k]
@@ -119,7 +130,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  }
  if(region&&w>38){
   c.save()
-  c.globalAlpha*=1-hit
+  c.globalAlpha*=1-.60*hit
   const [dark,midTone,cap]=palette
   if(region==='ice'){
    for(let i=0;i<6;i++){
@@ -172,12 +183,20 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  }else{
  g.addColorStop(0,warm?'#fff6ba':'#dceafa');g.addColorStop(1,warm?'#f5b856':crystal?'#80b4d2':'#92a7c5')
  }
- face(g,...surface);c.strokeStyle=shine;c.lineWidth=Math.max(1,u*.97);c.stroke()
- if(region==='grove'&&w>45){
-  c.save();c.globalAlpha*=1-hit
+ face(g,...surface)
+ if(n>=965&&n<980&&!gold){
+  c.save();c.globalAlpha*=.32*Math.min(1,(n-964)/10)*(1-hit)
+  face('#9fea74',...rim,q(32,7),q(22,4),q(9,8),q(-9,5),q(-30,9))
+  c.restore();path(surface)
+ }
+ if(gold){c.strokeStyle="#39264dbd";c.lineWidth=Math.max(3,u*3);c.stroke()}
+ c.strokeStyle=shine;c.lineWidth=Math.max(1,u*.97);c.stroke()
+ if((region==='grove'||n>=965&&n<976)&&w>45){
+  const growth=Math.min(1,.32+(n-965)*.068)
+  c.save();c.globalAlpha*=1-.60*hit
   for(const side of [-1,1]){
    const stem=side<0?L:R
-   const leaf=(a,b)=>[stem[0]+side*a*u,stem[1]+b*u]
+   const leaf=(a,b)=>[stem[0]+side*a*u*growth,stem[1]+b*u*growth]
    face('#47794a',stem,leaf(-3,-7),leaf(-2,-12),leaf(1,-5))
    face('#a2ed62',leaf(-1,-4),leaf(2,-11),leaf(10,-13),leaf(7,-6))
    face('#e4ff91',leaf(-1,-4),leaf(-8,-9),leaf(-10,-17),leaf(-3,-14))
@@ -185,6 +204,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
   }
   c.restore()
  }
+ if(region==='grove'||n>=965&&n<976)path(surface)
  c.save();c.clip()
  const center=along(at(3),A,.55)
  for(const i of [1,3,6]){

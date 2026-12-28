@@ -180,7 +180,7 @@ shifts[826]=.53
 }
 const exits=starts.map(base=>base+paths[base].length-1)
 const terrain=require('./terrain')
-for(const base of starts)terrain.shape(base,paths[base],roundedOutline)
+for(const base of starts)terrain.shape(base,paths[base],roundedOutline,MIN_TRAVEL+400*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS,MIN_TRAVEL+550*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS)
 const pathFor=game=>paths[game.base]||route
 const baseFor=n=>starts.find(base=>n>=base&&n<base+paths[base].length)
 const isExit=n=>exits.includes(n)

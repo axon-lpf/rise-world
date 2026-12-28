@@ -212,6 +212,7 @@ function makeRenderer(ctx,screen,images){
 		ctx.closePath()
 		ctx.fillStyle=gradient(y- r,y+ r,['#fffab5','#ffca51','#ee9321'])
 		ctx.fill()
+		if(r>6){ctx.strokeStyle="#48274edb";ctx.lineWidth=Math.max(2.6,r*.32);ctx.stroke()}
 		ctx.strokeStyle='#fff3b3'
 		ctx.lineWidth=Math.max(1,r*.10)
 		ctx.stroke()
@@ -252,9 +253,10 @@ function makeRenderer(ctx,screen,images){
 		ctx.globalAlpha*=position?1:depth>0
 			?(1- depth*.044)*(1- smooth((depth- 5.1)/ 2.2))
 			:clamp((depth+ .56)/ .31)
-		const inner=corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
+		if(!position&&!gold&&!active&&node.index>game.n+1)ctx.globalAlpha*=.86
+		const inner=island&&!active?null:corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
   if(island){
-   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,false,true,decks.palette(stage),padColors.target,decks.region(stage))
+   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,false,true,decks.palette(stage),padColors.target,decks.region(stage),node.index>game.n+1)
    ctx.save();ctx.clip()
    decks.face(stage,x,top,front,w,game.time,gold,true)
    if(landing&&!game.reward.perfect&&age<.26){
