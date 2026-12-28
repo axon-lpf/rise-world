@@ -317,9 +317,9 @@ function makeRenderer(ctx,screen,images){
 			}
 		}
 		ctx.restore()
-		if(style<10){
-  const jewel=front+ body*.53
+		const jewel=front+ body*.53
 		const r=Math.max(1,Math.min(w*.031,body*.48))
+  if(style<10){
 		ctx.save()
 		ctx.translate(x,jewel)
 		ctx.rotate(Math.PI/ 4)
