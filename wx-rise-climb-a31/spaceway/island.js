@@ -1,0 +1,123 @@
+// The ledge follows the projected rim. Keep the centre line intact at both ends.
+module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false){
+ const u=w/100,s=Math.sin(n*71),warm=gold||hit>.5
+ const at=(i,dx=0,dy=0)=>[p[i].x+u*dx,p[i].y+u*dy]
+ // Fixed silhouettes by stage, including after a cold restart.
+ const kind=natural?[0,1,3,4,0,2,1,3,4,2,0][n-160]:-1
+ const scale=natural?[.49,1.03,.83,.69,.61][kind]:1
+ const lean=kind===2?(n%2?-.34:.34):kind===4?-.13:0
+ const q=(a,b)=>[x+(a+lean*b)*u,p[11].y+b*u*scale]
+ const mix=(a,b,f)=>a+(b-a)*f
+ const along=(a,b,r,dy=0)=>[mix(a[0],b[0],r),mix(a[1],b[1],r)+u*dy]
+ const L=at(8),R=at(15),A=at(11),B=at(12)
+ const rim=[L,at(9,0,1),along(A,B,.18),along(A,B,.29,1.6),along(A,B,.36),along(A,B,.65),along(A,B,.84,-.6),at(14,-1),R]
+ if(natural){
+  rim[1]=at(9,1,-1.4)
+  rim[2]=along(A,B,.13+.05*s,-1.2)
+  rim[3]=along(A,B,.28+.06*s,2.4)
+  rim[5]=along(A,B,.62+.04*s,1.6)
+  rim[6]=along(A,B,.85,-2.5)
+  rim[7]=at(14,-.8,1)
+ }
+ const back=[at(0),at(2),along(at(3),at(4),.23,1),along(at(3),at(4),.51),at(5),at(7)]
+ function path(ps){
+  c.beginPath();c.moveTo(...ps[0])
+  for(let i=1;i<ps.length;i++)c.lineTo(...ps[i])
+  c.closePath()
+ }
+ function face(color,...pts){path(pts);c.fillStyle=color;c.fill()}
+ const h=103+9*Math.cos(n*7),tip=q(9*s,h)
+ const mid=[q(-42,13),q(-33,23),q(-21,17),q(-16,27),q(-4,22),q(14,16),q(26,25),q(37,18),q(42,10)]
+ const lower=[q(-29,43),q(-17,58),q(-12,52),q(2,70),q(17,48),q(26,42)]
+ if(kind===0||kind===4){
+  lower[0]=q(-36,46);lower[1]=q(-25,68);lower[2]=q(-12,61)
+  lower[3]=q(4,59);lower[4]=q(23,65);lower[5]=q(35,37)
+ }
+ const tones=['#93aec7','#4c6084','#687da0','#394a71','#8199b6','#425776','#293957','#566e95']
+ function facet(k,depth,...pts){
+  const f=hit*Math.min(1,Math.max(0,(age-depth*.12)*22))
+  let col=tones[k]
+  if(f){
+   const a=parseInt(col.slice(1),16),b=[0xffdf83,0xd98424,0xf5a837,0xb96117,0xffca54,0xc67a22,0x89431a,0xe7972c][k]
+   col='rgb('+[16,8,0].map(j=>Math.round(mix(a>>j&255,b>>j&255,f))).join(',')+')'
+  }
+  face(col,...pts)
+ }
+ c.save();c.lineJoin='round'
+ facet(6,.4,...rim,...mid.slice().reverse())
+ facet(6,.65,...mid,...lower.slice().reverse())
+ for(let i=0;i<8;i++){
+  facet([0,2,1,4,2,1,5,2][i],.07,rim[i],rim[i+1],mid[i])
+  facet([5,1,3,2,1,3,6,5][i],.21,rim[i+1],mid[i+1],mid[i])
+  const a=Math.round(i*5/8),b=Math.round((i+1)*5/8)
+  facet([1,4,2,3,1,5,3,2][i],.35,mid[i],mid[i+1],lower[a])
+  if(b>a)facet([5,3,1,6,4,2,6,3][i],.52,mid[i+1],lower[b],lower[a])
+ }
+ if(kind===0){
+  const a=q(-18,81),b=q(12,73)
+  facet(6,.7,...lower,b,a)
+  facet(2,.8,lower[1],lower[2],a)
+  facet(5,.9,lower[2],lower[3],b,a)
+  facet(3,.7,lower[3],lower[4],b)
+ }else if(kind===3||kind===4){
+  const fork=kind===3,apex=q(-23,fork?102:78),base=q(20,fork?84:92)
+  facet(6,.8,lower[0],lower[1],lower[2],lower[3],apex)
+  facet(2,.9,lower[1],lower[2],apex)
+  facet(5,.9,lower[2],lower[3],apex)
+  facet(3,.8,lower[3],lower[4],lower[5],base)
+  facet(1,.9,lower[3],lower[4],base)
+  if(!fork){
+   const v=q(-5,105),l=q(-16,88),r=q(6,77)
+   facet(6,.85,l,q(-6,72),r,v)
+   facet(4,.9,l,q(-6,72),v)
+   facet(2,.9,r,q(-6,72),v)
+  }
+ }else{
+ const toe=q(9*s-9,h-21)
+ facet(6,.85,...lower,tip,toe)
+ facet(1,.74,lower[1],lower[2],toe)
+ facet(2,.92,lower[2],lower[3],tip,toe)
+ facet(5,.85,lower[3],lower[4],tip)
+ facet(3,.61,lower[0],lower[1],q(-21,65))
+ facet(4,.45,mid[1],mid[2],q(-30,29))
+ facet(7,.65,lower[4],lower[5],q(21,59))
+ }
+ const shine=crystal&&!warm?'#8efffa':warm?'#fff3b4':'#cfedff'
+ if(crystal){
+  for(const [a,b,k] of [[-33,19,8],[24,22,6],[-15,52,4]]){
+   const v=q(a,b-k*1.9),l=q(a-k*.65,b),r=q(a+k*.55,b+2),m=q(a,b+6)
+   face(warm?'#ed9e35':'#5963cb',v,l,m,r)
+   face(shine,v,l,q(a,b-1));face(warm?'#ffe061':'#3adfdc',v,r,q(a,b-1))
+  }
+  face(shine,mid[5],q(4,32),q(9,34),lower[3],q(12,33),q(7,32))
+ }
+ for(let i=0;i<4;i++){
+  const a=[-37,32,-22,23][i],b=37+i*14+2*Math.sin(t*1.7+i+n)
+  facet(2,.6,q(a-3,b),q(a,b-4),q(a+3,b),q(a+1,b+3))
+  face(shine,q(a-3,b),q(a,b-4),q(a,b))
+ }
+ if(natural&&kind===4){
+  for(const side of [-1,1]){
+   const v=4*Math.sin(t+n+side),a=q(41*side,58+v),b=q(55*side,65+v),d=q(36*side,77+v),e=q(46*side,98+v)
+   facet(1,.7,a,b,e,d);facet(4,.6,a,d,b);facet(3,.8,d,b,e)
+  }
+ }
+ const surface=[...back,...rim]
+ const g=c.createLinearGradient(0,p[3].y,0,A[1])
+ g.addColorStop(0,warm?'#fff6ba':'#dceafa');g.addColorStop(1,warm?'#f5b856':crystal?'#80b4d2':'#92a7c5')
+ face(g,...surface);c.strokeStyle=shine;c.lineWidth=Math.max(1,u*.97);c.stroke()
+ c.save();c.clip()
+ const center=along(at(3),A,.55)
+ for(const i of [1,3,6]){
+  const end=along(rim[i],center,.34),kink=along(rim[i],end,.57,1.4)
+  face('#28396769',rim[i],kink,end,[kink[0]+1.5*u,kink[1]])
+  if(crystal)face(shine,rim[i],end,along(rim[i],rim[i+1],.08))
+ }
+ face('#ffffff38',L,at(7),at(5),along(L,center,.4))
+ face('#364e701f',at(0),R,rim[6],along(R,center,.5))
+ c.restore();c.restore()
+ path(surface)
+}
+
+
+

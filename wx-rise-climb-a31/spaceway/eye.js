@@ -1,0 +1,94 @@
+// All deflection is in sky coordinates. The camera and landing model stay inert.
+const {span}=require('../home-world')
+const tau=Math.PI*2
+const strength=n=>span(n,716,720)*(1-span(n,723,726))
+const fract=x=>x-Math.floor(x)
+module.exports=function eye(c,W,H){
+ const {oval,star}=require('./art')(c)
+ function mist(rx,ry,col){
+  c.save();c.scale(rx,ry)
+  const g=c.createRadialGradient(0,0,0,0,0,1)
+  g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00')
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+ }
+ function stroke(col,width){
+  c.strokeStyle=col;c.lineWidth=width;c.stroke()
+ }
+ return function paint(n,t,pan){
+  const p=strength(n)
+  if(!p)return
+  const u=span(n,716,726),r=Math.min(.128*W,.068*H)*(.38+.62*span(n,716,722))*(1-.82*span(n,723,726))
+  c.save()
+  c.translate(W*(.35-.17*u-.025*pan),H*(.326+.022*Math.sin(u*Math.PI)))
+  c.rotate(-.26+.085*u)
+  c.scale(r/50,r/50)
+  c.globalAlpha*=span(p,0,.19)
+  mist(225,180,'#07051fff')
+  mist(158,140,'#802151c4')
+  // Background stars stretch tangentially before the disc has come into view.
+  for(let i=1;i<86;i++){
+   const a=i*2.4+t*.032,d=58+fract(i*.618+n*.027)*107
+   const length=.005+.31*Math.pow(58/d,4)*p*(.2+fract(i*.73))
+   c.beginPath();c.arc(0,0,d,a,a+length)
+   stroke(i%4?'#c2d5ff9a':'#ffcb91aa',.6+fract(i*.27))
+   if(i%13===0)star(d*Math.cos(a),d*Math.sin(a),2,'#ffe6c8')
+  }
+  // Spiral inward faster as debris nears the photon ring.
+  for(let j=0;j<24;j++){
+   const f=fract(t*(.18+(j%4)*.024)+j*.618)
+   const radius=53+174*(1-f)**1.6
+   const a=2.4*j+f*1.7+f**4*2.9
+   const dx=radius*Math.cos(a),dy=radius*Math.sin(a)*.76
+   if(dx*dx+dy*dy<61*61)continue
+   c.save();c.translate(dx,dy);c.rotate(a+f*3)
+   c.globalAlpha*=Math.sin(Math.PI*f)*p
+   const size=1.5+(j%5)
+   c.fillStyle='#a691bd';c.beginPath();c.moveTo(-size,0);c.lineTo(0,-size*.8);c.lineTo(size*.65,0);c.lineTo(-size*.2,size*.62);c.fill()
+   c.fillStyle='#ffd086';c.fillRect(-size*.6,-size*.38,size*.8,1.1);c.restore()
+  }
+  c.globalAlpha*=span(n,717,718.6)
+  mist(154,96,'#ff5419')
+  mist(225,28,'#ff9c28')
+  // The far side is lensed into a high arch and a fainter inverted image.
+  const rim=c.createLinearGradient(-86,0,86,0)
+  rim.addColorStop(0,'#ff531b29');rim.addColorStop(.27,'#ffeb9a')
+  rim.addColorStop(.65,'#ff9146');rim.addColorStop(1,'#bc24172b')
+  for(const side of [1,-1]){
+   for(let j=27;j>=0;j--){
+    const f=j/27,h=(56+f*f*45)*(side===1?1:.82),w=78+f*60
+    c.beginPath();c.moveTo(-w,0)
+    c.bezierCurveTo(-w*.39,0,-w*.68,-side*h,0,-side*h)
+    c.bezierCurveTo(w*.68,-side*h,w*.39,0,w,0)
+    c.save();c.globalAlpha*=(1-f)*(.8+.2*Math.cos(j*2.3+t*.64))
+    stroke(j<4?'#fffadd':rim,2.7+f*2.8);c.restore()
+   }
+  }
+  for(const [radius,width,color] of [[49,14,'#ff6b3080'],[48,6,'#ffa446'],[47,2,'#fffcd8']]){
+   c.beginPath();c.arc(0,0,radius,0,tau);stroke(color,width)
+  }
+  oval(0,0,46.5,46.5,'#05030d')
+  for(let j=0;j<36;j++){
+   const a=3.45+fract(j*.382+t*.086)*2.48
+   c.beginPath();c.arc(0,0,54+fract(j*.713)*22,a,a+.076+fract(j*.71)*.25)
+   stroke(j%2?'#fff1b75e':'#ff963d67',.91)
+  }
+  const band=c.createLinearGradient(-188,0,188,0)
+  ;[[0,'#ff561300'],[.14,'#ff762687'],[.31,'#ffcc75'],[.39,'#fffae6'],[.6,'#ffd98f'],[.83,'#ff77298a'],[1,'#ff551900']].forEach(([a,b])=>band.addColorStop(a,b))
+  for(let i=0;i<36;i++){
+   const f=i/35,y=3+f*23,w=110+f*78
+   c.beginPath();c.moveTo(-w,-y*.29)
+   c.bezierCurveTo(-w*.58,y*1.32,w*.58,y*1.32,w,-y*.29)
+   c.save();c.globalAlpha*=(1-f*f)*(.60+.35*Math.sin(i*2.12+t*1.2))
+   stroke(band,1.5);c.restore()
+  }
+  for(let j=0;j<152;j++){
+   const f=fract(j*.347),a=t*(.96-.55*f)+j*2.4
+   const x=Math.cos(a)*(83+f*82),y=(4+f*19)*Math.sin(a)
+   if(y<0&&Math.abs(x)<58)continue
+   oval(x,y,2.8+f*4,.45,j%4?'#fff5bb99':'#ff8523aa')
+  }
+  c.translate(-53,7);mist(43,13,'#ffffcc');mist(13,32,'#ffde8470')
+  c.restore()
+ }
+}
+module.exports.strength=strength
