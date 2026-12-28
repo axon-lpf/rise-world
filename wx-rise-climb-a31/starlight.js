@@ -176,9 +176,10 @@ module.exports=function starlight(c,{W,H,safe}){
   if(!comet&&!long&&!rare&&!gold&&!boost)return
   const stage=level(g.perfect)
   const quiet=g.n>=990,feature=g.jump?.leap||depth&&(g.spaceway?.jump?.step||g.spaceway?.jump?.moon)
-  const length=Math.min(age,quiet?.16:feature?.45:flare?.34:long?.27:.2)
+  const pulse=depth&&g.perfect>=5&&g.perfect<10&&!flare&&!feature&&!comet&&g.spaceway?.jump?.ok
+  const length=Math.min(age,pulse?.31:quiet?.16:feature?.45:flare?.34:long?.27:.2)
   const n=long?17:12,points=[]
-  const radius=(quiet?3:flare?6:gold?4.6:3.5)*scale*(1+.32*boost)
+  const radius=(quiet?3:flare?6:pulse?6.3:gold?4.6:3.5)*scale*(1+.32*boost)
   for(let i=0;i<=n;i++)points.push(sample(age-i*length/n))
   // Use the local normal so a steep ascent has the same ribbon width as
   // a shallow one. In the rear view the wake always spreads left/right.
@@ -210,7 +211,14 @@ module.exports=function starlight(c,{W,H,safe}){
   ribbon(0,1,light)
   ribbon(0,.27,'#fffbe9e0')
   if(quiet){c.restore();return true}
-  if(g.perfect>=20){
+  if(pulse){
+   const beat=1+.35*Math.sin(age*18)
+   ribbon(0,1.85,"#ffab284d")
+   ribbon(0,.96,"#ffc344de")
+   ribbon(0,.38,"#fff9cb")
+   ribbon(-1.95,.4*beat,'#ffbd3bea')
+   ribbon(1.95,.4*beat,'#fff3a1ec')
+  }else if(g.perfect>=20){
    const a=stage.a,b=stage.b
    ribbon(0,1.55,a+'70');ribbon(0,.83,a);ribbon(0,.29,'#fffde2')
    ribbon(-1.8,.48,b);ribbon(1.8,.48,g.perfect>=50?'#b798ff':b)
@@ -238,7 +246,7 @@ module.exports=function starlight(c,{W,H,safe}){
    ribbon(-1.4,.42,'#8bfff6cc')
    ribbon(1.4,.38,'#eabaffcf')
   }
-  if(!flare&&g.perfect>=5&&!rare&&!boost&&!comet){
+  if(!pulse&&!flare&&g.perfect>=5&&!rare&&!boost&&!comet){
    ribbon(-1.55,.32,'#70fff6da')
    if(g.perfect>=10)ribbon(1.55,.38,'#d1a0ffff')
   }

@@ -244,7 +244,9 @@ function makeRenderer(ctx,screen,images){
   const style=!test.mode&&!position?13:camera.terrace&&stage>=160&&stage<=170?test.style:0
   const slate=style>=7
   const age=game.time-game.landed
-  const hit=style>=8&&active&&game.reward&&age>=0?(style===8?1:1-smooth((age-.26)/.33)):0
+  const landing=style===13&&active&&game.phase==='ready'&&game.reward&&age>=0&&age<.59
+  const press=game.pressAt>=game.landed?1-smooth((game.time-game.pressAt)/.095):1
+  const hit=style===13?(landing&&game.reward.perfect?press*(1-smooth((age-.22)/.34)):0):style>=8&&active&&game.reward&&age>=0?(style===8?1:1-smooth((age-.26)/.33)):0
   const warmth=gold?1:active?1-smooth((game.time-game.landed)/.36):0
   const[base,wall,face,rim]=hit?['#324766','#758fb4','#b8ccdf','#92aacc'].map((cold,i)=>blendDeck(cold,['#99400d','#df8322','#fff8a4','#ffbf26'][i],hit)):slate?['#324766','#758fb4','#b8ccdf','#92aacc'].map((cold,i)=>blendDeck(cold,['#455370','#a39794','#ffefc5','#f2bf79'][i],warmth)):arriving!=null&&arriving>0&&arriving<1
 			?padColors.target.map((from,i)=>blendDeck(from,padColors.normal[i],arriving))
@@ -258,6 +260,13 @@ function makeRenderer(ctx,screen,images){
    require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,style===11,style>=12,style===13?decks.palette(stage):null,padColors.target)
    ctx.save();ctx.clip()
    if(style===13)decks.face(stage,x,top,front,w,game.time,gold)
+   if(landing&&!game.reward.perfect&&age<.26){
+    ctx.save()
+    ctx.globalAlpha*=.46*press*(1-smooth(age/.26))
+    ctx.fillStyle='#edffff'
+    ctx.fillRect(left,top,w,front-top+3)
+    ctx.restore()
+   }
   }else{
   if(camera.terrace&&stage>=160&&stage<=170)require('./terrace')(ctx,x,front+body,w,stage,game.time,gold,hit)
   else decks.hull(stage,x,front+body*.42,w,game.time,active?game.time-game.landed:-1)
@@ -321,6 +330,23 @@ function makeRenderer(ctx,screen,images){
 		ctx.restore()
 		const jewel=front+ body*.53
 		const r=Math.max(1,Math.min(w*.031,body*.48))
+  if(landing&&hit&&shared?.perfect>=3&&!shared.flare&&!shared.reward?.charged&&age<.4){
+   const beat=shared.perfect%5===0,k=age/.4
+   ctx.save()
+   ctx.globalAlpha*=press*Math.sin(Math.PI*k)**.6
+   for(const side of [-1,1])for(let i=0;i<(beat?4:2);i++){
+    const f=1-(1-k)**2
+    const dx=(.32+.055*i+f*.20)*w
+    const dy=(.09*(i%2)+.04*i)*f-.06-.12*k*k
+    const r=(beat?9:7)*W/390*(1-.1*i)
+    const px=x+side*dx,py=front-w*dy
+    glow(px,py,r*2,r*2,'#ff9c25bc')
+    line(px-side*r*1.8,py+r*.45,px,py,'#fff1a8b3',1.6)
+    starSpark(x+side*dx,front-w*dy,r,'#ffbb29')
+    starSpark(x+side*dx,front-w*dy,r*.53,'#fffdea')
+   }
+   ctx.restore()
+  }
   if(style<10){
 		ctx.save()
 		ctx.translate(x,jewel)
