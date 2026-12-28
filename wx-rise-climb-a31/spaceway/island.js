@@ -106,7 +106,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
   }
   face(shine,mid[5],q(4,32),q(9,34),lower[3],q(12,33),q(7,32))
  }
- for(let i=0;i<4;i++){
+ for(let i=0;i<(region==='mist'||region==='void'?1:3);i++){
   const a=[-37,32,-22,23][i],b=37+i*14+2*Math.sin(t*1.7+i+n)
   facet(2,.6,q(a-3,b),q(a,b-4),q(a+3,b),q(a+1,b+3))
   face(shine,q(a-3,b),q(a,b-4),q(a,b))

@@ -40,21 +40,15 @@ const enabled=(g,n=g.n)=>(start(n)!=null||n===722&&g.rail===3)&&!g.tour&&!g.dail
 const carries=(g,n)=>enabled(g,n)&&start(n)!==n
 const ready=g=>enabled(g)&&g.rail===3&&step(g.n)>1
 function points(g,s,W,H){
- const cam=require('./spaceway/height-test').attach(orbit.pose(s),s),path=orbit.pathFor(s)
+ const cam=require('./spaceway/terrain').attach(orbit.pose(s),s),path=orbit.pathFor(s)
  const project=require('./spaceway/render').project
  const pad=k=>{const p=path[s.n+k];return project(p.x,p.z,cam,W,H,cam.deck?.(p.index))}
  const d=step(g.n),far=pad(d),foot=project(s.x,s.z,cam,W,H)
  const dir=foot.x<W/2?1:-1
  const near={x:foot.x+dir*W*.285,y:foot.y-H*.052}
- if(cam.terrace){
-  const aim=pad(1)
-  if(require('./spaceway/height-test').config.style===12){
-   // Reserve the outer margin for the shortcut, outside the active island.
-   near.x=dir>0?W-35:35
-   near.y=foot.y+([163,167].includes(g.n)?H*.093:g.n===161?H*.155:H*.015)
-  }else
-  if(Math.abs(aim.x-near.x)<W*.27&&near.y-aim.y<W*.13+30)near.y=foot.y+H*.036
- }
+ const aim=pad(1)
+ near.x=dir>0?W-35:35
+ near.y=Math.min(H*.81,Math.max(foot.y-H*.04,aim.y+H*.17))
  return {near,far,foot,pad,d}
 }
 function select(g,s,W,H,x,y){

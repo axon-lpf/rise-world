@@ -179,8 +179,9 @@ shifts[826]=.53
  p.outline=roundedOutline(p)
 }
 const exits=starts.map(base=>base+paths[base].length-1)
-const heightTest=require('./height-test')
-const pathFor=game=>game.base===100&&heightTest.config.mode===4?heightTest.path(route,roundedOutline):paths[game.base]||route
+const terrain=require('./terrain')
+for(const base of starts)terrain.shape(base,paths[base],roundedOutline)
+const pathFor=game=>paths[game.base]||route
 const baseFor=n=>starts.find(base=>n>=base&&n<base+paths[base].length)
 const isExit=n=>exits.includes(n)
 const nearTurn=n=>starts.some((base,i)=>n>=base-4&&n<=base+2||n>=exits[i]-(base===START_STAGE?3:4)&&n<=exits[i]+3)

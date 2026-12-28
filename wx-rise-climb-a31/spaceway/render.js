@@ -161,7 +161,7 @@ function makeRenderer(ctx,screen,images){
 			}
 			ctx.globalAlpha=1
 		}
-		const strength=Math.min(1,(camera.terrace&&game.jump?.targetZ-game.jump?.z>2?1.36:1)*camera.thrust*(1- .62*moonClose+ .32*departure))
+		const strength=Math.min(1,(camera.view&&game.jump?.targetZ-game.jump?.z>2?1.36:1)*camera.thrust*(1- .62*moonClose+ .32*departure))
 		if(strength<.02)return
 		const centerX=mid- camera.x*W*.08
 		const centerY=H*.24
@@ -240,15 +240,12 @@ function makeRenderer(ctx,screen,images){
 		const w=right-left
 		const body=Math.max(3,w*.087)
 		const stage=game.base+node.index
-  const test=require('./height-test').config
-  const style=!test.mode&&!position?13:camera.terrace&&stage>=160&&stage<=170?test.style:0
-  const slate=style>=7
+  const island=!position
   const age=game.time-game.landed
-  const landing=style===13&&active&&game.phase==='ready'&&game.reward&&age>=0&&age<.59
+  const landing=island&&active&&game.phase==='ready'&&game.reward&&age>=0&&age<.59
   const press=game.pressAt>=game.landed?1-smooth((game.time-game.pressAt)/.095):1
-  const hit=style===13?(landing&&game.reward.perfect?press*(1-smooth((age-.22)/.34)):0):style>=8&&active&&game.reward&&age>=0?(style===8?1:1-smooth((age-.26)/.33)):0
-  const warmth=gold?1:active?1-smooth((game.time-game.landed)/.36):0
-  const[base,wall,face,rim]=hit?['#324766','#758fb4','#b8ccdf','#92aacc'].map((cold,i)=>blendDeck(cold,['#99400d','#df8322','#fff8a4','#ffbf26'][i],hit)):slate?['#324766','#758fb4','#b8ccdf','#92aacc'].map((cold,i)=>blendDeck(cold,['#455370','#a39794','#ffefc5','#f2bf79'][i],warmth)):arriving!=null&&arriving>0&&arriving<1
+  const hit=landing&&game.reward.perfect?press*(1-smooth((age-.15)/.26)):0
+  const[base,wall,face,rim]=arriving!=null&&arriving>0&&arriving<1
 			?padColors.target.map((from,i)=>blendDeck(from,padColors.normal[i],arriving))
 			:(!gold&&decks.palette(stage))||padColors[gold?'target':'normal']
 		const opacity=ctx.globalAlpha
@@ -256,10 +253,10 @@ function makeRenderer(ctx,screen,images){
 			?(1- depth*.044)*(1- smooth((depth- 5.1)/ 2.2))
 			:clamp((depth+ .56)/ .31)
 		const inner=corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
-  if(style>=10){
-   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,style===11,style>=12,style===13?decks.palette(stage):null,padColors.target,style===13?decks.region(stage):null)
+  if(island){
+   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,false,true,decks.palette(stage),padColors.target,decks.region(stage))
    ctx.save();ctx.clip()
-   if(style===13)decks.face(stage,x,top,front,w,game.time,gold,true)
+   decks.face(stage,x,top,front,w,game.time,gold,true)
    if(landing&&!game.reward.perfect&&age<.26){
     ctx.save()
     ctx.globalAlpha*=.46*press*(1-smooth(age/.26))
@@ -268,8 +265,7 @@ function makeRenderer(ctx,screen,images){
     ctx.restore()
    }
   }else{
-  if(camera.terrace&&stage>=160&&stage<=170)require('./terrace')(ctx,x,front+body,w,stage,game.time,gold,hit)
-  else decks.hull(stage,x,front+body*.42,w,game.time,active?game.time-game.landed:-1)
+  decks.hull(stage,x,front+body*.42,w,game.time,active?game.time-game.landed:-1)
   if(active||gold)glow(x,front+body,w*.52,w*.082,hit>.25?'#ffb625a0':gold?'#ffc75e55':'#51d6c95e')
 		if(game.base===START_STAGE&&gold&&game.n===MOON_INDEX&&game.time-game.landed<1.1){
 			const signal=1-smooth((game.time-game.landed)/1.1)
@@ -296,7 +292,7 @@ function makeRenderer(ctx,screen,images){
 		padPath(inner)
 		ctx.fillStyle=gradient(top,front,[face,rim,wall])
 		ctx.fill()
-		ctx.strokeStyle=slate&&gold?'#fff3c5':'#fff9df5c'
+		ctx.strokeStyle='#fff9df5c'
 		ctx.lineWidth=Math.max(.75,w*.009)
 		ctx.stroke()
 		ctx.beginPath()
@@ -347,7 +343,7 @@ function makeRenderer(ctx,screen,images){
    }
    ctx.restore()
   }
-  if(style<10){
+  if(!island){
 		ctx.save()
 		ctx.translate(x,jewel)
 		ctx.rotate(Math.PI/ 4)
@@ -561,7 +557,7 @@ function makeRenderer(ctx,screen,images){
 	function draw(game,shared,exitTarget,listening){
   if(shared?.rift&&require('./rift').opaque(shared.rift))return
 		ctx.setTransform(dpr,0,0,dpr,0,0)
-		const camera=require('./height-test').attach(pose(game),game)
+		const camera=require('./terrain').attach(pose(game),game)
   if(game.jump?.moon===2&&game.phase==='air'){
    camera.lateralScale*=1-.19*camera.thrust
   }
@@ -599,7 +595,7 @@ function makeRenderer(ctx,screen,images){
    ctx.save()
    for(let i=Math.max(0,game.n-1);i<Math.min(game.n+4,nodes.length-1);i++){
     const a=nodes[i],b=nodes[i+1]
-    const u=project(a.x,a.z,camera,W,H),v=project(b.x,b.z,camera,W,H)
+    const u=project(a.x,a.z,camera,W,H,camera.deck(i)),v=project(b.x,b.z,camera,W,H,camera.deck(i+1))
     const f=(game.time*.8+i*.15)%1
     ctx.globalAlpha*=.88
     line(u.x,u.y,v.x,v.y,'#a4edff88',1.6)

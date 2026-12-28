@@ -86,7 +86,7 @@ function restore(d){
   g.homeStyle=style(d.homeStyle)
   g.homePick=require('./card').clean(g,d.homePick)
   if(g.peak>=780)g.homeSeed=Number.isInteger(d.homeSeed)&&d.homeSeed>0&&d.homeSeed<=65535?d.homeSeed:homeSeed(g)
-  if((isFlight(g.n)||isExit(g.n))&&d.space?.n===g.n&&Number.isFinite(d.space.x)&&Number.isFinite(d.space.z))g.spaceResume={...d.space,z:d.space.z+(d.spacing===30?0:require('./spaceway/model').offset30[g.n]||0)+(d.rhythm===3?0:shifts[g.n]||0)}
+  if((isFlight(g.n)||isExit(g.n))&&d.space?.n===g.n&&Number.isFinite(d.space.x)&&Number.isFinite(d.space.z))g.spaceResume={...d.space,z:d.space.z+(d.spacing===30?0:require('./spaceway/model').offset30[g.n]||0)+(d.rhythm===3?0:shifts[g.n]||0)+(d.relief===1?0:require("./spaceway/terrain").offsets[g.n]||0)}
   // The old side-view x has no physical meaning on a rear-view platform.
   if(isExit(g.n)&&!g.spaceResume)g.x=g.landingX=pad.x
   // Older saves lack the release sample. Never infer it from the loss text.
@@ -161,7 +161,7 @@ function encode(g){
  else if(route[g.n].kind)data.rhythm=route[g.n].previousX==null?1:2
  const orbit=g.spaceway
  const resume=orbit&&g.n===orbit.base+orbit.n?{n:g.n,x:orbit.x,z:orbit.z}:g.spaceResume
- if(resume?.n===g.n){data.space=resume;data.spacing=30}
+ if(resume?.n===g.n){data.space=resume;data.spacing=30;data.relief=1}
  for(const k of stats)data[k]=g[k]
  // A cold restart resumes on the pad. Only confirmed misses consume the jump.
  if(g.phase==='air'){

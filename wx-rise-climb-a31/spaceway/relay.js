@@ -32,7 +32,7 @@ function field(c,s,cam,W,H,project){
  }
  let prev
  for(let i=cam.beat;i<nodes.length;i++){
-  const p=nodes[i],v=project(p.x,p.z,cam,W,H)
+  const p=nodes[i],v=project(p.x,p.z,cam,W,H,cam.deck?.(p.index??s.n))
   if(prev)line(prev.x,prev.y,v.x,v.y,'#b7f9ffad',2)
   prev=v
   const r=W*(.013+.052*v.size)
