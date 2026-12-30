@@ -166,7 +166,7 @@ function frame(){
   friends.draw(clock)
  }else if(panel==='guard'){
   guard.draw(g,clock)
- }else if(panel==='city'){
+ }else if(panel==='city'||panel==='hub'){
   renderer.draw(g,panel,clock,{selectedCity,changing})
  }else if(panel==='look'){
   renderer.overview(g,fx.options,clock)

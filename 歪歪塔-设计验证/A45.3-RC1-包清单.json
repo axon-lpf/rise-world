@@ -1,0 +1,1280 @@
+{
+  "tag": "rise-climb/A45.3-RC1",
+  "version": "A45.3-RC1",
+  "root": "wx-rise-climb-a31",
+  "tree": "7ecb97efe97ee7cbae3b71424ed33be10e3fdaea",
+  "rollback": "8493d19e69ae9247c9ab48e2bb54eb4a8cab21f2",
+  "appid": "wx3e3065ae28a94a11",
+  "start": 0,
+  "finish": 999,
+  "devtools": {
+    "version": "2.02.2612010 Stable",
+    "source": "local dependency analysis",
+    "allSize": 4188037,
+    "codeSize": 724824,
+    "resourceSize": 3463213,
+    "unusedCodeFilesSize": 616,
+    "ignoredSize": 2024991,
+    "ignoredFileNum": 29,
+    "includedSize": 0,
+    "includedFileNum": 0,
+    "reportSha256": "4b8f55d518a0f17831ce6d91db4cdd190fc844a25e16d2032550369882b15bf3"
+  },
+  "runtimeCount": 173,
+  "runtimeBytes": 4184156,
+  "runtimeSha256": "ee610a4257ea886c140b6ca62aada6728308abe6b22b17b0386e92b8e45dfe24",
+  "privateConfigSha256": "39bca7a937a9939169c39f09b8fb3ba4c81cf64c95bf50f19b42b455615fcf2c",
+  "exclude": [
+    "check.cjs",
+    "README.md",
+    "assets/io.jpg",
+    "assets/europa.jpg",
+    "assets/moon.jpg",
+    "sounds/slip.wav",
+    "sounds/launch.wav",
+    "sounds/reward.wav",
+    "sounds/arrival.wav",
+    "sounds/chain.wav",
+    "sounds/flight.wav",
+    "sounds/flock.wav",
+    "sounds/gift.wav",
+    "sounds/over.wav",
+    "sounds/revive.wav",
+    "sounds/short.wav",
+    "sounds/star.wav",
+    "sounds/tension.wav",
+    "sounds/welcome.wav",
+    "sounds/reward.dat",
+    "sounds/charge.wav",
+    "sounds/echo.wav",
+    "sounds/land.wav",
+    "sounds/perfect.wav",
+    "sounds/snap.wav",
+    "sounds/space-snap.wav",
+    "spaceway/height-test.js",
+    "spaceway/terrace.js",
+    "sounds/ring-rush.wav",
+    "sounds/ring-ice.wav",
+    "sounds/ring-exit.wav"
+  ],
+  "files": [
+    {
+      "file": "aerial.js",
+      "size": 2580,
+      "sha256": "65ae2a6a1e1ed4af662e45053113a72532c27827cd71aa68330eab9b9f2ff163",
+      "role": "runtime"
+    },
+    {
+      "file": "again.js",
+      "size": 4413,
+      "sha256": "882c3058764f7751bb5de9148ec632e8f2f5ff3fe0ebb20bb1348ae8755ab82c",
+      "role": "runtime"
+    },
+    {
+      "file": "art.js",
+      "size": 1315,
+      "sha256": "ea5891d823adca76f0eb83fb000c473dcbbeda2a5014280cb0a519b55cf6cf36",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/bay.jpg",
+      "size": 157972,
+      "sha256": "d152d0f2ec44a19de80fe7649261897a7cd88e7c88438a244790597d3bbfa0cf",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/dust.jpg",
+      "size": 11016,
+      "sha256": "a63974a4e1db6f45555a8ff0f9b352af5fbfa5f97a8e5df8b567c923bdbc6ff2",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/earth.jpg",
+      "size": 86029,
+      "sha256": "cc055931f6eadb072e781fc678451f33fd1318992eda7f248dced56ed1dc1d82",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/enceladus.jpg",
+      "size": 11317,
+      "sha256": "472917a5d648333bad24c7daa6840baaea22e2f17280370184214caec71aae02",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/europa.jpg",
+      "size": 21950,
+      "sha256": "05dd0e6a079e1858c885147d35ca8147be304f97900f299488dda0831a088c7b",
+      "role": "excluded"
+    },
+    {
+      "file": "assets/galaxy.jpg",
+      "size": 86344,
+      "sha256": "f6c87129545f6d8dd9b943c6e4ed70fc829144cc97f87821d273ffc9bce1b551",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/io.jpg",
+      "size": 23530,
+      "sha256": "c73d56629ee61920a059cbfc85804f5804c57ef824965fd8bfa5ad8f58579df0",
+      "role": "excluded"
+    },
+    {
+      "file": "assets/jupiter.jpg",
+      "size": 14716,
+      "sha256": "3bc7779bb706ae9fc30b17431500cd819b240825a2986d27af4dc65cdffb9469",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/mars.jpg",
+      "size": 16405,
+      "sha256": "cf2491beeefd9fd3685431e053081fcaea9089228d350334daa37de22dae274a",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/moon.jpg",
+      "size": 30478,
+      "sha256": "1736536b3e7d22c4e99075a6c7097df25a95da55512683c54ddaae69d9f4306a",
+      "role": "excluded"
+    },
+    {
+      "file": "assets/neptune.jpg",
+      "size": 11263,
+      "sha256": "6ae0d1b7568f0a2891bede11abbcfdc1e2cb92499bf00d7f9c6d346b6f6560a1",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/street.jpg",
+      "size": 143328,
+      "sha256": "15f82c88465ec62f2dcc83884ae85f18e56bf246efca51364b88fcb1e2c36b6e",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/titan.jpg",
+      "size": 6383,
+      "sha256": "e9c91d5b737d35067563e50744e8f2b29cf8d90493d7d6acdd10b14985598f5a",
+      "role": "runtime"
+    },
+    {
+      "file": "assets/uranus.jpg",
+      "size": 11675,
+      "sha256": "e7ddad961c7106eeb6350a0ce780a17709a68abd1938e75b39d8802c89141c16",
+      "role": "runtime"
+    },
+    {
+      "file": "asteroid.js",
+      "size": 745,
+      "sha256": "7fdfbe1b0b1b19dd54671a81d33b2332559e88ab9209f2fd55992e8f5f333f74",
+      "role": "runtime"
+    },
+    {
+      "file": "audio.js",
+      "size": 3201,
+      "sha256": "a08d0b8666e57890b9fa994b5746c86dcd5f2c88ace52f278ab2cabd6dbf8828",
+      "role": "runtime"
+    },
+    {
+      "file": "card-art.js",
+      "size": 6805,
+      "sha256": "7857a5a4d1b904e8986065c30e33753e4c5dbb8aeca6bf8471ebde9ec9cc82ab",
+      "role": "runtime"
+    },
+    {
+      "file": "card-view.js",
+      "size": 6013,
+      "sha256": "d9763325be819e97c1d33330c80ea65ee9ea5c262ca474ba0f9b9ed50edba277",
+      "role": "runtime"
+    },
+    {
+      "file": "card.js",
+      "size": 3824,
+      "sha256": "e615ebed9b6f0457af05860a48cfbc9a63dcd322caf162c09fca17d987252fe7",
+      "role": "runtime"
+    },
+    {
+      "file": "city-art.js",
+      "size": 3894,
+      "sha256": "eceb7c84074375f4196699a1af86c3eced1cfd5f4539883be340adadfb943679",
+      "role": "runtime"
+    },
+    {
+      "file": "city.js",
+      "size": 334,
+      "sha256": "940d91edd23596b501a918e7563770a1410eea8e674af2f595f5746af1e0d069",
+      "role": "runtime"
+    },
+    {
+      "file": "closet.js",
+      "size": 3236,
+      "sha256": "34d527d6e2ff23d0a43cabf73767d69aab05d36824d18d52c6aa487fc8796b46",
+      "role": "runtime"
+    },
+    {
+      "file": "daily.js",
+      "size": 4294,
+      "sha256": "817e6b3abde72e392d347a3de3993de1c4c7fb984918618beffbcb0e7d709d8c",
+      "role": "runtime"
+    },
+    {
+      "file": "dawn.js",
+      "size": 6043,
+      "sha256": "b9e2763c8d50bd965729001cee6f2cedc3261d975ea8e275684c9f5942f606c5",
+      "role": "runtime"
+    },
+    {
+      "file": "decks.js",
+      "size": 6751,
+      "sha256": "76c66df290896e0e2a986ed771de8222bc1687e57ffb8211c87651fb0b6fcca9",
+      "role": "runtime"
+    },
+    {
+      "file": "destination.js",
+      "size": 861,
+      "sha256": "56a5f2da20cf22c630be6b13b462d95a2f5c1f815b433e32dff7c7dd81335bbb",
+      "role": "runtime"
+    },
+    {
+      "file": "echo-art.js",
+      "size": 4163,
+      "sha256": "e5bb4858279b07eb1ec14b122f160b2ae5e17bd68c973ea4980f079342471718",
+      "role": "runtime"
+    },
+    {
+      "file": "edition.js",
+      "size": 206,
+      "sha256": "1004969a419b7cbd6bda23a762a58a679ca6f8ddbdf24785c0befd64cf764e84",
+      "role": "runtime"
+    },
+    {
+      "file": "feedback.js",
+      "size": 2762,
+      "sha256": "4f36ed3a23e21ddc5554b5f504f082cd9f573a80492da9be5ef332fa43607bde",
+      "role": "runtime"
+    },
+    {
+      "file": "first-bloom.js",
+      "size": 1542,
+      "sha256": "5b1c972a26cbcf1f8832c99dd77250d4b94cf30cbbf2260ee4ff008d2c02686c",
+      "role": "runtime"
+    },
+    {
+      "file": "flight-hud.js",
+      "size": 3300,
+      "sha256": "f510dcccc9b9f6144b11bbe19d275c2d738730199032e6dcb80f34c223cd4a87",
+      "role": "runtime"
+    },
+    {
+      "file": "flow.js",
+      "size": 5724,
+      "sha256": "0f33ffe0268b36cdaf2691353f9215b724f6e83d31fb5b5c93b93ff52c07fd50",
+      "role": "runtime"
+    },
+    {
+      "file": "friends.js",
+      "size": 5711,
+      "sha256": "b671ac904978826f22763a3a9a6b01590c1dee194bc25908fc5a5d015533d977",
+      "role": "runtime"
+    },
+    {
+      "file": "gallery-art.js",
+      "size": 5591,
+      "sha256": "189c554413cdb9e7a21a9b59e7d8399a9677ef3d5afe27c15c8a97b3f177cd0b",
+      "role": "runtime"
+    },
+    {
+      "file": "gallery.js",
+      "size": 16047,
+      "sha256": "bef972c5adac2c79c3a972b9febb5c9c923ccb751000fa78eee9fb893800deca",
+      "role": "runtime"
+    },
+    {
+      "file": "game.js",
+      "size": 17707,
+      "sha256": "6bf918589af071f4aef9e9d012a87bd925b97383d79aa5913c669b2d4ecdefc7",
+      "role": "runtime"
+    },
+    {
+      "file": "game.json",
+      "size": 64,
+      "sha256": "82526622d158db584fe0783eb469d01eaaa33a85360c28d83bf2b01cb031b8ec",
+      "role": "runtime"
+    },
+    {
+      "file": "garden-sky.js",
+      "size": 3333,
+      "sha256": "9f3508451a9faf4096ffe7375817e5a0d2dda8c691f3a657a2573b92391c24f7",
+      "role": "runtime"
+    },
+    {
+      "file": "ground.js",
+      "size": 3201,
+      "sha256": "104da7ebfc794c59d0b5f33244f6c05c23abeafea9e7cf5fb3fc743baa7fb854",
+      "role": "runtime"
+    },
+    {
+      "file": "guard.js",
+      "size": 6821,
+      "sha256": "38de7db25f855f3f5ed966d13eb3804b531594f172f0d2edf3346fc2647b550a",
+      "role": "runtime"
+    },
+    {
+      "file": "highlight.js",
+      "size": 5543,
+      "sha256": "34cabeaa145fd60dd78ee2c610674c62a4f3b40f491913a654d4ddb138180a5a",
+      "role": "runtime"
+    },
+    {
+      "file": "home-echo.js",
+      "size": 2275,
+      "sha256": "0bae32c58ee3893b692b8541d4770bc588cac46ef8fa5279bbde5bb2a66e49a7",
+      "role": "runtime"
+    },
+    {
+      "file": "home-garden.js",
+      "size": 4599,
+      "sha256": "d6a2f123024116e08d3d6bba5b5d131a250e13ecb96821c8f22ad964392e7df0",
+      "role": "runtime"
+    },
+    {
+      "file": "home-glimpse.js",
+      "size": 3797,
+      "sha256": "3eccef7ec135a56b06d3d1cd64dddde3a606aaa3b1ff10c5b8eb9589401bc9cf",
+      "role": "runtime"
+    },
+    {
+      "file": "home-style.js",
+      "size": 450,
+      "sha256": "cd7c83f80c65a373b788a95e5390264bce35fd3b03b89fc7dae41ecc649550e9",
+      "role": "runtime"
+    },
+    {
+      "file": "home-world.js",
+      "size": 6967,
+      "sha256": "add6886318e727f6854a01dfd4f2b959c5a07d9afcd056b046be69a0474327e7",
+      "role": "runtime"
+    },
+    {
+      "file": "homecoming.js",
+      "size": 4351,
+      "sha256": "288352824e45b943e8b2a3960de1cee55e913952d0ccef990163f2e9c8b3d5ea",
+      "role": "runtime"
+    },
+    {
+      "file": "horizon.js",
+      "size": 2699,
+      "sha256": "518ff7e8589238c8e7694fa1b96d76a4a9f7ab0f31bee9497adc963f473b91a3",
+      "role": "runtime"
+    },
+    {
+      "file": "ice-sky.js",
+      "size": 5574,
+      "sha256": "c0585aae4414f9e9fc16f1a8ae8704da758af34df746ff3b93015c16aaeef823",
+      "role": "runtime"
+    },
+    {
+      "file": "island.js",
+      "size": 9024,
+      "sha256": "a7d9325b8ff94d079f7d3def435efba0a47927a374ba437e2be2c069f7db8287",
+      "role": "runtime"
+    },
+    {
+      "file": "journey.js",
+      "size": 4773,
+      "sha256": "992e591ff399e445338785376fa2a0d66a32b28e22263e6c3baa53d2dea62fdc",
+      "role": "runtime"
+    },
+    {
+      "file": "landing.js",
+      "size": 7906,
+      "sha256": "728b24de4d44ab3a0939651bc6b171de72a169948aa7b28c93a246c16d361f55",
+      "role": "runtime"
+    },
+    {
+      "file": "landmarks.js",
+      "size": 10371,
+      "sha256": "ca27a5fe4d8905800d52c1f1d38be4625956b2b65f477baa347d6d46c16402cc",
+      "role": "runtime"
+    },
+    {
+      "file": "life.js",
+      "size": 2966,
+      "sha256": "8ef2e9c11fa790e335dd1448ea837084a85b03d18ebac8ff7a033512aac8c7a1",
+      "role": "runtime"
+    },
+    {
+      "file": "listening.js",
+      "size": 4927,
+      "sha256": "16ae2863ca68def249b1e38cbbaa22ba43d502d80342097810641053b3162488",
+      "role": "runtime"
+    },
+    {
+      "file": "lucky.js",
+      "size": 5517,
+      "sha256": "9bfece173f6b4e194f204cc12a0bad7b0d823981a47d73184a1d339d90a75059",
+      "role": "runtime"
+    },
+    {
+      "file": "magic.js",
+      "size": 8962,
+      "sha256": "69f8f36bfc2b35a3672a95fdabd0f70a1138dcc0b7e971b2960bb4d5f71db261",
+      "role": "runtime"
+    },
+    {
+      "file": "memories.js",
+      "size": 1974,
+      "sha256": "c3aaa28c3298cdea3e00c76c50f69e791a46e5720f6bb70a986b55bb4430f490",
+      "role": "runtime"
+    },
+    {
+      "file": "meteor.js",
+      "size": 6289,
+      "sha256": "a88fcc717009ffeb31c0bdeedd44624e568a9073c5b53cb6df97fb6b3edc3bd3",
+      "role": "runtime"
+    },
+    {
+      "file": "migrate.js",
+      "size": 1760,
+      "sha256": "21c5994c09650d3005427277387228acbd1433188ce7aa89922bae5a6ec7572b",
+      "role": "runtime"
+    },
+    {
+      "file": "model.js",
+      "size": 8323,
+      "sha256": "c6ad2c33494c3fa7293c9f122e9cacbc91b47a41654c66ed79eb3213629701b9",
+      "role": "runtime"
+    },
+    {
+      "file": "moon.js",
+      "size": 2981,
+      "sha256": "9c5bc4cc8ff90881c9fb2e6cb9d147d269e6ffab8230479fffc76260c5de7e48",
+      "role": "runtime"
+    },
+    {
+      "file": "music-levels.js",
+      "size": 3620,
+      "sha256": "964ea699402023632774898e523d26e2272071e839e770c1c7d161fd6c2cea11",
+      "role": "runtime"
+    },
+    {
+      "file": "music/city.mp3",
+      "size": 128301,
+      "sha256": "134e2a2a5eb2fb0295bc88ea12a16d4627cdc1a46a7540b60c80e787060685a9",
+      "role": "runtime"
+    },
+    {
+      "file": "music/cloud.mp3",
+      "size": 136269,
+      "sha256": "d878d7e9205a1fa82fb22abec76d40b64157ec9070e2bbba6a49470b397cc422",
+      "role": "runtime"
+    },
+    {
+      "file": "music/deep.mp3",
+      "size": 173325,
+      "sha256": "e3f8dc87ab640885365de3d6697a0d71a9b03cbf77a8a22c5506b5eef1bbc38c",
+      "role": "runtime"
+    },
+    {
+      "file": "music/earth.mp3",
+      "size": 128301,
+      "sha256": "456abff50812d188b01f2a4a63a0f426a8b37bb179c556719a9bedb9c4f2280c",
+      "role": "runtime"
+    },
+    {
+      "file": "music/home.mp3",
+      "size": 152397,
+      "sha256": "e6be33549bfdff0c7ae7b36ff9ddba873154b3920511a5c8fde3f57aa86af400",
+      "role": "runtime"
+    },
+    {
+      "file": "music/lamp.mp3",
+      "size": 144429,
+      "sha256": "47cbc4615b9d6435c0c9bf8ecdccb1897ff694396374be05d6333455e684a3eb",
+      "role": "runtime"
+    },
+    {
+      "file": "music/mars.mp3",
+      "size": 125709,
+      "sha256": "2aab4094b2d440d6e93f236d376426c6319a1d50d369517e10c344663ca2c141",
+      "role": "runtime"
+    },
+    {
+      "file": "music/moon.mp3",
+      "size": 135597,
+      "sha256": "23c8cbbe76f3e39d7e09151a49fa82d69c74924de7e2cd748623c8add833e89d",
+      "role": "runtime"
+    },
+    {
+      "file": "music/reward.mp3",
+      "size": 86637,
+      "sha256": "c84ad4ad6633232bf538e87280582f26043ed7069f839dc9eaaa73b47855744d",
+      "role": "runtime"
+    },
+    {
+      "file": "music/sun.mp3",
+      "size": 146829,
+      "sha256": "124582a4f07c4bff6d2858750348e9709e9bd1b1aee52675487f6d79ca272dbf",
+      "role": "runtime"
+    },
+    {
+      "file": "opening.js",
+      "size": 6210,
+      "sha256": "17be2b889a9705b7122590b44377dede092491162f258ac784c2aafcb9c4da41",
+      "role": "runtime"
+    },
+    {
+      "file": "orbit-pad.js",
+      "size": 3823,
+      "sha256": "069b8052804636481164bce590ad1371750db304cea6feb94eaed8a83b670ea6",
+      "role": "runtime"
+    },
+    {
+      "file": "photo-art.js",
+      "size": 6875,
+      "sha256": "b7eff3b49e9a5cf2aaa3fa722d5d657f0f9754d0c5dff0591b52b9508215dde8",
+      "role": "runtime"
+    },
+    {
+      "file": "photo-view.js",
+      "size": 7890,
+      "sha256": "3c7cf6c755cbddc58de9b50503879feabc5121519590ed9b597542424ae6e0ab",
+      "role": "runtime"
+    },
+    {
+      "file": "photos.js",
+      "size": 3657,
+      "sha256": "ba9dc612eb40bc1be8f38ae265560c793ee7a8f1b663519595af0b2ec5cc1f9b",
+      "role": "runtime"
+    },
+    {
+      "file": "planet-art.js",
+      "size": 10032,
+      "sha256": "39bc1d7a832fe25856f2f59583d1b7ba4be65b3dd8ec9cee1ccca7584f969ff2",
+      "role": "runtime"
+    },
+    {
+      "file": "planet-growth.js",
+      "size": 1746,
+      "sha256": "82569e06d9644884fb3e6f8d6e5e10c5246c0a27613e41aa68f8ce2250b346f6",
+      "role": "runtime"
+    },
+    {
+      "file": "planet-view.js",
+      "size": 17444,
+      "sha256": "595caa8c984e9fdb51faf6682ee4e492b88b3e5f45eb3763b1baf27d672c81de",
+      "role": "runtime"
+    },
+    {
+      "file": "planet.js",
+      "size": 2329,
+      "sha256": "554288186ff4a903dda263a4404aab4f1cd4a92a2a2ca5a2d65bdb68bc786eb5",
+      "role": "runtime"
+    },
+    {
+      "file": "postcards.js",
+      "size": 1172,
+      "sha256": "79a76dcfee4df23c07b781179151e61dbed2043c32539bf7f11197dffda02821",
+      "role": "runtime"
+    },
+    {
+      "file": "preview-start.js",
+      "size": 164,
+      "sha256": "5dd2f2b65ac0b9c07b751106ad66bcba79a88d79a8f9c7afd6138c6278182224",
+      "role": "runtime"
+    },
+    {
+      "file": "progress.js",
+      "size": 10583,
+      "sha256": "92f45b8baaac51c144a78e95b84997399cd91a84619f270f0a1a358a6cb7f959",
+      "role": "runtime"
+    },
+    {
+      "file": "project.config.json",
+      "size": 3265,
+      "sha256": "8c7c5ec8067f207796a08be0d5e3a070be360f540e95781ec32bfdb8934f6b0f",
+      "role": "config"
+    },
+    {
+      "file": "rail.js",
+      "size": 19687,
+      "sha256": "76c789c1bed711ba2d770d6af03a23739a554b0fffa1bbd4f99a0dc3678f893a",
+      "role": "runtime"
+    },
+    {
+      "file": "recovery.js",
+      "size": 6375,
+      "sha256": "00879aeb29151eb16180ea5a566f9881603cc1d0dbedbd3eaafb3e543359ace1",
+      "role": "runtime"
+    },
+    {
+      "file": "render.js",
+      "size": 25980,
+      "sha256": "3228bbda7e58182d2ff351cfccae0830a751e4f1a361452bedc65200df66d9ac",
+      "role": "runtime"
+    },
+    {
+      "file": "revisit-view.js",
+      "size": 2858,
+      "sha256": "4e07f913aafca6c63c0810042a48ffa4302eda48b7ea66ee53a26e85c9b46d10",
+      "role": "runtime"
+    },
+    {
+      "file": "revisit.js",
+      "size": 2292,
+      "sha256": "2674a081c93a6904df7c09f520eaee05e207737ad7196bf6be61b3c0cb17e794",
+      "role": "runtime"
+    },
+    {
+      "file": "rewards.js",
+      "size": 5425,
+      "sha256": "03a82030e4f6946b943c1cfe8ce8eef66ddfa2fbd3a0740b5785f9d1eb385148",
+      "role": "runtime"
+    },
+    {
+      "file": "ripple.js",
+      "size": 2588,
+      "sha256": "fa0d1cc513a7ad31c2787652dbd6cbb3deaf361b47162c7a7f54bf2fc733d60a",
+      "role": "runtime"
+    },
+    {
+      "file": "riverbank.js",
+      "size": 4981,
+      "sha256": "2116ca1d8d6545a7c1fe33d42ee3c523eaf12a950ab7ce5a970ebabc0a763f17",
+      "role": "runtime"
+    },
+    {
+      "file": "riverside.js",
+      "size": 12310,
+      "sha256": "11717f4687f6ef9d0417adec84ae42dd82f8b7cf4a98643cf02b741bdf452dab",
+      "role": "runtime"
+    },
+    {
+      "file": "route.js",
+      "size": 11250,
+      "sha256": "ab8eaf2bf60703c46a60425331873de57493329608a474e67cdbd57ebc8cad72",
+      "role": "runtime"
+    },
+    {
+      "file": "scarf.js",
+      "size": 2014,
+      "sha256": "3bba69fd9aad5d8ac04f70519a6ba41df1fea4ec28aac4c8ef9b2b2505c02f94",
+      "role": "runtime"
+    },
+    {
+      "file": "scenery-assets.js",
+      "size": 1841,
+      "sha256": "9f8e500514b0e9f3008df7d789e15323b73bcc13ae83f8546b3ca39f327aed9c",
+      "role": "runtime"
+    },
+    {
+      "file": "score.js",
+      "size": 1818,
+      "sha256": "7a99b8db3589c79024026a8143657e491f642830d0649e992591282794ebf01a",
+      "role": "runtime"
+    },
+    {
+      "file": "sky.js",
+      "size": 13043,
+      "sha256": "b534974eb7454b4b2f9ccd4c68b1bab8073b6378a881c4fc0db872e7d44a0596",
+      "role": "runtime"
+    },
+    {
+      "file": "skymood.js",
+      "size": 1114,
+      "sha256": "d386d5a8677a500d488ecad477a17b46bf25ae6e889de69ddd7c89bbcce87e52",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/arrival.bin",
+      "size": 26659,
+      "sha256": "e05a178eac6c00cbd635e379c867254885543e7cf6b564be34170b28a7596625",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/arrival.wav",
+      "size": 59246,
+      "sha256": "21c6a21e5408a8da112f1822747042a26a3280f0dd13d440ee4806a87a1ea542",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/chain.bin",
+      "size": 11060,
+      "sha256": "0c924f2b161bcebc9485e105ba817c2081c50fbd9eaa1567ec593fa3190def95",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/chain.wav",
+      "size": 34002,
+      "sha256": "47e08811e73caac61bf6ab9e6b4cfb7f650bce070ed40aa7b5acf44061bed4b0",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/charge.bin",
+      "size": 779,
+      "sha256": "d644fae0dfcb763e34ce9c600da65920d26b91776e93b07ff0203650968ff496",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/charge.wav",
+      "size": 3176,
+      "sha256": "377c7a78b4107fdeaf8040da487cadb9195c239cc842d5901fc40aaca7f6f201",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/echo.bin",
+      "size": 3957,
+      "sha256": "a7d490229d5ff9847e8d28f2b2284e8145a369a8b0fb8c39257642849c292e5b",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/echo.wav",
+      "size": 11372,
+      "sha256": "bddda56d1307144019e33ed84a0c4a76f45f9a8a8c92f964f9ede38d901d730f",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/flight.bin",
+      "size": 51761,
+      "sha256": "7899687c58db560c1b8a9ea50512cce9d14a27116a4914a8aa5ae11493725ea8",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/flight.wav",
+      "size": 85598,
+      "sha256": "8feeebbd91045b5fcd3d2385cf00ac99a8b137ba6f496ab83edb7e44a1f25155",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/flock.bin",
+      "size": 35098,
+      "sha256": "439d52a7b4df595114ea3ba31b0e127c6863d8f48c1316760b7ea7c209bbb732",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/flock.wav",
+      "size": 86922,
+      "sha256": "5574bfba54d73c7353be43b3d85676ef62832d57b64dbfd96c4ef7f5e20d53db",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/gift.bin",
+      "size": 14008,
+      "sha256": "eeeb9bfad4358da2d95e5c4b4a1b326ff98d78a5f06347a4987e02fcef8c8452",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/gift.wav",
+      "size": 39084,
+      "sha256": "62b368c878a5f3e5300f51aa213cb5278ab41e7764913bbe3660917c6a7deeea",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/land.bin",
+      "size": 2010,
+      "sha256": "012e66eec1c0f6aa03e391824940b54ec64955b12bda76ad09f930f0eb2cb199",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/land.wav",
+      "size": 11510,
+      "sha256": "aab83d42b66dfeebdecc96e2ad434c8553a5c5d41e65272181344695161cdc8c",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/launch.wav",
+      "size": 15056,
+      "sha256": "ab93849b130d67d7804758a6d81e14dbfe4de4d94da3953ed5cd08e10c0d5871",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/over.bin",
+      "size": 11827,
+      "sha256": "61c789b733a6d13935487aa68baea1b2543380c98c8e6368a2a3ac8c264bea27",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/over.wav",
+      "size": 24300,
+      "sha256": "aff5e22a5c8733244abb5f2ed09d62172173e502e1affae587fe0487c73eda5f",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/perfect.bin",
+      "size": 4680,
+      "sha256": "206f2b89aeb97afb29abf920026230cdce6a6f27f37ece05672b75510bbaddd9",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/perfect.wav",
+      "size": 24742,
+      "sha256": "9b676acc33e0eabcc8de2fcfc63b254d24a5fafe949236b75a19e6ef90826b5e",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/press.wav",
+      "size": 4268,
+      "sha256": "7c58b1528746438db02139c5f5ad971c6491b47d339e7c332d37afd6716a3a60",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/revive.bin",
+      "size": 12849,
+      "sha256": "73b5e089a2407a8be47c8bb35f98713ed4856070d6ac311a6661cd0265ca4018",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/revive.wav",
+      "size": 41326,
+      "sha256": "2cc13ebed1ce571fb15a210027c11530b6516d395b862401b7e438adb2f3c532",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/reward.dat",
+      "size": 300706,
+      "sha256": "4aaa59948420062583d8cc759af170b8a7c64caed415197d86575af9d2af69b1",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/reward.wav",
+      "size": 970244,
+      "sha256": "bedc489c1e6ade45c3faa1712464564993eecde5565017e8c03af1090c2ebf9f",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/ring-exit.bin",
+      "size": 9977,
+      "sha256": "25b3c477e2fd383a06abbaa5c97bd7e5152c9095c2289acd0ed20839c447c795",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/ring-exit.wav",
+      "size": 15980,
+      "sha256": "599e455d9ab74ff0a52db0b0ced22a04e9de7b5565b6b1323e6799d1d04e15df",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/ring-ice.bin",
+      "size": 10372,
+      "sha256": "231cf94dd4ebdeffb74429d9b22c72b12d232d57727d1e4994769687bfc14b27",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/ring-ice.wav",
+      "size": 16604,
+      "sha256": "beeaef079f1307ff994b9748d4875596a14866fbf2b170fe9adb3080c1f91d30",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/ring-rush.bin",
+      "size": 8762,
+      "sha256": "28e3088ac383c7acaaec97c389d993d7cc6fb29828dd8eeda366368d868e980c",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/ring-rush.wav",
+      "size": 15404,
+      "sha256": "cb2c3874cc68d94e6777aa653e2b530b2464b40dbfce8a1f5e73a962a3cfaff0",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/short.bin",
+      "size": 3483,
+      "sha256": "3dc4559fcde0e6317016700a8b49bf1275a65cd5bc8a9613c9f1b86be6a8e4cc",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/short.wav",
+      "size": 17684,
+      "sha256": "d214afc9e8ffd685cba865c80cfa6f692eaa3455fb9150413bc5afd196213ad0",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/slip.wav",
+      "size": 26230,
+      "sha256": "f43aba35ffacb4a1fd6c0782e1dab73169a7c11caf7ba596230b93dac5eae754",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/snap.bin",
+      "size": 2171,
+      "sha256": "256c03a3344370bf5a8d99e452be75d07d1de692b9fec3ef7d5c743c3ce36c5e",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/snap.wav",
+      "size": 6990,
+      "sha256": "93ebef1b09cd79899f13428eebca8a5eea7b4848d74da9b884922915ddc9ec63",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/space-press.wav",
+      "size": 4850,
+      "sha256": "b34b66465dac2bef89de09299ea6f087036c43b96596d55a929e7ee4a73525bc",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/space-snap.bin",
+      "size": 2191,
+      "sha256": "fd3f2b298cb458e245cd79ed5b2887d58f0044d67061ae44b3cf005053f03529",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/space-snap.wav",
+      "size": 5822,
+      "sha256": "b6fb638280ef366156109ec1c559fc0e0d9216bb46943ee0dfc6b9f3dbb400aa",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/star.bin",
+      "size": 6790,
+      "sha256": "b555842ac552c7b04d7552ccc6c7e0d72e033a7e24f5f44de918f79907f40838",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/star.wav",
+      "size": 21654,
+      "sha256": "a8f3775f7a86b5724ee8721db9843d3f27852792df3c8bfe662b7a53f2b0d3d4",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/tension.bin",
+      "size": 15584,
+      "sha256": "81e2234adc1d056149638530ee7e2c25b48ab6a539870ec568bd0a4dc213bb1b",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/tension.wav",
+      "size": 60902,
+      "sha256": "c17da48ec9f6cc5084e60759096f682fb5f0f6cf105582accdb1be9be6b1c8da",
+      "role": "excluded"
+    },
+    {
+      "file": "sounds/welcome.bin",
+      "size": 24217,
+      "sha256": "700a24d1628f7bda5389d6fbd51284efcad48b5ec61e84c65f1dd50fa91ca828",
+      "role": "runtime"
+    },
+    {
+      "file": "sounds/welcome.wav",
+      "size": 48684,
+      "sha256": "fa4715c90d497e0defe7209cfa17651c1fc1302d66ee543469cc6fc060f23075",
+      "role": "excluded"
+    },
+    {
+      "file": "souvenir-art.js",
+      "size": 5077,
+      "sha256": "92ef27f2b51316cb836937ff9ea0bd9fa828e975b79be3dd9c6492ecb4778bb6",
+      "role": "runtime"
+    },
+    {
+      "file": "souvenir-view.js",
+      "size": 3717,
+      "sha256": "b0b9b8388777339155f55a6c84b02875ecf08e7e5f804a88e80827a9151f91c0",
+      "role": "runtime"
+    },
+    {
+      "file": "souvenirs.js",
+      "size": 1282,
+      "sha256": "196f41346ad20553cd8699689de10c44e29371187be8952f0828de434efbc31a",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/art.js",
+      "size": 1043,
+      "sha256": "ca82f571be34a0d8560975763077093584045ac13b3da89bdadfa2f2a701c8fb",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/earth-departure.jpg",
+      "size": 224692,
+      "sha256": "8a99de961dffe78d79efc80e1f77a2e3adb818e1ccc2635b27503a88b5693498",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/lunar-cruise.jpg",
+      "size": 128855,
+      "sha256": "e80eb58faacf37c7f9189376ba8d7f6d51e85f2a06ae075fc52f731e8684815a",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/moon-approach.jpg",
+      "size": 367175,
+      "sha256": "83a22d83051911921e997a0fac4ce497c07f2cb5ddb63a717474aa2d96ff0672",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/moon-landing-site.jpg",
+      "size": 141425,
+      "sha256": "016e79fb1fa967ea09f65800cbb80300746a544b420ff0c6cc5c62093895c06f",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/moon-ridge.jpg",
+      "size": 135917,
+      "sha256": "61c64360e4f6d795b0cf7129b0224431b2d7bc94b6b24898c36c1f2df3b9f374",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/sprout-back.png",
+      "size": 167193,
+      "sha256": "933fb55e33e6b41673cb4ea2fa929a2c2e3f0b6c9ba171530c19bdbceed512b2",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/assets/sprout-three-quarter.png",
+      "size": 116361,
+      "sha256": "44b3fd4fe54db10df4d3b16923ce861424c36fe4184d087672f794e7cc7d2fc2",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/belt-sky.js",
+      "size": 6875,
+      "sha256": "764961bb0a3d8009ac05ae9c3b352624851e8b72830e512f38618077f314cd78",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/eye.js",
+      "size": 4467,
+      "sha256": "79a41c24c87c12fe21c4cbc7a4f1719e4bfd65554caaf9361d31f3d48ce7968e",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/flights.js",
+      "size": 226,
+      "sha256": "cc7a05defa9accb2e6091e098b78cda8436bf17a643e8cf8da10aac04dd73c59",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/flyby.js",
+      "size": 5722,
+      "sha256": "c6c72ca74b7d15e618dabfdf300a3b223668d5f4fc1bfe42854370f3627f0cac",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/galaxy.js",
+      "size": 3382,
+      "sha256": "e856865d40beda089c25989e74493f45c6f9aba67a75a7bf6dd5238a546f45d9",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/handoff.js",
+      "size": 8875,
+      "sha256": "20b10d237e39de41e773b7697e3e101d72d346cc022c7327e358272484ebea53",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/height-test.js",
+      "size": 1721,
+      "sha256": "d76c48df0553eafeb365baf78c8e980aafc12757471f7a10b2eedb5e611db9c0",
+      "role": "excluded"
+    },
+    {
+      "file": "spaceway/home-sky.js",
+      "size": 8529,
+      "sha256": "b2db1fe2a8d83ef62e49563db4fdfb851a28db1ed54564743eb3d049d5c29e1e",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/island.js",
+      "size": 8746,
+      "sha256": "e3b53a8aa42e1292bbc038a3b3d92713b804487e15cea086d511ddca86b299db",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/jupiter.js",
+      "size": 1253,
+      "sha256": "99c50675899396e00a22cac9a451e1726c833fd3fa54e2705e0d661243c55971",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/model.js",
+      "size": 15109,
+      "sha256": "895b44b5dde2a256e9b311b6f4a7ec6f945063fc48ba17759c5fedb13f44e546",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/outer-sky.js",
+      "size": 12884,
+      "sha256": "bdaa27425def20b151d1637ce5903b2571a468abc5fa0f9beb11e1e4a28b0c62",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/porch.js",
+      "size": 3749,
+      "sha256": "fb272139b5d0c463d21fce342930794dfad43a1e202f39fea87e6fc07553e030",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/relay.js",
+      "size": 3323,
+      "sha256": "a703c8b6614bf734aad52398592e6a125eea7b2451c0b0428a96b95fb953c903",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/render.js",
+      "size": 34592,
+      "sha256": "04112022f6b947c6a1e308b1af68e84a6d04ea02473a4f9f1f008b376f62c629",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/rhythm.js",
+      "size": 4446,
+      "sha256": "73285b518f429719ad8b8f519b9fa2147a7dc4584e500990787b85945fbcda3c",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/rift.js",
+      "size": 7411,
+      "sha256": "8d55a5bb63c963808e3ce55b003ca60c3fd73f44ad82185e4df59f2ee7a94263",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/ring-field.js",
+      "size": 7213,
+      "sha256": "29ed249b5f1c3ee71e9553d86510cf6033c5b29ea45b6d542d2b27390e19a5d9",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/ring-sky.js",
+      "size": 13002,
+      "sha256": "53ab6eb9a28b2dd2dabe192f9899d502f5d6ca2cb2debbdb1afdb10eea7d98d2",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/saturn.js",
+      "size": 5640,
+      "sha256": "26aca72f20e632cb209755b803686766de58a7dfac37a2c4450be526009a4810",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/segment.js",
+      "size": 7331,
+      "sha256": "8259ffe8cd5b2b034d431ccc32a273797bfc120a3a2b899be7384f39c338ad5d",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/shard.js",
+      "size": 6891,
+      "sha256": "b37120bc1151dd41401e193d5467412cfa0499c62a1046390048f791626289a4",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/solar-system.js",
+      "size": 3499,
+      "sha256": "6a9267210c395a17f5915a85f57e0233e8780ccf295388c69bf86d5e8f4ca6eb",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/star-maps.js",
+      "size": 2536,
+      "sha256": "17e4db30d8a644b85881e408223d06cb930bba1f18eaa6a64c941c935268d79e",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/terrace.js",
+      "size": 4074,
+      "sha256": "5cb5f3550fcd11e12aea70e71fa4f1ebca281440952a2dc657082f25ea9abcc8",
+      "role": "excluded"
+    },
+    {
+      "file": "spaceway/terrain.js",
+      "size": 4820,
+      "sha256": "98ddeeae93a079c38b469fc0c644c75e5dc93d2135e928cbafc2b658d077f80d",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/uranus.js",
+      "size": 6473,
+      "sha256": "847d256838ca8f2a17ee1dc37f2aacbefcdc570ba86727cdabc048fd08662ff0",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/voyage.js",
+      "size": 6674,
+      "sha256": "40cc1c74499e85d27e20c9ddc0988c6ec5579d14aa7494742a40a49aed2b680d",
+      "role": "runtime"
+    },
+    {
+      "file": "spaceway/wake.js",
+      "size": 4538,
+      "sha256": "04b4270824cefd8d9e40193e09e0b5a2509e7ca146db8b1a1afc69a2b5b6b1ff",
+      "role": "runtime"
+    },
+    {
+      "file": "sprint.js",
+      "size": 7067,
+      "sha256": "c90d032039278734d6ce0dcaa8afcf8590c98df4ef51c662da4c6bf6cccba807",
+      "role": "runtime"
+    },
+    {
+      "file": "sprites.js",
+      "size": 9046,
+      "sha256": "cb850630e3f18c9100669ce023b7f32c9a6dc20c3ae25db3ab6e62325032b601",
+      "role": "runtime"
+    },
+    {
+      "file": "stages.js",
+      "size": 457,
+      "sha256": "4daaf8802e6055e55dc399a5e420ff2195cd69161a856cc33e425c8facff57a6",
+      "role": "runtime"
+    },
+    {
+      "file": "starlight.js",
+      "size": 14733,
+      "sha256": "a99c86b0425a74f26c385b929cd33b10df84db94b0f2f4631856a74ef28bcb3c",
+      "role": "runtime"
+    },
+    {
+      "file": "strata.js",
+      "size": 1037,
+      "sha256": "963e8f7a33aca6a1600820940ff06c50051eaee5d38f7f70b7cf083e968c1742",
+      "role": "runtime"
+    },
+    {
+      "file": "style-view.js",
+      "size": 5556,
+      "sha256": "4b83a0f765b61d10139ba40cdd086493e8e83219362a200a650cc908768ecbfd",
+      "role": "runtime"
+    },
+    {
+      "file": "travel-art.js",
+      "size": 11969,
+      "sha256": "83e43d3075bff111702186e40d9ecab2e6a491cc91fd8a4eb88de463a2a60217",
+      "role": "runtime"
+    },
+    {
+      "file": "trim.js",
+      "size": 2833,
+      "sha256": "f951cf88206244fd530f93a36d815fb8c9b9fb05175e936269da9756a323190d",
+      "role": "runtime"
+    },
+    {
+      "file": "waves.js",
+      "size": 2362,
+      "sha256": "f66c8c1f8d2c520696e89c6375880235c97cb77e3bdbfecc355f7ee4863e95ff",
+      "role": "runtime"
+    },
+    {
+      "file": "wonder.js",
+      "size": 5507,
+      "sha256": "d49e3a106fdf9901dd9c1b394b7c43f7f885f15c344ac30e13609eb278c29c22",
+      "role": "runtime"
+    },
+    {
+      "file": "yard-path.js",
+      "size": 2501,
+      "sha256": "b2088764a695b8b9d3e787e4f91d9b294b5299940ba54c9b286ad670332d4775",
+      "role": "runtime"
+    },
+    {
+      "file": "yard-sky.js",
+      "size": 7180,
+      "sha256": "37b5a25cf1a3cd1561e629b81a3bbd963d3b4c54a9d3b4a7e265e35de03eb92c",
+      "role": "runtime"
+    },
+    {
+      "file": "yard-view.js",
+      "size": 9740,
+      "sha256": "75ca6eb92ee6dc0955f008bc38a1a5e66a77079cee83a278a73936413c3ae56c",
+      "role": "runtime"
+    }
+  ]
+}
