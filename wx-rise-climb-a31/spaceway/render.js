@@ -3,10 +3,7 @@ const{padColors}=require('../sprites')
 const art=require('./art')
 const{pathFor,RING_START,OUTER_START}=require('./model')
 const mainRoute=require('../route').route
-function blendDeck(a,b,t){
-	const channel=i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t)
-	return'rgb('+channel(1)+','+channel(3)+','+channel(5)+')'
-}
+const drawIsland=require('./island')
 
 const assetFiles={
 	earth:'earth-departure.jpg',
@@ -23,7 +20,7 @@ function project(worldX,worldZ,camera,width,height,elevation=camera.floor||0){
 	const gentleDepth=depth*(1- .34*Math.exp(-((depth/ .63)**2)))
 	const size=1.6/ (1.6+ Math.max(-.68,gentleDepth))
 	return{
-		x:width*(.5+ (worldX- camera.x*.72)*(camera.lateralScale??.67)*size),
+		x:width*(.5+ (worldX- camera.x*.72)*(camera.lateralScale??.67)*size+(camera.frameX||0)*Math.min(1,size)),
 		y:height*(.239+ .511*size-elevation*Math.min(1,size)),
 		size
 	}
@@ -53,7 +50,7 @@ function makeRenderer(ctx,screen,images){
  const moon=require('../moon'),lunar=moon.view(ctx,W,H)
 	const voyage=require('./voyage')(ctx,W,H,images)
 	const beltSky=require('./belt-sky')(ctx,W,H,images)
-	const rings=require('./ring-sky')(ctx,W,H,images)
+	const rings=require('./ring-sky')(ctx,W,H,images,bottom)
 	const outer=require('./outer-sky')(ctx,W,H,images)
 	const home=require('./home-sky')(ctx,screen,outer)
 	const light=require('../starlight')(ctx,screen)
@@ -112,7 +109,7 @@ function makeRenderer(ctx,screen,images){
 		}
 		if(game.base===RING_START){
 			const level=camera.level??flightLevel(camera.z,RING_START)
-			return rings(level,game.time,camera)
+			return rings(level,game.time,camera,1,game)
 		}
 		if(game.belt)return beltSky(camera,game.time)
 		const z=camera.z
@@ -218,13 +215,58 @@ function makeRenderer(ctx,screen,images){
 		ctx.stroke()
 	}
 
+ // The same inlaid star contracts under the boots when a perfect step banks a leap.
+ function reboundMark(x,y,w,age,visibility=1){
+  const beam=require('../rail').boost(age),k=visibility*(.52+.48*Math.min(1,(1.8-age)/.32))
+  ctx.save()
+  ctx.globalAlpha*=k
+  const pulse=1+.09*Math.sin(11*age)
+  glow(x,y,w*.39,w*.095,beam?'#ffb421dd':'#43eaffaf')
+  for(const side of [-1,1]){
+   const f=(age*1.85)%1
+   for(let j=0;j<3;j++){
+    const dx=side*w*(.37-.105*(j+f))
+    const u=y-Math.abs(dx)*.19
+    ctx.globalAlpha=k*Math.sin(Math.PI*(j+f)/3)
+    line(x+dx,u,x+dx+side*w*.067,u-w*.024,beam?'#fff7aa':'#bdfcff',1.7)
+    starSpark(x+dx,u,w*(.018+j*.004),'#fffdf4')
+   }
+  }
+  ctx.globalAlpha=k
+  starSpark(x,y,w*.072*pulse,beam?'#ff9e2a':'#55dcff')
+  starSpark(x,y,w*.051*pulse,'#fffef0')
+  ctx.restore()
+ }
+ function springMark(x,y,w,h,t,lit){
+  const phase=(t*1.27)%1
+  const f=lit?1-smooth(t/.4):1-phase
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(w,h)
+  ctx.lineJoin='round'
+  for(const side of [-1,1]){
+   ctx.beginPath()
+   ctx.moveTo(.48*side,.19);ctx.lineTo(.29*side,-.07)
+   ctx.lineTo(.25*side,.05);ctx.lineTo(0,-.26)
+   ctx.strokeStyle=lit?'#ffb233':'#9c4318';ctx.lineWidth=.042;ctx.stroke()
+   ctx.strokeStyle='#fffad2';ctx.lineWidth=.019;ctx.stroke()
+   const a=.43*f
+   ctx.fillStyle='#fffefa'
+   ctx.beginPath();ctx.ellipse(side*a,.85*a-.21,.034,.116,0,0,Math.PI*2);ctx.fill()
+  }
+  ctx.restore()
+  glow(x,y,w*(lit?.5:.22),h*.74,'#ffe383de')
+  starSpark(x,y,w*(lit?.067:.115),'#ff9f17')
+  starSpark(x,y,w*(lit?.055:.087),'#ffffea')
+ }
 	function drawPad(node,camera,game,position,shared){
 		const depth=node.z- camera.z
 		if(!position&&(depth<-.56||depth>7.3))return
 		const center=project(node.x,node.z,camera,W,H,camera.deck?.(node.index))
 		const{x,y}=position||center
 		const arriving=position?.arrival
-		const gold=node.index===game.n+ 1||arriving!=null&&arriving<.5
+		const leap=game.phase==='air'&&game.jump?.step&&require('../rail').byDepth(game.base+game.n)&&game.jump.step
+		const gold=node.index===game.n+(leap||1)||arriving!=null&&arriving<.5
 		const active=node.index===game.n
 		const drop=active&&!position?pressDrop(game):0
 		let corners=projectedPad(node,camera,W,H,drop)
@@ -247,18 +289,24 @@ function makeRenderer(ctx,screen,images){
   const press=game.pressAt>=game.landed?1-smooth((game.time-game.pressAt)/.095):1
   const hit=landing&&game.reward.perfect?press*(1-smooth((age-.15)/.26)):0
   const[base,wall,face,rim]=arriving!=null&&arriving>0&&arriving<1
-			?padColors.target.map((from,i)=>blendDeck(from,padColors.normal[i],arriving))
+			?padColors.target.map((from,i)=>drawIsland.fade(from,padColors.normal[i],arriving))
 			:(!gold&&decks.palette(stage))||padColors[gold?'target':'normal']
 		const opacity=ctx.globalAlpha
 		ctx.globalAlpha*=position?1:depth>0
 			?(1- depth*.044)*(1- smooth((depth- 5.1)/ 2.2))
 			:clamp((depth+ .56)/ .31)
 		if(!position&&!gold&&!active&&node.index>game.n+1)ctx.globalAlpha*=.86
+  if(stage===830&&shared?.sling||stage===700&&shared?.beam)ctx.globalAlpha=opacity*.94
+  if(leap&&node.index>game.n&&node.index<game.n+leap)
+   ctx.globalAlpha*=1-.94*smooth(game.jump.age/.25)
 		const inner=island&&!active?null:corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
   if(island){
-   require('./island')(ctx,corners,x,w,stage,game.time,gold,hit,age,false,true,decks.palette(stage),padColors.target,decks.region(stage),node.index>game.n+1)
+   drawIsland(ctx,corners,x,w,stage,game.time,gold,hit,age,false,true,decks.palette(stage),padColors.target,decks.region(stage),node.index>game.n+1)
    ctx.save();ctx.clip()
    decks.face(stage,x,top,front,w,game.time,gold,true)
+   if(shared&&(stage===826&&(active?shared.sling:require('../rail').canBank(shared)&&(shared.hold===null||!shared.remote))||
+     stage===696&&(active?shared.beam:require('../rail').canLight(shared)&&(shared.hold===null||shared.lightTap))))
+    springMark(x,(top+front)*.5,w,front-top,Math.max(0,age),active)
    if(landing&&!game.reward.perfect&&age<.26){
     ctx.save()
     ctx.globalAlpha*=.46*press*(1-smooth(age/.26))
@@ -326,6 +374,24 @@ function makeRenderer(ctx,screen,images){
 			}
 		}
 		ctx.restore()
+  if(island&&shared&&leap&&gold&&game.jump.perfect&&
+    (stage===813&&leap===3||stage===847&&leap===2)){
+   const f=smooth((game.jump.age/game.jump.duration-.55)/.30)
+   if(f>0)reboundMark(x,front-(front-top)*.325+w*.09*(1-f),w*(.82+.18*f),0,f)
+  }
+  if(active&&island&&shared&&require('../rail').spring(shared)){
+   const k=shared.footTap
+   if(shared.hold===null?age<=1.8:k&&k.age<=1.8&&!k.moved&&shared.hold*940<=200)
+    reboundMark(x,front-(front-top)*.325,w*(k?.age!=null?1.17:1),k?.age??age)
+  }
+  if(stage===826&&shared&&require('../rail').canBank(shared)&&age>.08&&shared.hold===null&&shared.phase==='ready'){
+   for(const side of [-1,1]){
+    const f=(game.time*1.34)%1,u=x+side*w*(.26+.07*f),v=front+w*(.22-.23*f)
+    glow(u,v,w*.16,w*.2,'#ffbd2fcc')
+    line(u-side*w*.029,v+w*.09,u,v,'#ffda67',1.6)
+    starSpark(u,v,w*.05,'#fffadd')
+   }
+  }
 		const jewel=front+ body*.53
 		const r=Math.max(1,Math.min(w*.031,body*.48))
   if(landing&&hit&&shared?.perfect>=3&&!shared.flare&&!shared.reward?.charged&&age<.4){
@@ -370,6 +436,12 @@ function makeRenderer(ctx,screen,images){
 			const k=shared&&moon.kind(shared,game.base+node.index)
    if(k)lunar.crest(x,top-w*.22,w*.14,k,game.time)
    else drawStar(x,top-w*.19,w*.122,game.time)
+   if(stage===826&&shared?.rail===3&&!shared.remote){
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+     const dx=w*(.18+.058*i),dy=top-w*(.15+.032*i+.018*Math.sin(game.time*5))
+     line(x+side*dx,dy,x+side*(dx+.034*w),dy-.036*w,'#a1fff2',2.5)
+    }
+   }
 		}
 		if(shared&&!gold&&node.index>game.n+1&&node.index<=game.n+3){
    const k=moon.kind(shared,game.base+node.index)
@@ -379,7 +451,10 @@ function makeRenderer(ctx,screen,images){
  }
 
 	function pressDrop(game){
-		return Math.max(0,compression(game))*W*.095
+		const age=game.time-game.landed
+   const lift=game.phase==='ready'&&game.hold===null&&game.bounce&&age<.58?
+    .035*Math.sin(2*Math.PI*age/.58)*(1-smooth((age-.29)/.29)):0
+   return (Math.max(0,compression(game))*.095+lift)*W
 	}
 	function heroStand(camera,game){
 		const spot=project(camera.x,camera.z,camera,W,H)
@@ -387,6 +462,23 @@ function makeRenderer(ctx,screen,images){
 		return{x:spot.x,y:spot.y+ drop- H*(camera.lift*.115+(camera.extra?.(game?.jump?.age)||0)),w:W*(.377- .049*camera.thrust)}
 	}
 
+ // The rear sprite has a continuous suit above the hips and two separate
+ // boots below. Articulate only the lower section, pivoting at the belt.
+ function stride(hero,w,h,reach,bend,lead){
+  const a=hero.width,b=hero.height,hip=.818,seam=.545
+  const left=-.51*w,top=-.955*h
+  const lift=h*(reach*.038-bend*.041)
+  ctx.drawImage(hero,0,0,a,b*hip,left,top-lift,w,h*hip)
+  for(const side of [-1,1]){
+   const x=side<0?0:seam,span=side<0?seam:1-seam
+   const knee=(side*lead*reach*.038-bend*.034)*h
+   ctx.save()
+   ctx.translate(left,top+h*hip-lift-.5)
+   ctx.transform(1,0,side*(.10*reach+.24*bend),1,0,0)
+   ctx.drawImage(hero,a*x,b*hip,a*span,b*(1-hip),w*x,0,w*span,h*(1-hip)+lift+knee+.5)
+   ctx.restore()
+  }
+ }
 	function drawHero(game,camera,position=heroStand(camera,game),profile=false,squeeze=compression(game),spin=0){
 		const{x,y,w:width}=position
 		const hero=profile&&images.heroTurning?.width?images.heroTurning:images.hero
@@ -440,7 +532,21 @@ function makeRenderer(ctx,screen,images){
   }
   if(mix===1){ctx.restore();return}
   if(hero?.width&&hero.height){
-			ctx.drawImage(require('../scarf').suit(ctx,hero),-width*(profile?.49:.51),-height*.955,width,height)
+   const suit=require('../scarf').suit(ctx,hero),j=game.jump
+   if(camera.thread?.light){
+    const other=images.heroTurning
+    const side=other?.width?require('../scarf').suit(ctx,other):null
+    camera.thread.light(ctx,suit,side,width,height)
+   }else if(!profile&&!spin&&game.phase==='air'&&j?.ok&&!j.nodes&&!j.moon){
+    const t=clamp(j.age/j.duration),f=Math.sin(Math.PI*t)
+    const length=j.step?1:clamp((j.targetZ-j.z-1.27)/.78)
+    const boots=camera.thread?.boots
+    const bend=boots?boots.bend:(1-length)*f*f+.56*smooth((t-.72)/.2)*(1-smooth((t-.92)/.08))
+    if(j.step===4){
+     const tuck=smooth(t/.11)*(1-smooth((t-.14)/.22))
+     stride(suit,width,height,1.35*f*(1-tuck),tuck+bend,1)
+    }else stride(suit,width,height,boots?boots.reach:length*f,bend,Math.sign(j.targetX-j.x)||1)
+   }else ctx.drawImage(suit,-width*(profile?.49:.51),-height*.955,width,height)
 		}else{
 			oval(0,-height*.44,width*.24,height*.39,'#ffcc51')
 		}
@@ -560,6 +666,12 @@ function makeRenderer(ctx,screen,images){
   if(shared?.rift&&require('./rift').opaque(shared.rift))return
 		ctx.setTransform(dpr,0,0,dpr,0,0)
 		const camera=require('./terrain').attach(pose(game),game)
+  if(game.jump?.thread&&game.phase==='air'){
+   require('./saturn').draw(ctx,screen,game,shared,camera,{drawBackground,drawHero,heroStand,drawPad})
+   drawHUD(game,shared)
+   if(shared)travel.marker(shared,...topBar.marker)
+   return
+  }
   if(game.jump?.moon===2&&game.phase==='air'){
    camera.lateralScale*=1-.19*camera.thrust
   }
@@ -605,6 +717,14 @@ function makeRenderer(ctx,screen,images){
    }
    ctx.restore()
   }
+  if(game.base===950&&game.n<23){
+   // Keep the glints on the planet outside the landing corridor.
+   const u=smooth((camera.z-pathFor(game)[0].z)/6)
+   const v=smooth((pathFor(game)[23].z-camera.z)/6)
+   ctx.save();ctx.globalAlpha*=u*v
+   glow(W*.5,H*.39,W*.36,H*.17,'#10163ec9')
+   ctx.restore()
+  }
   const relay=game.phase==='air'&&game.jump.nodes
   const front=relay?null:foregroundPad(game,camera)
 		const path=pathFor(game)
@@ -638,15 +758,43 @@ function makeRenderer(ctx,screen,images){
    }
    ctx.restore()
   }
-  if(game.phase==='air'&&game.jump.glide){
+  if((shared?.sling||shared?.beam)&&game.phase==='ready'){
+   const foot=heroStand(camera,game),u=game.hold||0
+   ctx.save()
+   for(let i=0;i<14;i++){
+    const k=(game.time*.95+i/14)%1,side=i%2?1:-1
+    ctx.globalAlpha=.9*Math.sin(Math.PI*k)
+    starSpark(foot.x+side*W*(.16-.105*k),foot.y-H*(.014+.067*k+.04*u),W*(.008+.005*u),i%3?'#9dfff2':'#ffea93')
+   }
+   ctx.restore()
+  }
+  if(game.phase==='air'&&game.jump.step===4){
+   const j=game.jump,spot=heroStand(camera,game),u=j.age/j.duration
+   ctx.save()
+   ctx.translate(spot.x,spot.y-5)
+   const h=H*.31*Math.sin(Math.PI*u)**.58
+   const trail=gradient(0,h,shared?.beam?['#fff8ba','#90fffa','#b48bff00']:['#fffef6','#ffe269','#ff9d3500'])
+   ctx.globalAlpha*=Math.min(1,h/60)
+   for(let i=-1;i<=1;i++){
+    const dx=W*(.08*i-.35*camera.lean)
+    ctx.beginPath();ctx.moveTo(i*W*.026,0)
+    ctx.quadraticCurveTo(dx*.18,h*.43,dx,h)
+    ctx.strokeStyle=trail;ctx.lineWidth=i?2:6;ctx.stroke()
+    for(let k=0;k<4;k++){
+     const v=(u*2+k*.25+i*.09+1)%1
+     require('../art')(ctx).star(dx*v*v+i*W*.031*(1-v),h*v,1+4*(1-v),'#fff8bc')
+    }
+   }
+   ctx.restore()
+  }else if(game.phase==='air'&&game.jump.glide){
    const j=game.jump,ice=j.glide==='ice',spot=heroStand(camera,game)
    ctx.save()
    for(let i=1;i<=12;i++){
     const f=i/12,t=j.age/j.duration
     ctx.globalAlpha=(1-f)*Math.sin(Math.min(1,t)*Math.PI)*(ice&&!j.step?smooth((t-.63)/.2):1)
     const x=spot.x+(i%2?1:-1)*W*(.023+f*.09)-camera.lean*f*W*.24
-    const y=spot.y+f*H*(ice?.095:.16)
-    ctx.strokeStyle=ice?'#98f9ff':'#efcfff';ctx.lineWidth=1+3*(1-f)
+    const y=spot.y+f*H*(ice?.095:j.step===4?.27:.16)
+    ctx.strokeStyle=ice?'#98f9ff':j.step===4?(i%3?'#86ffe9':'#fff3a1'):'#efcfff';ctx.lineWidth=1+3*(1-f)
     ctx.beginPath();ctx.moveTo(spot.x,spot.y-4);ctx.lineTo(x,y);ctx.stroke()
     if(i%3===0)require('../art')(ctx).star(x,y,5,'#ffffff')
    }
@@ -705,7 +853,7 @@ function makeRenderer(ctx,screen,images){
 		}
 		return game.phase==='ready'&&y>hud+ 34?'jump':null
 	}
-	return{draw,hit,drawHUD,heroStand,drawHero,departureHorizon,drawTurnSky,drawTurnFuture,drawTurnPad,drawExitPad}
+	return{draw,drawPad,drawGuide,hit,drawHUD,heroStand,drawHero,departureHorizon,drawTurnSky,drawTurnFuture,drawTurnPad,drawExitPad}
 }
 
 module.exports={makeRenderer,project,projectedPad,foregroundPad,assetFiles}

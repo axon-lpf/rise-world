@@ -1,5 +1,6 @@
-const {key,encode,restore,save}=require('./progress')
+const {key,encode,restore,save,replaceBad}=require('./progress')
 const {byId}=require('./city')
+const backupTitle=require('./edition').backup
 const environment='' // Configure only after deployment and access checks.
 const slot=key+'-practice',undo=key+'-before-switch'
 function hash(s){
@@ -35,8 +36,10 @@ module.exports=function(wx,c,{W,H,safe,bottom,dpr},switchRun,env=environment){
  }
  function open(){
   epoch++;mode='';msg='';busy=false;cloud=false;buttons=[]
-  try{remote=local(slot);copy=local(undo)}
-  catch(e){remote=copy=null;mode='bad';msg='本机副本读取异常，已停止切换'}
+  remote=copy=null
+  try{remote=local(slot)}catch(e){msg='本机备份读取异常'}
+  try{copy=local(undo)}catch(e){msg='切换前副本读取异常'}
+  if(msg&&!remote&&!copy)mode='bad'
  }
  async function sync(current){
   const token=++epoch
@@ -66,6 +69,12 @@ module.exports=function(wx,c,{W,H,safe,bottom,dpr},switchRun,env=environment){
   put(slot,next);remote=next;mode='';msg='已备份在本机，未上传'
  }
  function apply(g,target){
+  if(g.readIssue){
+   const next=unpack(target)
+   if(!replaceBad(wx,next)){mode='';msg='未切换，请返回出发页重新读取';return}
+   switchRun(next);mode='';msg='已从本机备份恢复'
+   return
+  }
   const next=unpack(target),before={current:pack(g)}
   unpack(before.current)
   put(undo,before)
@@ -73,7 +82,7 @@ module.exports=function(wx,c,{W,H,safe,bottom,dpr},switchRun,env=environment){
    if(copy)put(undo,copy)
    throw Error('write')
   }
-  switchRun(next);copy=before;mode='';msg='已恢复 · 可从切换前副本反悔'
+  switchRun(next);copy=before;mode='';msg='已恢复，可用切换前副本还原'
  }
  function draw(g,t){
   c.setTransform(dpr,0,0,dpr,0,0)
@@ -97,33 +106,45 @@ module.exports=function(wx,c,{W,H,safe,bottom,dpr},switchRun,env=environment){
    text(byId(a.city).name+'   '+a.n+' 阶   ·   最高 '+a.peak+' 阶',h+42,18)
    text((a.homeName||'旅程')+'  ·  收藏 '+Object.keys(a.memories||{}).length+'  ·  纪念照 '+Object.keys(a.photos||{}).length,h+67,12,'#bfdaef')
   }
-  text('云端守护',25,23)
-  text(cloud?'微信云端 · 手动备份':'本机演练 · 不上传，清缓存会丢失',56,13,'#94f3e6')
+  if(cloud||mode==='consent'){
+   text('微信云端',25,23)
+   text('手动备份',56,13,'#94f3e6')
+  }else{
+   text(backupTitle,16,22)
+   text('只存本机，不上传，换机无法恢复',43,14,'#a2f3eb')
+   text('清除缓存可能丢失备份',63,13,'#ffdf98')
+  }
   const target=mode==='undo'?copy.current:mode==='previous'?remote.previous:remote?.current
-  card('当前旅程',g,76,'#93ffeb')
-  card(mode==='undo'?'切换前副本':mode==='previous'?'上一次备份':cloud?'云端备份':'本机演练备份',target&&unpack(target),170,'#ffda80')
+  if(g.readIssue)text('当前进度损坏，手动备份仍会保留',117,15)
+  else if(!g.cityChosen){
+   text('还没开始旅程',105,18)
+   text('选好出发城市后，就能手动备份',135,14,'#bfdaef')
+  }else card('当前旅程',g,76,'#93ffeb')
+  card(mode==='undo'?'切换前副本':mode==='previous'?'上一版备份':cloud?'云端备份':'手动备份',target&&unpack(target),170,'#ffda80')
   const pick=s=>()=>{mode=s;msg=''}
   if(busy||mode==='bad')text(msg,300)
   else if(mode==='more'){
    if(copy)button('切换前副本',297,pick('undo'))
    if(remote?.previous)button('上一版备份',345,()=>{unpack(remote.previous);mode='previous'})
-   if(env)button(cloud?'返回本机演练':'连接微信云端',393,cloud?open:pick('consent'))
+   if(env)button(cloud?'返回'+backupTitle:'连接微信云端',393,cloud?open:pick('consent'))
   }else if(mode==='consent'){
    text('同意后按微信身份读取游戏存档',285)
    text('手动备份含星球名和照片记录，不传图片',312,13)
    button('同意并读取云端',348,()=>sync(),true)
   }else if(mode){
-   text(mode==='write'?'将替换备份，只保留上一版':'整份切换，不合并两边的成果',282,15,'#ffdf98')
-   text(mode==='write'?'当前旅程不变':'先保存当前旅程，替换原反悔副本',308,13)
+   const write=mode==='write'
+   text(write?(remote?'将更新备份，保留上一版':'为当前旅程创建第一份备份'):'恢复整份旅程，进度不会合并',282,15,'#ffdf98')
+   text(write?'当前旅程不变':g.readIssue?'仅替换损坏的进度，保留手动备份':copy?'当前旅程将替换原来的切换前副本':'当前旅程会存为切换前副本',308,13)
    button(mode==='write'?'确认备份':'确认恢复',344,()=>mode==='write'?backup(g):apply(g,target),true)
   }else{
-   text(msg||'仅在确认后切换旅程',276,13,'#b6fff1')
+   if(msg||remote||copy)text(msg||'先预览，确认后才会恢复',276,13,'#b6fff1')
    if(g.cityChosen)button('备份当前旅程',297,pick('write'),true)
    if(remote)button('预览恢复',345,pick('restore'),!g.cityChosen)
-   if(remote?.previous||env)button('更多副本与设置',393,pick('more'))
+   if(remote?.previous||env)button(env?'更多副本与设置':'查看历史副本',393,pick('more'))
    else if(copy)button('切换前副本',393,pick('undo'))
   }
-  button(mode&&mode!=='bad'?'取消':'返回出发页',452,()=>{if(!busy&&mode&&mode!=='bad'){mode='';return}epoch++;return true})
+  const cancel=mode&&mode!=='bad'
+  button(cancel?'取消':'返回出发页',452,()=>{if(!busy&&cancel){mode='';return}epoch++;return true},!cancel&&!g.cityChosen&&!remote&&!copy)
  }
  function tap(px,py){
   if(px<x||px>x+w)return

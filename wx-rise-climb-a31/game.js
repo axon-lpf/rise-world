@@ -61,7 +61,7 @@ function exitScene(){
  const scene=spaceway.sceneFor(g)
  return {...scene,phase:'ready',hold:g.hold,pressAt:g.pressAt}
 }
-const {load,save}=require('./progress')
+const {load,save,replaceBad}=require('./progress')
 const PREVIEW_START=require('./preview-start')
 let main=load(wx,PREVIEW_START)
 if(!main.luck)main.luck=1+Math.floor(Math.random()*6)
@@ -79,6 +79,7 @@ let retryTap=null
 let pendingPress=null
 let storageWarning=false,glimpseTap=null
 function saveRun(checkpoint=false){
+ if(main.readIssue)return false
  if(save(wx,main,checkpoint)){storageWarning=false;return true}
  if(hidden||storageWarning||!wx.showToast)return
  storageWarning=true
@@ -132,10 +133,11 @@ function frame(){
   }
   const flying=g.phase==='air'
   if(g.rift){
-   if(rift.tick(g,dt,fx.play))saveRun(true)
+   if(rift.tick(g,dt,fx.play)){music.land(g);saveRun(true)}
   }
   else spaceway.tick(g,dt,fx.play)
   if(flying&&g.phase!=='air'){
+   if(g.phase!=='lost')music.land(g)
    if(race)require('./again').record(g)
    if(g.daily){
     if(g.phase==='lost'||g.success===20)daily.finish(wx,g)
@@ -175,17 +177,18 @@ function frame(){
  }else if(spaceway.atFlightExit(g)){
   const view=renderer.turnLayout(g)
   getSpaceRenderer().draw(exitScene(),g,view.target,music.ui)
-  renderer.drawTurnPad(clock,view.target,view.scale)
+  if(require('./spaceway/flights')(g.n)?.approach(g))renderer.drawOrbitStar(clock,view.target,view.scale)
+  else renderer.drawTurnPad(clock,view.target,view.scale)
  }else if(spaceway.inFlightSegment(g)){
   getSpaceRenderer().draw(spaceway.sceneFor(g),g,null,music.ui)
   if(g.phase==='lost')renderer.lossPanel(g)
- }else renderer.draw(g,panel,clock,fx.options)
+ }else renderer.draw(g,panel,clock,fx.options,require('./spaceway/flights')(g.n)?.rear(g)?getSpaceRenderer():null)
  if(!panel&&g===main)closet.toast(g)
  photos.capture(g,panel)
  if(g.daily&&!race.done)dayView.draw(g,clock)
  const dawn=g.encounter?.step===10?g.time-g.encounter.start:6
  const river=relay.enabled(g)&&g.phase!=='lost'&&!g.rift
- const guide=river||rail.enabled(g)&&g.rail===3||g.reward?.leap&&g.time-g.landed<1.2
+ const guide=river||rail.canBank(g)||rail.enabled(g)&&g.rail===3||g.reward?.leap&&g.time-g.landed<1.2
  if(!guide&&!g.rift&&!rift.available(g)&&!race&&!panel&&g.hold===null&&!(g.ribbon?.t===g.landed&&g.time-g.landed<2.1)&&music.ui.mix>0&&dawn>4&&!renderer.opening.guiding(g))
   renderer.nowPlaying({...music.ui,mix:music.ui.mix*Math.min(1,dawn-4)})
  if(!race&&!panel){
@@ -284,6 +287,19 @@ function touchStart(e){
  }
  if(g.tour&&hit!=='jump')return
  if(panel==='city'){
+  if(hit==='reload'||hit==='reset'){
+   const fresh=hit==='reset'&&trial('A',0,0,0)
+   if(fresh&&!replaceBad(wx,fresh)){
+    changing=false
+    try{wx.showToast?.({title:'未替换，请重新读取',icon:'none'})}catch(e){}
+    return
+   }
+   main=g=fresh||load(wx,PREVIEW_START)
+   if(!main.luck)main.luck=1+Math.floor(Math.random()*6)
+   changing=false;selectedCity=null
+   if(g.readIssue)try{wx.showToast?.({title:'仍无法读取，进度已保护',icon:'none'})}catch(e){}
+   return
+  }
   if(hit==='swap'||hit==='cancelSwap'){
    changing=hit==='swap';selectedCity=null;fx.play('press',1,.5);return
   }
@@ -350,10 +366,19 @@ function touchStart(e){
   const preview=!g.daily&&!g.sprint&&renderer.glimpse.hit(g,t.clientX,t.clientY)
   if(preview==='button'){enterPlanet(true);return}
   const starStart=relay.select(g,t.clientX,t.clientY,screen)
+  const choice=rail.pickMoon(g,screen.W,screen.H,screen.bottom,t.clientX,t.clientY)
   const railStart=!relay.enabled(g)&&rail.ready(g)&&rail.select(g,spaceway.sceneFor(g),screen.W,screen.H,t.clientX,t.clientY)
   startCharge(t.identifier,now,preview?{x:t.clientX,y:t.clientY}:null)
   if(starStart&&g.hold!==null){g.relayAim=true;g.guideActive=false}
-  if(railStart&&g.hold!==null){g.remote=true;g.guideActive=false}
+  if((railStart||choice)&&g.hold!==null){
+   g.remote=true;g.guideActive=false
+   if(choice)g.moonChoice=choice
+   if(g.beam||choice)g.lightTap={x:t.clientX,y:t.clientY}
+  }
+  else if(choice===null&&g.hold!==null)g.lightTap={gap:true,x:t.clientX,y:t.clientY}
+  else if(g.hold!==null&&!preview&&rail.canLight(g))rail.markLight(g,spaceway.sceneFor(g),screen.W,screen.H,t.clientX,t.clientY)
+  else if(g.hold!==null&&!preview&&!starStart&&(rail.spring(g)||g.beam))rail.tapIsland(g,spaceway.sceneFor(g),screen.W,screen.H,t.clientX,t.clientY)
+  if(g.hold!==null&&!preview&&rail.wave(g))rail.markWave(g,spaceway.sceneFor(g),screen.W,screen.H,t.clientX,t.clientY)
  }
 }
 function startCharge(id,now,tap){
@@ -383,6 +408,7 @@ function touchEnd(e){
   return
  }
  if(g.sprint&&!g.sprint.boost){g.sprint.ms=elapsed;g.sprint.release=pressAt+elapsed+30000-g.sprint.end}
+ trackFoot(t)
  spaceway.release(g,elapsed,fx.play)
 }
 function touchCancel(e){
@@ -394,6 +420,13 @@ function touchCancel(e){
  spaceway.cancel(g)
  fx.relax()
 }
+function trackFoot(t){
+ const k=g.footTap||g.lightTap
+ if(k&&t&&Math.hypot(k.x-t.clientX,k.y-t.clientY)>26)k.moved=true
+}
+wx.onTouchMove?.(e=>{
+ if(g.footTap||g.lightTap)trackFoot(Array.from(e.changedTouches||e.touches||[]).find(t=>t.identifier===finger))
+})
 wx.onTouchStart(touchStart)
 wx.onTouchEnd(touchEnd)
 wx.onTouchCancel(touchCancel)
@@ -420,4 +453,4 @@ wx.onShow(()=>{
  if(animation===null)frame()
 })
 frame()
-console.info('星海歪歪塔 · A32.6 画面与声音减负 · 预览起点 '+PREVIEW_START+' 阶 · 999 阶')
+console.info(require('./edition').description+' · 预览起点 '+PREVIEW_START+' 阶')

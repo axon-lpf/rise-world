@@ -1,5 +1,6 @@
 const {worn,silk}=require('./scarf')
 const magic=require('./magic')
+const strata=require('./strata')
 const landing=require('./landing')
 const destination=require('./destination')
 const {MAX_STAGE,route,cap,point,projectY,shot}=require('./route')
@@ -19,11 +20,24 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
  const {box,oval,label,star,line}=art(ctx)
  const {W,H,dpr,bottom,safe}=screen,mid=W/2
  const decks=require('./decks')(ctx)
+ const shard=require('./spaceway/shard')(ctx)
+ const fragment=require('./orbit-pad')(ctx,decks)
+ const inSpace=n=>n>=200&&n<=MAX_STAGE
+ function island(n,p,t,target=false,age=-1,perfect=false,load=0){
+  const {x,y,w}=p
+  if(inSpace(n)){
+   if(decks.region(n)==='ice')return shard(n,x,y,w,t,target,age,perfect)
+   return fragment(n,x,y,w,t,target,age,perfect,load)
+  }
+  if(target)oval(x,y+4,w*.56,14,'#ffe58a55')
+  if(n===100)decks.hull(n,x,y,w,t,age,true)
+  paint.pad(x,y,w,target?'target':'normal',t)
+ }
  const meteor=require('./meteor').view(ctx)
  const lucky=require('./lucky').make(ctx,W,H)
  const special=magic.view(ctx,paint)
  const touchDown=landing.make(ctx,W,H)
- const scale=Math.min(W/390,(H-24)/790)
+ const baseScale=Math.min(W/390,(H-24)/790)
  const sprint=require('./sprint').view(ctx,screen,paint)
  const horizon=require('./horizon')(ctx,screen)
  const opening=require('./opening')(ctx,screen,paint)
@@ -35,7 +49,7 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
  const light=require('./starlight')(ctx,screen)
  const travel=require('./travel-art')(ctx)
  // Reserve headroom above the highest possible jump on shorter screens.
- const compression=cap(((H*.585-safe-110)/scale-72)/254,.5,.86)
+ const compression=cap(((H*.585-safe-110)/baseScale-72)/254,.5,.86)
  const jumpY=H-Math.max(bottom,10)-92
  const summit=require('./homecoming')(ctx,screen,jumpY)
  const topBar=require('./flight-hud')(ctx,screen,light),lookRect=topBar.rect
@@ -56,10 +70,16 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
  const challenge={...resume,y:homeY+123,h:46}
  const swap={x:mid-140,y:homeY+184,w:138,h:44}
  const backup={...swap,x:mid+2}
+ const backupTitle=require('./edition').backup
+ const rescue=[resume,challenge,{...swap,w:280}]
+ function rescueActions(g,confirm){
+  return confirm?[['cancelSwap','返回，保留原记录'],['reset','确认从第 0 阶开始']]:
+   [['reload','重新读取进度'],...g.readIssue==='bad'?[['guard','查看'+backupTitle],['swap','重新开始…']]:[['hub','先玩星际挑战']]]
+ }
  const resumeText=g=>g.phase==='won'?'查看上次成绩':g.phase==='lost'?'返回第 '+g.n+' 阶结算':'继续第 '+g.n+' 阶'
  function lobby(g,t){
   opening.welcome(homeY,t,g)
-  label((g.recovered?'已恢复 · ':'')+byId(g.city).name+'   ·   最高 '+g.peak+' 阶',mid,homeY+25,14,'#bef9ee')
+  label((g.recovered?'已自动恢复 · ':'')+byId(g.city).name+'   ·   最高 '+g.peak+' 阶',mid,homeY+25,14,'#bef9ee')
   const next=destination(g)
   if(next){
    const cy=homeY+81
@@ -79,9 +99,21 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   roundedRect({ ...swap,w:280 },22,'#092e50be')
   line(mid,swap.y+13,mid,swap.y+31,'#bad7ea70',1)
   label('换城重玩',mid-70,swap.y+22,14,'#dff7ff')
-  label('云端守护',mid+70,swap.y+22,14,'#dff7ff')
+  label(backupTitle,mid+70,swap.y+22,14,'#dff7ff')
  }
  function cityPanel(g,pending,t,changing){
+  if(g.readIssue){
+   opening.welcome(homeY-14,t)
+   const bad=g.readIssue==='bad'
+   label(changing?'要重新开始吗？':bad?'存档未通过校验':'暂时读不到进度',mid,homeY+2,21,'#fff6ce')
+   label(changing?'将替换损坏的进度，保留手动备份':bad?'已暂停保存，可查看本机备份':'已暂停保存，原进度不会被覆盖',mid,homeY+30,14,'#dcffff')
+   rescueActions(g,changing).forEach(([,text],i)=>{
+    const b=rescue[i]
+    roundedRect(b,22,i?'#103763ed':'#ffda80')
+    label(text,mid,b.y+b.h/2,i?16:18,i?'#ecffff':'#163657')
+   })
+   return
+  }
   if(g.cityChosen&&!changing){lobby(g,t);return}
   const choosing=pending!=null
   const titleY=cityTop-(cityCompact?69:83)
@@ -90,7 +122,7 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   else{
    ctx.fillStyle='#062d4bce';ctx.fillRect(0,0,W,H)
    label('选择出发城市',mid,titleY,26,'#fff9e5')
-   const intro=changing?'选好城市后，再确认是否重玩':'已从本机备份恢复旅程'
+   const intro=changing?'选好城市后，再确认是否重玩':'已从自动存档恢复旅程'
    label(choosing?'保留收藏和最高阶，分数和心重新累计':intro,mid,titleY+35,choosing?12:14,'#cfefff')
   }
   cityChoices.forEach((id,i)=>{
@@ -114,7 +146,7 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   }else opening.promise(t,listEnd+33)
   if(!choosing&&!g.cityChosen){
    roundedRect(cityStart,22,'#103766e8')
-   ;['云端守护','星际挑战'].forEach((s,i)=>label(s,mid+70*(2*i-1),cityStart.y+22,14,'#a5f8ec'))
+   ;[backupTitle,'星际挑战'].forEach((s,i)=>label(s,mid+70*(2*i-1),cityStart.y+22,14,'#a5f8ec'))
   }
  }
  const ground=require('./ground')(ctx,W,H,images)
@@ -145,12 +177,46 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   if(level>14)high(level,g.time,g.time-g.landed,g.phase==='air',1,g)
   return street
  }
+ // Reserve both choices and the full expansion before a press. Only widen
+ // the field of view if a sprout at the opposite edge also needs the room.
+ function frame(i,x){
+  const half=mid/baseScale
+  let l=x-50,r=x+50
+  if(inSpace(i)){
+   const b=route[i+1]
+   if(b){
+    const h=b.width/2+(magic.pads[i+1]===1?magic.expansion/2+9:5)
+    l=Math.min(l,b.x-h);r=Math.max(r,b.x+h)
+    const fork=magic.branch(i+1)
+    if(fork){
+     const a=magic.far(i+1),w=fork.width/2+6
+     l=Math.min(l,a-w);r=Math.max(r,a+w)
+    }
+   }
+   if(magic.pads[i]===1){
+    const a=route[i],h=(a.width+magic.expansion)/2+9
+    l=Math.min(l,a.x-h);r=Math.max(r,a.x+h)
+   }
+  }
+  const radius=Math.max(half,(r-l)/2)
+  return [mid/radius,cap(195,r-radius,l+radius)-195]
+ }
  function routeScene(g,t,turn=false){
   const n=g.n,age=g.time-g.landed,j=g.jump,flying=g.phase==='air'||g.phase==='lost'
   const progress=flying?cap(j.age/j.t):0
+  const flight=flying?point(j,j.age):null
+  const actorX=(flight?flight.x:g.x)+(g.landingX-g.x)*(1-smooth(age/.18))
+  let [scale,pan]=frame(n,actorX)
+  if(flying&&j.ok&&inSpace(n)){
+   const [s,p]=frame(n+1,actorX),u=smooth((progress-.5)*2)
+   scale+=(s-scale)*u;pan+=(p-pan)*u
+  }
   const ride=flying&&n===42&&j.leap
   let view=route[n].y+(ride?(route[44].y-route[42].y)*smooth(progress):0)-route[n].rise*.77*(1-smooth(age/.32))+
    (flying?route[n+1].rise*.23*smooth(progress):0)
+  // Let the camera settle during the glide, before the boots touch down.
+  if(flying&&j.tilt!=null)view+=route[500].rise*.52*smooth((progress-.67)/.33)
+  if(n===500&&!g.tour&&!g.sprint&&!g.daily)view+=route[n].rise*.52*(1-smooth(age/.32))
   if(ride){
    const clearance=(H*.585-safe-102)/scale-66
    const excess=(point(j,j.age).y-view)*compression-clearance
@@ -169,12 +235,12 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   if(!flying&&g.jump?.span)here.w+=(g.jump.span-here.w)*(1-smooth(age/.35))
   // Use one ballistic sample for both axes. Follow overshoots with the
   // whole scene, so a miss stays visible without changing its landing test.
-  const flight=flying?point(j,j.age):null
-  const actorX=(flight?flight.x:g.x)+(g.landingX-g.x)*(1-smooth(age/.18))
   const actorY=(flight?projectY(flight.y,view,compression):here.y)-2
-  const margin=50-(W/scale-390)/2
-  const pan=actorX-cap(actorX,margin,390-margin)
   const left=mid-(195+pan)*scale
+  if(flying&&j.tilt!=null){
+   const target=at(n+1)
+   return require('./spaceway/uranus').fly(ctx,screen,g,t,paint,drawTurnPad,scale,left,origin,here,target)
+  }
   if(turn==='layout'){
    const target=at(n+1)
    return {actor:{x:left+actorX*scale,y:origin+actorY*scale},target:{x:left+target.x*scale,y:origin+target.y*scale,w:target.w*scale,stage:n+1,kind:route[n+1].kind},
@@ -210,12 +276,12 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
    }
    ctx.restore()
   }
-  if(n>0&&age<.64){
+  if(n>0&&age<.64&&!(n===500&&!g.tour&&!g.daily&&!g.sprint)&&!require('./spaceway/flights')(g.n)?.departed(g)){
    const prev=at(n-1),fade=.58*(1-smooth(age/.64))
    if(g.reward?.leftAlt){prev.x=magic.far(n-1);prev.w=magic.branch(n-1).width}
    ctx.save();ctx.globalAlpha=fade
-   decks.hull(n-1,prev.x,prev.y,prev.w,t,-1,true)
-   paint.pad(prev.x,prev.y,prev.w,'normal',t,false,isExit(n-1)?'regular':route[n-1].kind)
+   if(g.reward?.leftAlt&&inSpace(n-1))special.deck(n-1,prev.x,prev.y,t)
+   else island(n-1,prev,t)
    ctx.restore()
   }
   ctx.save()
@@ -227,10 +293,9 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   }
   if(turn)ctx.globalAlpha=1-smooth((progress-.38)/.46)
   ctx.translate(0,here.y);ctx.scale(1,1-deflect/33)
-  if(!g.alt)decks.hull(n,here.x,0,here.w,t,age,true)
   if(g.alt)special.deck(n,here.x,0,t)
-  else paint.pad(here.x,0,here.w,'normal',t,false,route[n].kind,age,g.reward?.perfect,load)
-  lucky.pad(g,here.x,0,here.w)
+  else island(n,{...here,y:0},t,false,age,g.reward?.perfect,load)
+  lucky.pad(g,here.x,0,here.w,false,inSpace(n))
   ctx.restore()
   if(flying&&!turn)touchDown.launch(g,j.x,here.y)
   if(!turn&&!settle)light.landing(g,actorX,here.x-here.w/2+6,here.x+here.w/2-6,here.y+2)
@@ -244,7 +309,7 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
    if(wind){
     const far=at(45),tagY=far.y+(origin+far.y*scale<safe+116?35:-18)
     ctx.save();ctx.globalAlpha*=ride||g.hold>wind.lo?1:.78
-    paint.pad(far.x,far.y,far.w,'normal',t,false,route[45].kind)
+    paint.pad(far.x,far.y,far.w,'normal',t)
     box(far.x-40,tagY-12,80,23,11,'#093b55')
     label('↑ 45 阶',far.x,tagY,14,'#77ffea')
     box(far.x-36,far.y-5,72,5,2,'#77ffea');ctx.restore()
@@ -259,12 +324,13 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
      oval(p.x,y,r,r,'#fffdf5ed')
     }
    }
-   oval(target.x,target.y+4,target.w*.56,14,'#ffe58a55')
-   decks.hull(n+1,target.x,target.y,target.w,t,-1,true)
-   paint.pad(target.x,target.y,target.w,'target',t,false,route[n+1].kind)
-   lucky.pad(g,target.x,target.y,target.w,true)
-   paint.star(target.x,target.y-30+Math.sin(t*3)*3,17,t)
-   special(g,target,t,plan)
+   const space=inSpace(n+1)
+   const kind=space&&magic.pads[n+1]
+   island(n+1,target,t,kind!==1||magic.narrow(n+1,target.w))
+   lucky.pad(g,target.x,target.y,target.w,true,space)
+   const gleam=space&&flying&&j.ok?1-smooth((progress-.36)/.39):1
+   if(gleam&&kind!==2)paint.star(target.x,target.y-(30-Math.sin(t*3)*3)*gleam,(space?14:17)*gleam,t)
+   special(g,target,t,plan,pan)
    if(plan&&showFeet){
     // Feet at the predicted contact plane. The marker never snaps to a pad.
     oval(plan.end,target.y-4,9,4.5,'#105b888c')
@@ -318,7 +384,8 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   }else{
    const stretch=1-smooth(j.age/.16)
    const roll=n===42&&j.leap===3&&j.ok&&g.retryAt!==n?require('./aerial').phase(progress):0
-   paint.hero(actorX,actorY,t,face,0,true,-stretch*.64+.43*smooth((progress-.78)/.22),face*(j.missed?.45:.22*Math.sin(2*Math.PI*progress)),!j.missed,j.missed,null,false,undefined,n>=100?1:0,progress>.29||n>=990?'coast':'',roll)
+   const stride=j.missed||roll||n>=990?0:2*cap((Math.abs(j.end-g.x)-125)/132)-1
+   paint.hero(actorX,actorY,t,face,0,true,-stretch*.64+.43*smooth((progress-.78)/.22),face*(j.missed?.45:.22*Math.sin(2*Math.PI*progress)),!j.missed,j.missed,null,false,undefined,n>=100?1:0,progress>.29||n>=990?'coast':'',roll,stride,progress)
   }
   ctx.restore()
   if(!turn&&n>=31&&n<62){
@@ -338,7 +405,10 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
    }
    ctx.restore()
   }
-  if(!turn&&!flying)touchDown.badge(g,left+actorX*scale,origin+(here.y+38)*scale+14)
+  if(!turn&&!flying){
+   const gap=inSpace(n)&&!g.alt?Math.max(50,strata(n).h*Math.min(1,here.w/100)+(n>=980?22:16)):38
+   touchDown.badge(g,left+actorX*scale,origin+(here.y+gap)*scale+14)
+  }
   if(!turn&&!flying)opening.trail(g,left+actorX*scale,origin+(actorY-56)*scale,t)
   if(n<990&&!g.tour&&!flying&&g.hold==null&&g.reward&&g.reward.perfect&&age<.48){
    const u=smooth(age/.48),x=mid+(actorX-195-pan)*scale,y=origin+(actorY-65)*scale
@@ -405,10 +475,13 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
  function drawHUD(g,stageY=safe+58,mix=0){
   const feedback=opening.first(g)&&g.reward&&g.phase==='ready'&&g.hold===null&&g.time-g.landed<.85
   topBar.draw(g,feedback?(g.reward.perfect?'完美 +3':'落稳 +1'):null)
-  if(!feedback&&g.n<990&&!opening.guiding(g))light.banner(g,safe+(H<620?118:121))
+  if(!feedback&&g.n<990&&!opening.guiding(g)){
+   const vista=(g.n===360||g.n===540)&&H<700
+   light.banner(g,safe+(vista?104:H<620?118:121))
+  }
   if(g.phase!=='won')controls(g,mix)
  }
- function draw(g,panel,t,options={}){
+ function draw(g,panel,t,options={},rear){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
   if(panel==='hub'){ground(0,t,g.city);sprint.hub(t);return}
   if(panel==='city'){ground(0,t,options.selectedCity??g.city);cityPanel(g,options.selectedCity,t,options.changing);return}
@@ -421,10 +494,12 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   travel.live(g,W,H,g.n>=649&&g.n<=651?skyLevel(g):g.n)
   light.sky(g)
   touchDown.rain(g)
-  lucky.sky(g)
+  lucky.sky(g,!!rear)
   const crossing=g.phase==='air'&&g.encounter?.step===30&&g.time-g.encounter.start<3.95
   scenery.play(g,street,crossing?routeScene(g,t,'layout').actor:null)
-  routeScene(g,t)
+  if(rear)require('./spaceway/flights')(g.n).wake(ctx,screen,g,rear,{light,lucky,meteor,t,drawTurnPad,drawTurnHero,turnLayout,touchDown})
+  else routeScene(g,t)
+  if(rear)lucky.badge(g)
   if(g.daily){controls(g,0);return}
   if(g.sprint){sprint.draw(g);controls(g,0);return}
   if(showWin(g)&&!g.tour){
@@ -469,26 +544,34 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   paint.hero(0,0,t,face,0,true,-stretch*.78,face*.22*Math.sin(2*Math.PI*g.jump.age/g.jump.t),true,false,null,false,undefined,g.n>=100?1:smooth(g.jump.age/.22))
   ctx.restore()
  }
+ function drawOrbitStar(t,target,scale){
+  ctx.save()
+  ctx.translate(target.x,target.y)
+  ctx.scale(scale,scale)
+  paint.star(0,Math.sin(t*3)*3,17,t)
+  ctx.restore()
+ }
  function drawTurnPad(t,target,scale,departing=false){
   ctx.save()
   ctx.translate(target.x,target.y)
   ctx.scale(scale,scale)
   const w=target.w/scale
-  if(target.stage)decks.hull(target.stage,0,0,w,t,-1,true)
-  if(departing){
-   paint.pad(0,0,w,'normal',t,false,'regular')
+  if(target.stage===500&&target.tilt!=null){
+   ctx.rotate(target.tilt)
+   shard(500,0,0,w,t,true,-1,false,target.lit)
+   if(target.lit)paint.star(0,(-30+Math.sin(t*3)*3)*target.lit,14*target.lit,t)
    ctx.restore()
    return
   }
-  oval(0,4,w*.56,14,'#ffe58a55')
-  paint.pad(0,0,w,'target',t,false,target.kind)
-  paint.star(0,-30+Math.sin(t*3)*3,17,t)
+  island(target.stage,{x:0,y:0,w},t,!departing)
+  if(!departing)paint.star(0,-30+Math.sin(t*3)*3,inSpace(target.stage)?14:17,t)
   ctx.restore()
  }
  function hit(x,y,g,panel,options={}){
   const inside=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h
   if(panel==='hub')return sprint.menu(x,y)
   if(panel==='city'){
+   if(g.readIssue)return rescueActions(g,options.changing)[rescue.findIndex(inside)]?.[0]||null
    if(g.cityChosen&&!options.changing){
     if(inside(destination(g)?journeyButton:resume))return 'resumeCity'
     if(inside(challenge))return 'hub'
@@ -517,5 +600,5 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
   if(y>safe+78)return 'jump'
   return null
  }
- return {recovery,opening,draw,hit,summit,glimpse,lossPanel,gallery,overview,nowPlaying,drawHUD,skyLevel,makeTurnSky,drawTurnRoute,drawTurnHero,drawTurnPad,drawTurnDeparture,turnLayout}
+ return {recovery,opening,draw,hit,summit,glimpse,lossPanel,gallery,overview,nowPlaying,drawHUD,skyLevel,makeTurnSky,drawTurnRoute,drawTurnHero,drawTurnPad,drawOrbitStar,drawTurnDeparture,turnLayout}
 }

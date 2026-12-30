@@ -1,6 +1,6 @@
 {
-  "description": "星海歪歪塔 · A31.7 整体减负 · 999阶本地版",
-  "projectname": "rise-climb-a31-local",
+  "description": "星海歪歪塔 · A45.2 · 999 阶本地版",
+  "projectname": "rise-climb-999-A45.2",
   "compileType": "game",
   "appid": "wx3e3065ae28a94a11",
   "setting": {
@@ -28,26 +28,130 @@
   },
   "packOptions": {
     "ignore": [
-      {"type": "file", "value": "check.cjs"},
-      {"type": "file", "value": "README.md"},
-      {"type": "file", "value": "assets/io.jpg"},
-      {"type": "file", "value": "assets/europa.jpg"},
-      {"type": "file", "value": "assets/moon.jpg"},
-      {"type": "file", "value": "sounds/slip.wav"},
-      {"type": "file", "value": "sounds/launch.wav"},
-      {"type": "file", "value": "sounds/reward.wav"},
-      {"type": "file", "value": "sounds/arrival.wav"},
-      {"type": "file", "value": "sounds/chain.wav"},
-      {"type": "file", "value": "sounds/flight.wav"},
-      {"type": "file", "value": "sounds/flock.wav"},
-      {"type": "file", "value": "sounds/gift.wav"},
-      {"type": "file", "value": "sounds/over.wav"},
-      {"type": "file", "value": "sounds/revive.wav"},
-      {"type": "file", "value": "sounds/short.wav"},
-      {"type": "file", "value": "sounds/star.wav"},
-      {"type": "file", "value": "sounds/tension.wav"},
-      {"type": "file", "value": "sounds/welcome.wav"},
-      {"type": "file", "value": "sounds/reward.dat"}
+      {
+        "value": "check.cjs",
+        "type": "file"
+      },
+      {
+        "value": "README.md",
+        "type": "file"
+      },
+      {
+        "value": "assets/io.jpg",
+        "type": "file"
+      },
+      {
+        "value": "assets/europa.jpg",
+        "type": "file"
+      },
+      {
+        "value": "assets/moon.jpg",
+        "type": "file"
+      },
+      {
+        "value": "sounds/slip.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/launch.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/reward.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/arrival.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/chain.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/flight.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/flock.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/gift.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/over.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/revive.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/short.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/star.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/tension.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/welcome.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/reward.dat",
+        "type": "file"
+      },
+      {
+        "value": "sounds/charge.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/echo.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/land.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/perfect.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/snap.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/space-snap.wav",
+        "type": "file"
+      },
+      {
+        "value": "spaceway/height-test.js",
+        "type": "file"
+      },
+      {
+        "value": "spaceway/terrace.js",
+        "type": "file"
+      },
+      {
+        "value": "sounds/ring-rush.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/ring-ice.wav",
+        "type": "file"
+      },
+      {
+        "value": "sounds/ring-exit.wav",
+        "type": "file"
+      }
     ],
     "include": []
   },

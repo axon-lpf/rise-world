@@ -1,99 +1,94 @@
-// A single deck surface, shared by the Mars exit, the live target and
-// the pad under the player's feet. All measurements use route coordinates.
-const {cap}=require('./route')
-const art=require('./art')
-const ice='#97faff',cream='#fffce9',ink='#142644'
-const ease=t=>{t=cap(t);return t*t*(3-2*t)}
-module.exports=function orbitPad(c){
- const {star,oval,line,box,poly}=art(c)
- function shine(x,y,r,tint){
-  const g=c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,tint+'a8');g.addColorStop(1,tint+'00')
-  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
- }
- function arc(x,y,r,a,b,color,width){
-  c.beginPath();c.arc(x,y,r,a,b)
-  c.lineWidth=width;c.strokeStyle=color;c.stroke()
- }
- function pad(x,y,w,kind,target,t,age,perfect,load=0){
-  const a=w/2,vista=kind==='vista',comet=kind==='comet',spark=kind==='starlight'
-  const accent=spark?'#ffe492':comet?'#b8a7ff':ice
-  const phase=age<.7?Math.sin(Math.PI*age/.7):0
-  const pulse=perfect?phase:0
-  c.save();c.translate(x,y)
-  // Keep the lit rim inside the actual landing width.
-  const hull=c.createLinearGradient(0,3,0,24)
-  hull.addColorStop(0,target?'#b0712a':'#14678d')
-  hull.addColorStop(.47,'#233f60');hull.addColorStop(1,ink)
-  box(-a+4,0,w-8,22,9,ink)
-  box(-a+6,1,w-12,19,8,hull)
-  box(-a,-6,w,15,7,ink)
-  box(-a+2,-4,w-4,11,5,target?'#ffa93e':'#0cbcb9')
-  box(-a+2,-4,w-4,8,4,target?'#ffe089':'#6debd3')
-  line(-a+7,-2,a-7,-2,cream,1.8)
-  for(const sign of [-1,1]){
-   const u=sign*(a-10)
-   line(u,2,u-sign*6,2,target?'#ffa94c':'#2cc6b7',1.6)
-   const edge=sign*(a-13)
-   line(edge,13,sign*13,13,ink,4)
-   line(edge,13,sign*13,13,accent,1.3)
-   const dot=sign*(13+(a-26)*((t*.53+sign*.16+1)%1))
-   oval(dot,13,2.5,1.3,cream)
-   if(comet){
-    for(let i=0;i<2;i++){
-     const d=sign*(15+i*8)
-     line(d,10,d+sign*3,16,i?ice:'#e1ceff',2.5)
-    }
+// Local y=0 spans the full landing width, including breathing pads.
+const {cap,route,MAX_STAGE}=require('./route')
+const strata=require('./strata')
+module.exports=(c,decks)=>{
+ const {star,oval,line,poly}=require('./art')(c)
+ return (n,x,y,w,t,target,age,perfect,load)=>{
+  // The final jump lands on the same meadow that leads up to the garden.
+  const material=Math.min(n,MAX_STAGE-1)
+  const region=decks.region(material),[dark,mid,lit]=decks.palette(material)
+  const kind=route[n].kind,wind=region==='storm',sea=region==='sea'
+  const leaf=region==='grove',stone=region==='mars'||region==='rock'
+  const s=Math.sin(n*2.33),v=Math.cos(n*1.8),{k,h,d,edge,tip}=strata(n)
+  const fire=age<0?0:Math.sin(Math.PI*cap(age/(perfect?.53:.35))**.65)
+  c.save();c.translate(x,y);c.scale(w/100,Math.min(1,w/100))
+  const rock=c.createLinearGradient(-7,0,7,h)
+  rock.addColorStop(0,lit);rock.addColorStop(.44,mid);rock.addColorStop(1,dark)
+  poly([-50,0,-31,-6,18,-7,50,0,...edge],rock)
+  c.lineWidth=2;c.lineJoin='round';c.strokeStyle=dark;c.stroke()
+  c.save();c.clip()
+  const cut=tip*.45
+  poly([-51,0,-29,8,tip-9,h,-44,h],dark+'7d')
+  poly([cut-16,8,cut+4,10,tip,h,tip-12,h-4],lit+'68')
+  poly([cut+4,10,34,5,26,h,tip,h],dark+'88')
+  poly([31,24,34,5,48,0],lit+'a8')
+  if(stone||leaf){
+   for(let i=0;i<3;i++){
+    const a=12+i*7
+    poly([-50,a,-18,a+4*s,11,a-2,44,a+v*6,18,a+3,-6,a+2,-27,a+6],i===1?lit+'88':dark+'84')
    }
-  }
-  if(vista){
-   // Tiny night horizon and orbit on the observation decks.
-   oval(0,14,15,9,ink);oval(0,14,7,7,'#477aea')
-   oval(-1,12,6,4,'#5de7df')
-   c.save();c.translate(0,14);c.rotate(-.23);c.scale(1,.22)
-   arc(0,0,13,0,Math.PI*2,'#ffefbd',6);c.restore()
-   for(const s of [-1,1]){
-    const px=s*(a-11)
-    star(px,12,3.5+Math.sin(t*3+s),cream)
-    if(!target){
-     const u=(t*.32+(s<0?.5:0))%1
-     c.save();c.globalAlpha*=Math.sin(Math.PI*u)*.8
-     star(px-s*6*Math.sin(u*6),-10-34*u,3,ice);c.restore()
-    }
+   if(leaf)for(let j=-3;j<=3;j++){
+    oval(j*12,8+3*Math.sin(j*8+n),9,6,'#65b76b')
+    oval(j*12,6,8,4,lit)
    }
-  }else if(comet){
-   oval(0,14,11,9,ink)
-   for(let i=-1;i<=1;i++)line(-7,16+i*2,3,13+i,'#c4bcff',1.6)
-   oval(4,12,4,4,ice);oval(5,11,2.3,2.3,cream)
-  }else if(spark){
-   oval(0,13,10,10,ink)
-   shine(0,13,14,'#ffab3f')
-   star(0,13,7+Math.sin(t*4),cream)
-   for(const s of [-1,1])star(14*s,13,3,'#ffe393')
   }else{
-   poly([-8,13,0,6,8,13,0,20],ink)
-   poly([-4,13,0,9,4,13,0,17],target?'#ffcc57':ice)
-  }
-  const power=cap(.16+.53*load+.45*phase)
-  c.save();c.globalAlpha*=power
-  oval(0,22,w*.33,1.8,accent)
-  oval(0,24,w*.25,2,accent+'70')
-  c.restore()
-  if(spark&&pulse>0){
-   c.save();c.globalAlpha*=pulse
-   for(const sign of [-1,1]){
-    const k=ease(age/.45)
-    line(0,12,sign*(a-10)*k,12,cream,3)
-    for(let i=0;i<3;i++){
-     const p=ease((age-i*.05)/.51)
-     const sx=sign*((a-6)*p+i*6),sy=9-(14+i*10)*p
-     shine(sx,sy,13,'#ffbc41')
-     star(sx,sy,8-i*1.3,cream)
-    }
+   for(let j=0;j<4;j++){
+    const a=10+j*5,b=9*Math.sin(n+t*.65+j*.7)
+    c.beginPath();c.moveTo(-48,a-3)
+    c.bezierCurveTo(-15,a+b,10,a+7-b,48,a-6)
+    c.lineWidth=j===1?4:1.5;c.strokeStyle=j===1?lit+'96':'#fffdf49e';c.stroke()
    }
-   c.restore()
+   if(wind){
+    oval(18*s,19,11,4,'#be544b');oval(18*s,18,8,2.5,'#ffa66a')
+   }else for(let j=0;j<7;j++){
+    const a=Math.sin(n+j*13)*36,b=16+8*Math.cos(n+j*7),d=2+Math.cos(t*3+j)
+    if(sea)oval(a,b,d,d*.72,'#beffffa1')
+    else star(a,b,d,'#fffae7')
+   }
+  }
+  if(k===2){
+   poly([-30*d,15,-8*d,27,-16*d,37,-28*d,27],lit+'85')
+   poly([-8*d,27,14*d,19,tip,h,-5*d,h-9],dark+'99')
+   poly([-8*d,27,-4*d,39,tip,h],lit+'b0')
+  }else if(k===1){
+   poly([-36*d,9,8*d,12,tip,h,-4*d,23],dark+'88')
+   poly([8*d,12,24*d,16,tip,h],lit+'aa')
+  }else{
+   poly([-37*d,14,-21*d,h-2,tip,h,16*d,18,-12*d,20],dark+'99')
+   poly([-26*d,16,-12*d,20,-21*d,h-2],lit+'cc')
+  }
+  poly([-51,0,-10,7,50,0,27,10,-8,13,-40,8],dark+'88')
+  if(fire){
+   c.save();c.globalAlpha*=fire*.84;c.fillStyle='#ffbb53';c.fillRect(-50,0,100,h+1)
+   poly([tip-17,4,tip+8,3,tip,h],'#fff7b2');c.restore()
+  }
+  c.restore()
+  if(leaf)for(let j=-1;j<=1;j++){
+   const a=j*23,b=10+h*(j?.59:.82)+Math.cos(n+j)*3,d=a+Math.sin(t+j)*2
+   line(a,12,d,b,'#83cf81',1.5)
+   oval(d-3,b,4,2,'#b6ef87');oval(d+3,b-3,4,2,'#50ce96')
+   if(n===MAX_STAGE){
+    for(let i=0;i<5;i++)oval(d+Math.cos(i*1.257)*3,b+Math.sin(i*1.257)*3,2.4,2.4,j?'#fff7cd':'#ffb0c7')
+    oval(d,b,2,2,'#ffad31')
+   }else star(d,b+2,3,j?'#fff0ac':'#ffbad9')
+  }
+  poly([-50,0,-32,-6,-4,-5+2*s,18,-7,39,-4,50,0,34,7,-9,10,-35,6],lit)
+  poly([-50,0,-32,-6,18,-7,37,-3,4,-2,-10,2],'#ffffff7a')
+  if(target||fire){
+   c.save();if(!target)c.globalAlpha*=fire
+   poly([-50,0,-35,-3,38,-3,50,0,34,6,-9,9,-36,5],'#ffdd77')
+   poly([-50,0,-7,4,50,0,34,6,-9,9,-36,5],'#ef912c');c.restore()
+  }
+  line(-48,0,48,0,'#ffffef',2)
+  line(-34,5,-10,9,'#fffdf5cc',1)
+  for(const d of [-1,1])star(44*d,0,2+Math.sin(t*3+d)+5*fire+load*3,'#fffeda')
+  if(kind==='vista')star(0,15,4+fire*3,'#fffde0')
+  if(kind==='comet'){
+   line(-15,21,6,14,'#ffefffa8',2);star(6,14,4,'#ffffed')
+  }
+  if(kind==='starlight')for(const d of [-1,0,1]){
+   star(d*(11+13*fire),16-Math.abs(d)*2-fire*(22+12*d),d?3+fire*3:6+fire*4,'#fff5a8')
   }
   c.restore()
  }
- return pad
 }

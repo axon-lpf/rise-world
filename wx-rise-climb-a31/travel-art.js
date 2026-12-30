@@ -318,5 +318,5 @@ module.exports=function travelArt(c){
   scene(id,330,145,.5,1,1,true)
   c.restore()
  }
- return {live,marker,replay,badge}
+ return {live,marker,replay,badge,probe:t=>cruiser(t,'probePass')}
 }

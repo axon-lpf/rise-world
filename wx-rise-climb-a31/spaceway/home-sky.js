@@ -34,7 +34,7 @@ module.exports=function homeSky(c,screen,outer){
  }
  // The nearer edge of the first ring spreads out past the camera.
  function arch(n,t){
-	const p=span(n,824,887),strength=span(n,807,840)*(1-span(n,850,878))
+	const p=span(n,824,887),strength=span(n,807,840)*(1-span(n,845,850))
 	if(!strength)return
 	c.save();c.globalAlpha*=strength
 	c.translate(W*(.56+.19*p),H*(.37+.05*p));c.rotate(-.28)
@@ -55,8 +55,43 @@ module.exports=function homeSky(c,screen,outer){
 	}
 	c.restore()
  }
+ // Follow the actual distance travelled, so an ordinary approach, a leap
+ // and a pause all meet the same rim at the same place.
+ function crossing(n,t,j){
+  if(n<=837||n>=851)return
+  const u=span(n,837,847),rush=span(n,847,850),v=span(n,837,843)*(1-span(n,849.3,851))
+  const radius=W*(.22+.25*u+.74*rush),h=H*(.075+.099*u+.41*rush)
+  c.save()
+  c.translate(W*(.68-.15*u),H*(.264+.126*u+.18*rush))
+  c.rotate(-.36-.12*u)
+  const arc=(scale,color,width)=>{
+   c.beginPath();c.ellipse(0,0,radius*scale,h*scale,0,0,Math.PI*2)
+   c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  const g=c.createLinearGradient(-radius,0,radius,0)
+  ;['#79eaff','#d3bfff','#fff1c4','#ffe897','#ffac91'].forEach((s,i)=>g.addColorStop(i/4,s))
+  // Moving through the rim in steps separates the layers. A leap
+  // threads them together and stretches the departing sparks.
+  const burst=j?.step?Math.sin(Math.PI*j.age/j.duration)**2:0
+  const wave=span(n,847,848)*(1-span(n,849,850))*(1-burst)
+  c.globalAlpha=v*(.18+.12*burst);arc(1,g,18*k)
+  c.globalAlpha=v*.43;arc(.935-.23*wave,g,1.1*k);arc(1.085+.30*wave,g,2*k)
+  c.globalAlpha=v;arc(1,g,(1.6+2*rush)*k)
+  for(let i=0;i<92;i++){
+   const a=(i*.618034+t*.009+n*.023)*Math.PI*2,s=.915+.18*fract(i*.393)
+   const x=Math.cos(a)*radius*s,y=Math.sin(a)*h*s
+   c.globalAlpha=v*(.33+.55*fract(i*.372))
+   const tail=.025+.065*rush+.12*burst*u
+   line(x,y,x+Math.sin(a)*radius*tail,y-Math.cos(a)*h*tail,g,k*(i%4?.85:1.65))
+   if(i%7===0)star(x,y,k*(2+i%4),'#fff7de')
+  }
+  const theta=3.18+3.45*span(n,840,849.7)
+  const x=radius*Math.cos(theta),y=h*Math.sin(theta)
+  c.globalAlpha=v;glow(x,y,43*k,'#ffdf8bd9');star(x,y,10*k,'#fffbea')
+  c.restore()
+ }
  function aurora(n,t,x,y,r){
-	const curtain=span(n,939,950)
+	const curtain=span(n,939,950)*(1-.68*span(n,951,970))
 	if(!curtain)return
 	c.save();c.globalAlpha*=curtain
 	const u=(n-943)*.046+t*.32
@@ -130,6 +165,7 @@ module.exports=function homeSky(c,screen,outer){
 	glow(.83*W,.75*H,W*.92,'#fc986b84')
 	c.restore()
 	arch(n,t)
+	crossing(n,t,g?.phase==='air'?g.spaceway?.jump:null)
 	const localSky=g?.homeStyle?.sky
 	if(localSky&&n>980){
 	 c.save();c.globalAlpha*=span(n,980,999)*(.45+.55*end)
@@ -139,7 +175,8 @@ module.exports=function homeSky(c,screen,outer){
 	const reveal=span(n,802,824)
 	if(reveal){
 	 const pos=approach(n)
-	 const x=mix(W*pos.x,W/2,end),y=mix(H*pos.y,centre,end),r=mix(W*pos.r,finalR,end)
+	 const first=span(n,847,850)*(1-span(n,850,863))
+	 const x=mix(W*(pos.x+.085*first),W/2,end),y=mix(H*(pos.y+.047*first),centre,end),r=mix(W*pos.r*(1+.62*first),finalR,end)
 	 const trip=g&&active(g)
 	 const age=trip?.id==='ringLight'?g.time-trip.start:0
 	 const light=span(age,0,.5)*(1-span(age,length-.85,length))
@@ -149,19 +186,24 @@ module.exports=function homeSky(c,screen,outer){
 	 c.save();c.globalAlpha*=reveal
 	 glow(x,y,r*1.9+30*k,'#6ce7ff7f')
 	 const gain=span(n,876,900)
+   const j=g?.spaceway?.jump
+   const pass=g?.phase==='air'&&j?.glide==='moon'?Math.min(1,j.age/j.duration):0
 	 world(x,y,r,g?.homeSeed||1,n,t,light,false,gain&&g?()=>{
 		c.save();c.globalAlpha*=gain
 		const count=places.filter(stage=>g.peak>=stage).length
 		const fresh=g.peak===g.n&&places[count-1]===g.n
 		decor.lampMap(count,t,fresh?1.85*(count-1)/count+g.time-g.landed:4,-1,true)
 		c.restore()
-	 }:null)
+	 }:null,pass,n>917&&n<923?{
+    x:W*.264,y:H*.385+Math.sin(t*2)*2*k,
+    weight:span(n,917,919.7)*(1-span(n,920.3,923))
+   }:null)
 	 if(end&&g.memories?.crown){
 		c.save();c.translate(x+r*.71,y-r*.74);c.rotate(.46)
 		const scale=Math.min(k,r/90)
 		c.scale(scale,scale);decor.crown(0,t,end);c.restore()
 	 }
-	 c.globalAlpha*=1-span(n,840,881)
+	 c.globalAlpha*=1-span(n,840,850)
 	 star(x,y,(8+Math.sin(t*2)*2)*k,'#fffbd4')
 	 c.restore()
 	}

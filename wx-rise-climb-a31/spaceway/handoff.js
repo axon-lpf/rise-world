@@ -145,10 +145,10 @@ module.exports=function makeHandoff(ctx,screen,side,orbit,images,createLayer){
 		if(!deep)drawMist(actor,t,false)
 		const landing=project(entryPad.x,entryPad.z,camera,W,H)
 		const pad=blendPoint(sideScene.target,landing,turn)
+		if(deep)pad.stage=base
 		pad.w=mix(sideScene.target.w,W*.67*entryPad.width*landing.size,turn)
 		const padTurn=smooth((t- .18)/ .67)
 		if(deep){
-			pad.kind='vista'
 			if(t<.25)side.drawTurnPad(time,pad,sideScene.scale)
 			else{
 				pad.depth=.23+.77*smooth((t-.25)/.58)
@@ -179,25 +179,46 @@ module.exports=function makeHandoff(ctx,screen,side,orbit,images,createLayer){
 
 	function drawExit(game,time,scene){
 		const t=clamp(game.jump.age/game.jump.t)
-		const turn=smooth(t/.78)
+		const pass=game.jump.pass,course=require('./flights')(game.n)
+		const rear=course?.approach(game)
+		const age=pass?t*pass.total:game.jump.age
+		const turn=pass||rear?smooth(age/.22):smooth(t/.78)
 		const camera=pose(scene)
 		const standing=orbit.heroStand(camera)
-		const view=side.drawTurnDeparture(game,time)
+		const view=side.drawTurnDeparture(rear&&!pass?{...game,phase:'ready'}:game,time)
 		if(scene.belt&&turn<1){
 			terrain.drawTurnSky(scene,camera)
 			paint(1-turn,()=>ctx.drawImage(layer,0,0,W,H))
 		}
 		const press=game.jump.squeeze*(1-smooth(t/.19))
 		const drop=press*W*.095
-		// Align one departing platform with its side-view position. At touchdown
-		// it has the same opacity as the previous pad in the next frame.
 		const path=pathFor(scene)
 		const last=path[path.length-1]
+		// Both misses and hits leave the same full-sized island.
+		if(rear){
+			paint(1-smooth(age/.26),()=>{
+				ctx.translate(0,drop)
+				orbit.drawPad(last,camera,scene,null,game)
+			})
+			paint(1-smooth(age/.19),()=>side.drawOrbitStar(time,view.target,view.scale))
+			course.draw(ctx,screen,game,time,side,orbit,scene,camera,standing,view)
+			side.drawHUD(game)
+			return
+		}
 		const start=project(last.x,last.z,camera,W,H)
 		const pad=blendPoint(start,view.here,turn)
+		pad.stage=game.n
 		pad.y+=drop
 		pad.w=mix(W*.67*last.width*start.size,view.here.w,turn)
 		pad.depth=1-.78*smooth((t-.09)/.55)
+		if(pass){
+			paint(1-smooth(age/.26),()=>orbit.drawExitPad(scene,camera,pad))
+			paint(.58*smooth((age-pass.end)/.53),()=>side.drawTurnPad(time,pad,view.scale,true))
+			paint(1-smooth(age/.19)+smooth((age-pass.end+.12)/.32),()=>side.drawTurnPad(time,view.target,view.scale))
+			course.draw(ctx,screen,game,time,side,orbit,scene,camera,standing,view)
+			side.drawHUD(game)
+			return
+		}
 		if(t<.64)orbit.drawExitPad(scene,camera,pad)
 		else paint(1-.42*smooth((t-.64)/.36),()=>side.drawTurnPad(time,pad,view.scale,true))
 		side.drawTurnPad(time,view.target,view.scale)

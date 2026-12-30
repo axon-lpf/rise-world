@@ -37,14 +37,16 @@ module.exports=(ctx,{W,safe,capsule},light)=>{
      box(stacked?10:66,by-11,68,22,11,'#10294ace')
      label('再落 '+left+' 次',stacked?44:100,by,12,'#ffcbce')
     }
-    if(g.reward?.leap&&age<.86&&require('./rail').ready(g)){
+    const scored=g.reward?.gain&&g.rail===3&&require('./rail').ready(g)
+    const life=g.reward?.leap ? .86 : .52
+    if(scored&&age<life){
      const x=stacked?W/2:sx-score.length*5-68
-     ctx.save();ctx.globalAlpha*=Math.min(1,(.86-age)/.22)
+     ctx.save();ctx.globalAlpha*=Math.min(1,(life-age)/.16)
      box(x-42,by-13,84,26,13,'#50314bee')
      label('本跳 +'+g.reward.gain,x,by,14,'#ffdf83')
      ctx.restore()
     }
-    if(g.reward?.windRide||g.reward?.golden||require('./lucky').kind(g)===2){
+    else if(g.reward?.windRide||g.reward?.golden||require('./lucky').kind(g)===2){
      const note=require('./rewards').notice(g)
      if(note?.kind==='bank'){
       ctx.globalAlpha*=Math.max(0,Math.min(1,(1.22-age)/.28))

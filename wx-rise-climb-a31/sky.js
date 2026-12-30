@@ -17,6 +17,10 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
  const outer=require('./spaceway/outer-sky')(c,W,H,images)
  const home=require('./spaceway/home-sky')(c,screen,outer)
  const wonder=require('./wonder').make(c,W,H)
+ const ice=require('./ice-sky')(c)
+ const craft=require('./travel-art')(c)
+ const horizon=Math.min(W/390,H/805)
+ const quiet=g=>g?.phase ? .78+.22*require('./skymood').focus(g) : 1
  const k=W/390
  const texture=(img,x,y,r,fallback,alpha=1)=>{
   c.save();c.globalAlpha=alpha
@@ -184,44 +188,69 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
    c.restore()
   }
  }
- const comet=(n,t)=>{
-  const p=ease((n-316)/54),x=W*(.12+.72*((t*.08)%1)),y=H*(.18+.32*p+Math.sin(t)*.04)
-  c.save();c.globalAlpha=ease((n-316)/7)*(.28+.68*ease((n-320)/30))*(1-ease((n-372)/10))
-  for(let i=0;i<2;i++){
-   line(x-i*28*k,y-i*10*k,x-86*k-i*28*k,y-28*k-i*10*k,'#fff2c5',3-i)
-   star(x-i*28*k,y-i*10*k,7-i*2,'#fff9d7')
-  }
+ const comet=(n,t,game)=>{
+  const near=ease((n-321)/39),out=ease((n-360)/20)
+  const x=W*(.16+.32*near+.64*out+.016*Math.sin(t*.34))
+  const y=H*(.24+.063*near-.089*ease((n-360)/10))+.01*H*Math.sin(t*.43)+Math.max(0,650-H)*.12*near
+  const r=horizon*(.19+.94*near-.84*out)
+  c.save()
+  c.globalAlpha=ease((n-316)/7)*(.33+.67*near)*(1-out)*quiet(game)
+  c.translate(x,y);c.rotate(.12-out*.26);c.scale(r,r);ice.comet(t)
   c.restore()
  }
- const iceMoon=(n,t)=>{
-  const p=ease((n-451)/19),x=W*(.23+.37*p),y=H*(.37+.035*Math.sin(t*.42)),r=W*(.07+.08*p)
+ const iceMoon=(n,t,game)=>{
+  const p=ease((n-451)/19),x=W*(.23+.37*p),y=H*(.33+.01*Math.sin(t*.42)),r=horizon*(27+31*p)
   const alpha=ease((n-451)/10)*(1-ease((n-468)/8))
   texture(images.enceladus,x,y,r,()=>oval(x,y,r,r,'#dbeaff'),alpha)
-  c.save();c.globalAlpha=.6*alpha
-  for(let i=0;i<5;i++)line(x-r*1.7+i*5*k,y+r*1.4,x-r*.5+i*5*k,y+r*.35,'#bce7ff',1.3)
+  c.save();c.globalAlpha=alpha*quiet(game)
+  c.translate(x,y)
+  ice.jets(t,r)
   c.restore()
  }
- const uranus=(n,t)=>{
-  const p=ease((n-468)/32),leave=ease((n-501)/25)
-  const x=W*(.66-.1*p-.34*leave),y=H*(.43+.06*p+.29*leave),r=W*(.14+.15*p-.24*leave)
-  c.save();c.globalAlpha=ease((n-470)/15)*(1-leave);c.translate(x,y);c.rotate(.18);oval(0,0,r*1.8,r*.16,'#a6ebf47a');c.restore()
-  texture(images.uranus,x,y,r,()=>oval(x,y,r,r,'#72cfd0'),ease((n-472)/18)*(1-leave))
- }
  const aurora=(n,t)=>{
-  const p=ease((n-508)/35)
-  c.save();c.globalAlpha=ease((n-508)/7)*(.25+.6*p)*(1-ease((n-553)/13))
-  for(let i=0;i<5;i++){
-   c.beginPath();c.strokeStyle=i%2?'#73f5dd':'#b28cff';c.lineWidth=3*k
-   c.moveTo(W*(.05+i*.18),H*(.45+i*.03))
-   c.quadraticCurveTo(W*(.3+i*.1),H*(.22+.05*Math.sin(t+i)),W*(.7+i*.04),H*(.42+i*.03))
-   c.stroke()
+  const p=ease((n-500)/20),fade=(.24+.76*p)*ease((n-499)/4)*(1-ease((n-541)/25))
+  // Ribbons are highest over the landing lane. Keep the lower sky clear.
+  c.save()
+  for(let i=0;i<2;i++){
+   const tint=i?'#64ffce':'#ac89ff',h=H*(.248+.066*i),a=t*.54+i*2
+   const edge=u=>h+H*(.036*Math.sin(u*5+a*.67)+.019*Math.sin(u*9+a)-.042*(u-.5))
+   const gradient=c.createLinearGradient(0,h-.146*H,0,h+.03*H)
+   gradient.addColorStop(0,tint+'00');gradient.addColorStop(.68,tint+'62');gradient.addColorStop(1,tint+'c8')
+   c.globalAlpha=fade*.67
+   c.beginPath();c.moveTo(0,edge(0))
+   for(let j=1;j<=64;j++)c.lineTo(W*j/64,edge(j/64))
+   c.strokeStyle=tint+'18';c.lineWidth=10*k;c.stroke()
+   c.strokeStyle=tint+'94';c.lineWidth=1.4*k;c.stroke()
+   c.lineTo(W,h-.15*H);c.lineTo(0,h-.15*H);c.closePath();c.fillStyle=gradient;c.fill()
+   for(let j=0;j<70;j++){
+    const x=W*j/69,y=edge(j/69),height=H*(.05+.086*Math.sin(j*.13+a)**2)
+    c.globalAlpha=fade*(.04+.22*Math.sin(j*2.41+a)**2)
+    line(x,y,x+W*.035,y-height,gradient,4*k)
+   }
   }
+  c.restore()
+ }
+ const miranda=(n,t)=>{
+  const p=cap((n-534)/15),weight=ease((n-534)/6)*(1-ease((n-541)/8))
+  const y=Math.max(H*(.316-.024*p),(screen.safe||0)+150+24*horizon)
+  c.save()
+  c.globalAlpha=weight
+  c.translate(W*.5,Math.min(y,H*.34));c.scale(W/390,horizon)
+  ice.cliff(t,p)
   c.restore()
  }
  const probe=(n,t,game)=>{
-  const p=ease((n-534)/42),x=W*(.15+.65*((t*.06)%1)),y=H*(.22+.22*p)
-  c.save();c.globalAlpha=(.35+.55*p)*(game?require('./skymood').focus(game):1)
-  line(x-24*k,y,x+24*k,y,'#e9d28b',2);line(x,y-10*k,x,y+10*k,'#e9d28b',2);oval(x,y,6*k,4*k,'#ffd479')
+  const p=ease((n-546)/33),pulse=(t*.59)%1
+  const x=W*(.05+.94*p),y=H*(.25+.079*Math.sin(Math.PI*p)+.009*Math.sin(t*.78))
+  const r=horizon*(.26+.66*Math.sin(Math.PI*p))
+  c.save()
+  c.globalAlpha=ease((n-546)/9)*(1-ease((n-567)/12))*quiet(game)
+  c.translate(x,y);c.rotate(.19-.47*p);c.scale(r,r)
+  craft.probe(t)
+  c.rotate(.43*Math.sin(t*1.6))
+  c.globalAlpha*=.8*Math.sin(Math.PI*pulse)
+  c.beginPath();c.arc(0,-35,5+18*pulse,-2.17,-.97)
+  c.strokeStyle='#8bf5ff';c.lineWidth=1.5;c.stroke()
   c.restore()
  }
  return function draw(n,t,age,flying=false,cloudStrength=1,game){
@@ -265,19 +294,33 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
   if(n>=108&&n<175)moon(n,t)
   if(n>=226&&n<282)asteroid(n,t)
   if(n>=300&&n<328){
-   const exit=ease((n-314)/14)
-   c.save();c.translate(0,H*.59*exit);c.globalAlpha=1-exit
-   jovian(c,W,H,images,1,t,(n-300)/20)
+   const placement=require('./spaceway/jupiter').placement(game,n,W,H)
+   const exit=placement?0:ease((n-314)/14)
+   c.save();c.translate(0,H*.59*exit);c.globalAlpha=placement?.opacity??1-exit
+   if(c.globalAlpha>0)jovian(c,W,H,images,1,t,(n-300)/20,placement)
    c.restore()
   }
   else if(n>=268&&n<300)jupiter(n,t)
-  if(n>=316&&n<382)comet(n,t)
-  if(n>=368&&n<462)rings(n,t,null,ease((n-368)/14)*(1-ease((n-450)/12)))
-  if(n>451&&n<476)iceMoon(n,t)
-  if(n>=468&&n<526)uranus(n,t)
-  if(n>=508&&n<566)aurora(n,t)
-  if(n>=534&&n<580)probe(n,t,game)
+  if(n>=300&&n<382&&game&&!game.sprint&&!game.daily){
+   const flyby=require('./spaceway/jupiter')
+   const j=game.jump,p=j?.pass
+   const show=game.n>300?1:p?ease((j.age/j.t*p.total-p.end)/.5):0
+   if(show&&flyby.mode!=='off'){
+    const u=ease((n-301)/69),v=ease((n-370)/29)
+    c.save();c.globalAlpha=show
+    const a=flyby.mode==='wake'?1-ease((n-310)/15):0
+    require('./spaceway/ring-sky').saturn(c,W*(.813-.123*u-.17*v-.042*a),H*(.22+.125*u-.045*v+.026*a),W*(.026+.010*u+.16*v+.022*a),.37,-.34,t)
+    c.restore()
+   }
+  }
+  if(n>=316&&n<380)comet(n,t,game)
+  if(n>=368&&n<458)rings(n,t,null,ease((n-368)/14)*(1-ease((n-450)/8)))
+  if(n>451&&n<476)iceMoon(n,t,game)
+  if(n>=468&&n<526)require('./spaceway/uranus').sky(c,W,H,images.uranus,n,t,game)
+  if(n>=499&&n<566)aurora(n,t)
+  if(n>534&&n<549)miranda(n,t)
   if(n>=552)outer(n,t,null,ease((n-552)/28))
+  if(n>546&&n<579)probe(n,t,game)
  }
 }
 module.exports.earthPlacement=earthPlacement

@@ -1,5 +1,4 @@
-// The route always has an accompaniment. Ten consecutive landings add
-// the current theme to the collection, including on later region changes.
+// Listening on a pad is independent of earning the track for the album.
 const themes=[
  {start:0,   file:'city',  title:'清晨出发'},
  {start:52,  file:'cloud', title:'云端来信'},
@@ -13,6 +12,12 @@ const themes=[
 ]
 const tracks=[...themes,{file:'reward',title:'星海乐章'}]
 const region=n=>themes.reduce((zone,s,i)=>s.start<=n?i:zone,0)
+// Use different passages when several landmarks share a theme.
+const excerpts={10:0,52:0,100:0,120:0,180:0,240:0,300:8,420:18,500:28,600:0,740:0,780:8,900:0,999:8}
+function excerpt(g){
+ if(g.n===755&&g.rift?.deep)return 0
+ return excerpts[g.n]
+}
 // Save slots are stable across releases. Home was slot 6 before the two
 // new regions arrived. Only the gallery uses the on-screen travel order.
 const slots=[0,1,2,3,4,5,7,8,6]
@@ -36,4 +41,4 @@ function restore(g,d){
   g.musicUnlocked=1
  }
 }
-module.exports={tracks,region,savedMask,collect,restore}
+module.exports={tracks,region,savedMask,collect,restore,excerpt}

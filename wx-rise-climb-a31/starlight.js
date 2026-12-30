@@ -25,6 +25,34 @@ module.exports=function starlight(c,{W,H,safe}){
   c.restore()
  }
  function sky(g){
+  if(g?.n>=350&&g.n<371||g?.n>=456&&g.n<472||g?.n>=535&&g.n<575){
+   const n=g.n
+   const near=(start,end)=>ease((n-start)/5)*(1-ease((n-end+5)/5))
+   const dim=Math.max(near(350,371),near(456,472),near(533,575))
+   c.save();c.globalAlpha*=1-.84*dim
+   skyEffects(g)
+   c.restore()
+   return
+  }
+  // Keep the combo trail above Titan, including through the side-view turn.
+  if(g?.n===499&&g.phase==='air'&&g.jump?.tilt!=null){
+   c.save();c.globalAlpha*=1-.94*ease(g.jump.tilt/.38)
+   skyEffects(g)
+   c.restore()
+  }else if(g?.n>=500&&g.n<535){
+   c.save();c.globalAlpha*=.35+.65*ease((g.n-524)/11)
+   skyEffects(g)
+   c.restore()
+  }else if(g?.n>=420&&g.n<456){
+   const high=1-ease((g.n-445)/11)
+   c.save()
+   c.scale(1,1-.37*high)
+   c.globalAlpha*=1-.59*high
+   skyEffects(g)
+   c.restore()
+  }else skyEffects(g)
+ }
+ function skyEffects(g){
   if(g?.n>=990)return
   const e=g?.skyEvent
   // Share the sky with journey events. Never stack two full celebrations.
@@ -41,6 +69,17 @@ module.exports=function starlight(c,{W,H,safe}){
   if(t<=0||t>=e.duration)return
   const power=ease(t/.34)*ease((e.duration-t)/.86)
   c.save()
+  if(g.n>=300&&g.n<306&&e.kind==='crown'&&e.repeat){
+   if(require('./spaceway/flights')(g.n)?.rear(g)){c.restore();return}
+   const body=require('./spaceway/jupiter').placement(g,g.n,W,H)
+   if(body){
+    if(g.jump?.pass?.rear)c.globalAlpha*=1-ease((body.r/W-.39)/.22)
+    const size=body.r/(W*.372)
+    c.translate(body.x,body.y)
+    c.scale(size,size)
+    c.translate(-W*.5,-H*.27)
+   }
+  }
   c.globalAlpha*=power
   if(e.kind==='shower')shower(t)
   else if(e.kind==='aurora'){
@@ -51,7 +90,10 @@ module.exports=function starlight(c,{W,H,safe}){
    c.globalAlpha*=1-.21*high
    aurora(t)
   }
-  else halo(t,e.kind==='crown',e.repeat)
+  else if(e.repeat&&(g.n>=420&&g.n<423||g.n>=500&&g.n<503)){
+   // The sky already marks the crossing. Retain just the glints.
+   for(let i=0;i<9;i++)star(W*(.095+i*.1),H*(.39+.061*Math.sin(i*2+t)),k*(2+i%4),'#c7fcff')
+  }else halo(t,e.kind==='crown',e.repeat)
   c.restore()
  }
  function shower(t){

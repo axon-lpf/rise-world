@@ -1,17 +1,18 @@
 const cache=new Map()
+const rgb=(a,b,t)=>[16,8,0].map(j=>Math.round((a>>j&255)*(1-t)+(b>>j&255)*t))
+const color=s=>parseInt(s.slice(1),16)
 function shades(p){
  const key=p[0]+p[1]
  if(!cache.has(key)){
-  const a=parseInt(p[0].slice(1),16),b=parseInt(p[1].slice(1),16)
-  cache.set(key,[1,.38,.69,.2,.88,.32,0,.54].map(f=>'#'+[16,8,0].map(j=>Math.round((a>>j&255)*(1-f)+(b>>j&255)*f).toString(16).padStart(2,'0')).join('')))
+  const a=color(p[0]),b=color(p[1])
+  cache.set(key,[1,.38,.69,.2,.88,.32,0,.54].map(f=>'#'+rgb(a,b,f).map(v=>v.toString(16).padStart(2,'0')).join('')))
  }
  return cache.get(key)
 }
 function fade(from,to,f){
  if(!f)return from
  if(f>=1)return to
- const a=parseInt(from.slice(1),16),b=parseInt(to.slice(1),16)
- return 'rgb('+[16,8,0].map(j=>Math.round((a>>j&255)*(1-f)+(b>>j&255)*f)).join(',')+')'
+ return 'rgb('+rgb(color(from),color(to),f)+')'
 }
 // The ledge follows the projected rim. Keep the centre line intact at both ends.
 module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,palette,target,region,distant=false){
@@ -25,15 +26,10 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  const mix=(a,b,f)=>a+(b-a)*f
  const along=(a,b,r,dy=0)=>[mix(a[0],b[0],r),mix(a[1],b[1],r)+u*dy]
  const L=at(8),R=at(15),A=at(11),B=at(12)
- const rim=[L,at(9,0,1),along(A,B,.18),along(A,B,.29,1.6),along(A,B,.36),along(A,B,.65),along(A,B,.84,-.6),at(14,-1),R]
- if(natural){
-  rim[1]=at(9,1,-1.4)
-  rim[2]=along(A,B,.13+.05*s,-1.2)
-  rim[3]=along(A,B,.28+.06*s,2.4)
-  rim[5]=along(A,B,.62+.04*s,1.6)
-  rim[6]=along(A,B,.85,-2.5)
-  rim[7]=at(14,-.8,1)
- }
+ const front=(f,h)=>along(A,B,f,h)
+ const rim=natural?
+  [L,at(9,1,-1.4),front(.13+.05*s,-1.2),front(.28+.06*s,2.4),front(.36),front(.62+.04*s,1.6),front(.85,-2.5),at(14,-.8,1),R]:
+  [L,at(9,0,1),front(.18),front(.29,1.6),front(.36),front(.65),front(.84,-.6),at(14,-1),R]
  const back=[at(0),at(2),along(at(3),at(4),.23,1),along(at(3),at(4),.51),at(5),at(7)]
  function path(ps){
   c.beginPath();c.moveTo(...ps[0])
@@ -64,7 +60,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
   const f=hit*(1-depth*.32)*Math.min(1,Math.max(0,(age-depth*.12)*22))
   let col=tones[k]
   if(f){
-   const a=parseInt(col.slice(1),16),b=[0xffdf83,0xd98424,0xf5a837,0xb96117,0xffca54,0xc67a22,0x89431a,0xe7972c][k]
+   const a=color(col),b=[0xffdf83,0xd98424,0xf5a837,0xb96117,0xffca54,0xc67a22,0x89431a,0xe7972c][k]
    col='rgb('+[16,8,0].map(j=>Math.round(mix(a>>j&255,b>>j&255,f))).join(',')+')'
   }
   face(col,...pts)
@@ -217,6 +213,7 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
  c.restore();c.restore()
  path(surface)
 }
+module.exports.fade=fade
 
 
 

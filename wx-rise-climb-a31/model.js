@@ -11,6 +11,7 @@ const {style}=require('./home-style')
 function trial(mode,base=0,city=0,cityChosen=0){
  const start=route[base]
  return {
+  sling:false,beam:false,lightTap:null,
   mode,continued:false,carry:null,legacyWin:0,starBest:0,bestRoute:0,rift:null,relays:{},riftExit:0,riftSeen:false,flights:[],railBonus:0,rail:0,remote:false,sparks:0,ripple:0,threadBest:0,scarf:0,ribbon:null,luck:0,luckyPoints:0,meteors:0,alt:false,prizes:0,rainAt:null,flare:0,extra:0,wonder:null,retryAt:-1,missPower:null,peak:base,n:base,phase:'ready',time:0,x:start.x,from:base,city,cityChosen,hold:null,jump:null,zone:windowFor(base,start.x),
   pressAt:-10,briefTapAt:-10,tickAt:-10,notch:0,revivedAt:-10,encounter:null,
   landed:-10,departed:-10,stars:0,combo:0,perfect:0,best:0,record:0,hearts:0,success:0,
@@ -100,9 +101,11 @@ function land(g,sfx){
  g.extra+=bonus
  const meteor=j.meteor
  if(meteor)g.meteors|=meteor.bit
- const golden=j.perfect&&require('./lucky').kind(g,g.n-1)===2
- const prize=golden?2:meteor?meteor.bonus:j.prize||0
- if(golden||meteor?.shower)g.luckyPoints+=prize
+ // The hidden lucky tag must not replace the posted far-island prize.
+ // Keep separately earned meteor points in their own save ledger.
+ const golden=!j.alt&&j.perfect&&require('./lucky').kind(g,g.n-1)===2
+ const prize=j.alt?j.prize+(meteor?.bonus||0):golden?2:meteor?meteor.bonus:j.prize||0
+ if(golden||meteor?.shower)g.luckyPoints+=golden?2:meteor.bonus
  g.prizes+=prize
  const distance=j.leap?4*(j.leap-1):0
  g.railBonus=(g.railBonus||0)+distance
@@ -155,7 +158,7 @@ function tick(g,dt,sfx,flightRate=1){
 }
 function miss(g){
  g.sparks=g.ripple=g.flare=0
- g.phase='lost';g.rail=0;g.remote=false
+ g.phase='lost';g.rail=0;g.remote=false;g.sling=false;g.beam=false;g.lightTap=null
  g.skyEvent=null
  if(g.trip)g.trip.ended=true
  g.misses++

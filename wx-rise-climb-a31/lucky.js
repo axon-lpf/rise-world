@@ -28,22 +28,24 @@ function make(c,W,H){
  const colors=['#ff6398','#ffa544','#ffe961','#5befbb','#66dfff','#9674ff']
  const titles=['星鲸同行','彩虹之桥','下跳完美 +2','迷路的飞船',null,'流星雨 · 接住 +2']
  const pi=Math.PI,sin=Math.sin,S=Math.min(W/390,H/775)
- function pad(g,x,y,w,target=false){
+ function pad(g,x,y,w,target=false,fragment=false){
   const k=kind(g)
   if(k!==1&&k!==2)return
   const grad=c.createLinearGradient(x-w/2,0,x+w/2,0)
   colors.forEach((v,i)=>grad.addColorStop(i/5,k===1?v:['#ffa825','#fff79e'][i%2]))
-  box(x-w/2,y,w,10,5,grad)
+  if(fragment)poly([x-w/2,y,x-w*.35,y-3,x+w*.35,y-3,x+w/2,y,x+w*.32,y+6,x-5,y+9,x-w*.32,y+6],grad)
+  else box(x-w/2,y,w,10,5,grad)
   line(x-w/2+4,y+2,x+w/2-4,y+2,'#ffffff99')
   star(x+w*(.4*sin(g.time*3)),y+4,7,'white')
   if(target&&goldTag(g)&&g.phase==='ready'&&g.hold===null){
+   if(fragment)y+=16
    const u=Math.max(55,Math.min(335,x))
    box(u-47,y+32,94,25,12,'#422751f5')
    star(u-33,y+44,7,'#ffdf83')
    label('完美多 2 分',u+9,y+44,13,'#fff3b3')
   }
  }
- function sky(g){
+ function sky(g,defer=false){
   const k=kind(g)
   if(k<0)return
   const j=windows[g.n].j,t=g.time,f=g.phase==='air'?Math.min(1,g.jump.age/g.jump.t):0
@@ -111,14 +113,20 @@ function make(c,W,H){
   }
   if(k<4)for(let i=0;i<13;i++)star(-169+28*i,53*sin(i*7+t),5+3*sin(i+t*5),i%2?'white':'#fff59e')
   c.restore()
+  if(!defer)badge(g)
+ }
+ function badge(g){
+  const k=kind(g)
+  if(k<0)return
+  const j=windows[g.n].j
   if(g.n>=990||k===5||g.daily||g.sprint||g.hold!=null)return
   // Keep the rule on approach, then let the landing total speak alone.
   if(goldTag(g))return
   if(k===2&&(g.phase!=='ready'||g.reward&&g.time-g.landed<.72))return
-  const y=H*.81
+  const y=H*(require('./spaceway/flights')(g.n)?.rear(g)?.865:.81)
   box(W/2-94,y-15,188,30,15,'#172958da')
   label(k===4?mood.party(g.n):k===1&&g.n>=100?'极光之桥':titles[k],W/2-22,y,14,'#fff7cf')
   for(let i=0;i<3;i++)star(W/2+46+i*15,y,i===j?7:5,i<=j?'#ffde65':'#ffffff60')
  }
- return {sky,pad,goldTag}
+ return {sky,pad,goldTag,badge}
 }

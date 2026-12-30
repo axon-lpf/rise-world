@@ -131,26 +131,49 @@ function makeWorld(c){
   rim(98.6,2.97,5.92,'#fff9d8',2.7)
   c.restore()
  }
- return function world(x,y,r,seed,n,t,signal=0,tiny=false,lights){
+ return function world(x,y,r,seed,n,t,signal=0,tiny=false,lights,pass=0,guide){
   const ringIn=.34*span(n,894,900)+.66*span(n,923,935),moon=span(n,908,920)
   c.save();c.translate(x,y);c.scale(r/100,r/100)
   halo(0,0,158,'#28e2ffbe')
   const angle=2.7+(n-920)*.049+t*.095
   function satellite(){
-   const dx=Math.cos(angle)*132,dy=Math.sin(angle)*75+dx*.25
-    c.save();c.translate(dx,dy);c.scale(moon,moon)
+   const focus=guide?.weight||0
+   const ax=Math.cos(angle)*132,ay=Math.sin(angle)*75+ax*.25
+   const dx=ax*(1-focus)+(focus?(guide.x-x)*100/r*focus:0)
+   const dy=ay*(1-focus)+(focus?(guide.y-y)*100/r*focus:0)
+    const f=Math.sin(pass*Math.PI)**2,swirl=Math.sin(pass*2*Math.PI)
+    const scale=moon*(1+3.8*f+1.36*focus*(1-f))
+    c.save();c.translate(dx+(172-dx)*f-71*swirl*f,dy+(212-dy)*f+95*swirl*f);c.scale(scale,scale)
     halo(0,0,29,'#ffc470ab')
     const v=c.createRadialGradient(-6,-7,0,-6,-7,22)
     v.addColorStop(0,'#ffffdc');v.addColorStop(.56,'#ffc489');v.addColorStop(1,'#75468c')
-    oval(0,0,12,12,v);oval(3,1,3,2,'#9e678977');oval(-4,6,2,1.4,'#9e678967')
+    oval(0,0,12,12,v)
+    if(pass||focus){
+     c.save()
+     c.beginPath();c.arc(0,0,12,0,tau);c.clip()
+     c.globalAlpha*=Math.min(1,f*3+focus)
+     oval(4,3,12,12,'#824884')
+     oval(-3,-3,13.6,13.6,'#d6856d')
+     oval(-5,-5,13.8,13.8,'#ffc681')
+     oval(-6,-6,10,10,'#ffe19c')
+     for(const [a,b,q] of [[2,1,2.6],[-6,-3,1.4],[5,-6,.9],[-3,5,1.7],[1,-5,.65],[3,6,.55],[-7,2,.6]]){
+      const u=a+swirl*2
+      oval(u,b+.4,q,q*.83,'#ffeaac9c')
+      oval(u,b,q,q*.83,'#99486590')
+      oval(u-.2,b+.3,q*.74,q*.43,'#ffce8c85')
+     }
+     rim(11.75,2.98,5.55,'#fffad2',.56)
+     c.restore()
+    }else {oval(3,1,3,2,'#9e678977');oval(-4,6,2,1.4,'#9e678967')}
     c.restore()
   }
-  if(moon&&!tiny&&Math.sin(angle)<0)satellite()
+  const behind=!(guide?.weight>.45)&&Math.sin(angle)<0&&(pass<.07||pass>.93)
+  if(moon&&!tiny&&behind)satellite()
   ring(false,t,ringIn,signal,tiny)
   globe(seed,n,t,tiny)
   if(lights)lights()
   ring(true,t,ringIn,signal,tiny)
-  if(moon&&!tiny&&Math.sin(angle)>=0)satellite()
+  if(moon&&!tiny&&!behind)satellite()
   c.restore()
  }
 }

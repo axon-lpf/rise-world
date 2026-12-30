@@ -25,7 +25,9 @@ function award(g,peak){
 function suit(c,img){
  const i=worn.get(c)
  if(!i||!img?.width||typeof wx==='undefined'||!wx.createOffscreenCanvas)return img
- if(cache.img===img&&cache.i===i)return cache.layer
+ // A bank can use both views of the suit within one frame.
+ const saved=cache.get(img)
+ if(saved?.i===i)return saved.layer
  try{
   const width=img.width,height=img.height
   const layer=wx.createOffscreenCanvas({type:'2d',width,height}),ctx=layer.getContext('2d')
@@ -36,9 +38,9 @@ function suit(c,img){
    const col=parseInt(silk[i][0].slice(1),16),shade=a[p]/255
    for(let j=0;j<3;j++)a[p+j]=((col>>(16-j*8))&255)*shade
   }
-  ctx.putImageData(frame,0,0);cache={img,i,layer}
+  ctx.putImageData(frame,0,0);cache.set(img,{i,layer})
   return layer
- }catch(e){cache={img,i,layer:img};return img}
+ }catch(e){cache.set(img,{i,layer:img});return img}
 }
-let cache={}
+const cache=new WeakMap()
 module.exports={names,goals,silk,worn,available,restore,award,suit}

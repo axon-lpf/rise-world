@@ -73,7 +73,7 @@ function saturn(c,x,y,r,tilt,angle,time){
  c.restore()
 }
 
-function titan(c,x,y,r,img){
+function titan(c,x,y,r,img,light){
  const haze=c.createRadialGradient(x,y,r*.89,x,y,r*1.36)
  haze.addColorStop(0,'#ffdc8cb0');haze.addColorStop(.47,'#ffac603f');haze.addColorStop(1,'#fc977200')
  c.fillStyle=haze;c.fillRect(x-r*1.37,y-r*1.37,2.74*r,2.74*r)
@@ -83,11 +83,20 @@ function titan(c,x,y,r,img){
  const shadow=c.createRadialGradient(x-.53*r,y-.39*r,0,x-.58*r,y-.39*r,r*1.58)
  shadow.addColorStop(0,'#ffe5a372');shadow.addColorStop(.56,'#e3964120');shadow.addColorStop(1,'#1c133ecb')
  c.fillStyle=shadow;c.fillRect(x-r,y-r,2*r,2*r)
+ // Only the sun-facing limb catches the light as the haze clears.
+ c.globalAlpha*=light
+ const rim=c.createRadialGradient(x+r*.024,y+r*.02,r*.82,x+r*.024,y+r*.02,r*1.04)
+ rim.addColorStop(0,'#ffb84600');rim.addColorStop(.62,'#ffd27a3d');rim.addColorStop(1,'#ffe6aca9')
+ c.fillStyle=rim;c.fillRect(x-r,y-r,2*r,2*r)
+ c.beginPath();c.arc(x,y,r*.976,3.32,4.94)
+ c.strokeStyle='#fff3c8ab';c.lineWidth=r*.024;c.stroke()
  c.restore()
 }
 
-module.exports=function ringSky(c,W,H,images){
+module.exports=function ringSky(c,W,H,images,bottom=0){
  const{star,poly,line}=art(c),k=W/390
+ // Keep the receding disc clear of the charge meter on inset displays.
+ const deckY=clamp(1-(Math.max(10,bottom)+46+.119*W)/H,.765,.821)
  const flock=Array.from({length:80},(_,i)=>({
 	along:fract(i*.618+.213),side:i%2?1:-1,span:.73+.86*fract(i*.437),
 	v:fract(i*i*.01355+i*.735)-.5,spin:(i%3?-1:1)*(.11+.38*fract(i*.357)),
@@ -186,18 +195,43 @@ module.exports=function ringSky(c,W,H,images){
 	c.restore()
  }
 
- function draw(n,t,camera=null,opacity=1){
+ function draw(n,t,camera=null,opacity=1,scene){
 	const approach=smooth((n-370)/29),close=smooth((n-397)/22)
 	const clear=smooth((n-421)/20),out=smooth((n-440)/16)
-	const intensity=smooth((n-402)/11)*(1-smooth((n-425)/12))
+	const pass=camera?.thread
+	// Depth can overshoot the ring even on a miss. Only a successful
+	// crossing changes the view. A load on either lip of pad 420 counts.
+	let beyond=smooth(n-RING_CROSS+1)
+	if(pass)beyond=pass.beyond
+	else if(scene){
+	 const at=scene.base+scene.n,j=scene.jump
+	 beyond=at>=RING_CROSS?1:at===RING_CROSS-1&&scene.phase==='air'&&j?.ok?smooth(j.age/j.duration):0
+	}
+	const intensity=smooth((n-402)/11)*(1-beyond)*(1-(pass?.clear||0))
 	const travel=smooth((n-RING_START)/4)*(1-smooth((n-(RING_END-4))/4))
 	const pan=(camera?.x||0)*travel,thrust=camera?.thrust||0
-	const x=W*(.69-.17*approach+.57*close-.89*clear-.42*out-.037*pan)
-	const y=H*(.345-.045*approach+.036*close-.054*clear+.046*out)
-	const r=W*(.036+.16*approach+.353*close-.425*clear-.042*out)
-	const tilt=.37*Math.tanh((RING_CROSS-n)/7.5)
-	const angle=-.34+.19*close+.36*clear
-	c.save();c.globalAlpha*=opacity
+	let x=W*(.69-.17*approach+.57*close-.89*clear-.42*out-.037*pan)
+	let y=H*(.345-.045*approach+.036*close-.054*clear+.046*out)
+	let r=W*(.036+.16*approach+.353*close-.425*clear-.042*out)
+	let tilt=.37*Math.tanh((RING_CROSS-n)/7.5)
+	let angle=-.34+.19*close+.36*clear
+	// One continuous departure for the wide shot, playable route and
+	// side view. Leave the forward lanes open for Titan.
+	// Apparent radius falls with distance, so the first steps carry the
+	// most motion. Keep both lips of the landing pad at the same distance.
+	const d=Math.max(0,n-RING_CROSS-.2),drift=d/(4+d),away=smooth((d-4)/12)
+	if(beyond){
+	 x+=(W*(.125-.114*drift-.145*away)-x)*beyond
+	 y+=(H*(deckY+.043*drift+.054*away)-y)*beyond
+	 r+=(W*.119/(1+.194*d)-r)*beyond
+	 tilt+=(.43-.108*drift-tilt)*beyond
+	 angle+=(-.306-.23*drift-angle)*beyond
+	}
+	if(pass){
+  ({x,y,r,tilt,angle}=pass.planet(x,y,r,tilt,angle))
+  pass.ice=ice;pass.halo=halo;pass.star=star
+ }
+ c.save();c.globalAlpha*=opacity
 	const sky=c.createLinearGradient(0,0,0,H)
 	sky.addColorStop(0,'#070d2a');sky.addColorStop(.35,'#252458')
 	sky.addColorStop(.65,'#132149');sky.addColorStop(1,'#084269')
@@ -209,7 +243,7 @@ module.exports=function ringSky(c,W,H,images){
 	 c.drawImage(img,(W-w)*(.41+.13*clear)+W*(pan*.036+.015*Math.sin(t*.09)),(H-h)*(.68-.48*clear),w,h)
 	 c.restore()
 	}
-	halo(x,y,W*.85,'#ff957e40')
+	halo(x,y,W*(.85-beyond*(.38+.24*away)),'#ff957e40')
 	halo(.06*W,H*(.78-.35*intensity),W*.89,'#238ec956')
 	for(let i=0;i<102;i++){
 	 const f=fract(i*.381966+t*(.0011+.00054*(i%5))+.003*n)
@@ -219,13 +253,30 @@ module.exports=function ringSky(c,W,H,images){
 	 else{c.fillStyle=i%3?'#daf0ffcf':'#b7c2ffcc';c.fillRect(sx,sy,size,size)}
 	 if(thrust>.15&&i%4===0)line(sx,sy,sx+(sx-W*.5)*thrust*.04,sy+(sy-H*.32)*thrust*.04,'#bae5ff88',k)
 	}
-	saturn(c,x,y,r,tilt,angle,t)
+	if(!pass){
+	 if(x+r*2.37>0)saturn(c,x,y,r,tilt,angle,t)
+	}else if(pass.disc>0){
+  c.save();c.globalAlpha*=pass.disc
+  saturn(c,x,y,r,tilt,angle,t)
+  c.restore()
+ }
 	if(intensity>0)plane(n,t,camera,x,y,Math.tan(angle),intensity)
-	const moon=smooth((n-426)/16)
-	if(moon>0){
-	 c.save();c.globalAlpha*=smooth((n-426)/5)
-	 titan(c,W*(.9-.20*moon-.06*out),H*(.254+.083*moon+.034*out),W*(.012+.137*moon+.036*out),images.titan)
+	const moon=smooth((n-426)/14),dawn=smooth((n-424)/3)
+	if(dawn>0){
+	 const mx=W*(.862-.07*moon-.152*out),my=H*(.285+.017*moon+.069*out)
+	 const mr=W*(.024+.125*moon+.036*out),reveal=smooth((n-425.6)/3)
+	 c.save()
+	 c.globalAlpha*=dawn*(1-.78*reveal)
+	 halo(mx,my,mr*1.7+W*.057,'#ff9f4a9c')
+	 const glint=mx-mr*.46
+	 halo(glint,my,mr*1.19,'#ffaf52ed')
+	 halo(glint,my,mr*.61,'#fffecbfa')
 	 c.restore()
+	 if(reveal>0){
+	  c.save();c.globalAlpha*=reveal
+	  titan(c,mx,my,mr,images.titan,smooth((n-427)/6))
+	  c.restore()
+	 }
 	}
 	// Keep the distant pads legible against the brightest part of the ice.
 	if(intensity>0){
@@ -254,3 +305,4 @@ module.exports=function ringSky(c,W,H,images){
  }
  return draw
 }
+module.exports.saturn=saturn

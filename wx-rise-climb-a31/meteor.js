@@ -89,7 +89,7 @@ function view(c){
   }
   c.restore()
  }
- return function draw(g,view,compression,x,y){
+ return function draw(g,view,compression,x,y,project){
   const j=g.jump,s=active(g),t=g.time
   if(g.phase==='lost')return
   if(!s&&!g.tour&&!g.sprint&&!g.daily&&g.phase==='ready'&&g.hold==null){
@@ -111,9 +111,10 @@ function view(c){
      for(let i=0;i<3;i++){
       const a=point(j,j.catchAt)
       const color=s.type===1?['#68cfff','#c6ffff','#62f7ff'][i]:colors[i]
-      const aY=(view-a.y)*compression-26
+      const q=project&&project(a)
+      const aY=q?q.y:(view-a.y)*compression-26
       const a0=u*18
-      c.beginPath();c.moveTo(a.x,aY+i*5)
+      c.beginPath();c.moveTo(q?q.x:a.x,aY+i*5)
       c.quadraticCurveTo(x-34*p.direction,y-79+i*7,x+Math.cos(a0)*49,y-27+Math.sin(a0)*42)
       c.strokeStyle=color;c.lineWidth=4;c.stroke()
      }
@@ -125,7 +126,8 @@ function view(c){
    }else{
     c.save()
     c.globalAlpha*=cap((.45-p.phase)/.13)*cap((p.phase+.9)/.2)
-    gem(s,p.x,(view-p.y)*compression-26,21,t,p.direction)
+    const q=project&&project(p)
+    gem(s,q?q.x:p.x,q?q.y:(view-p.y)*compression-26,21,t,p.direction)
     c.restore()
     if(g.phase==='ready'){
      const px=195,py=96

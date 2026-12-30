@@ -7,10 +7,11 @@ const mix=(a,b,t)=>a+(b-a)*t
 
 // Keep the planet, its highlight and the moons on the same path while
 // leaving the belt. The side camera continues from precisely p = 1.
-function jovian(c,W,H,images,p,time,departure=0){
+function jovian(c,W,H,images,p,time,departure=0,placement){
  const near=smooth((p-.15)/.85),out=smooth(departure)
- const x=W*mix(.73-.17*near,.55,out),y=H*mix(.244+.048*near,.72,out)
- const r=W*mix(.032+.34*near*near,.49,out)
+ const x=placement?.x??W*mix(.73-.17*near,.55,out),y=placement?.y??H*mix(.244+.048*near,.72,out)
+ const r=placement?.r??W*mix(.032+.34*near*near,.49,out)
+ if(y-r>H*1.07)return
  const{oval}=art(c)
  c.save()
  const halo=c.createRadialGradient(x,y,r*.85,x,y,r*1.54)
@@ -31,6 +32,12 @@ function jovian(c,W,H,images,p,time,departure=0){
  c.fillStyle=glow;c.fillRect(-r,-r,2*r,2*r)
  c.beginPath();c.arc(0,0,r*.994,2.98,5.1);c.strokeStyle='#ffdfa587';c.lineWidth=1.6;c.stroke()
  c.restore()
+ if(placement&&r>W*.39&&require('./jupiter').mode==='wake'){
+  c.save();c.globalAlpha*=smooth((r/W-.39)/.46)
+  const rim=c.createRadialGradient(x,y,r*.59,x,y,r*1.075)
+  for(const [stop,tint]of [[0,'#100922db'],[.65,'#29143957'],[.8,'#ff9a3800'],[.844,'#fff2b8bd'],[.87,'#ffad5f79'],[1,'#ff9a3800']])rim.addColorStop(stop,tint)
+  c.fillStyle=rim;c.fillRect(0,0,W,H);c.restore()
+ }
  for(let i=0;i<3;i++){
 	const a=time*(.023+i*.014)+i*2.3+.7
 	const dx=Math.cos(a)*(r*(1.43+i*.47)+W*.055),dy=Math.sin(a)*r*.23-dx*.31

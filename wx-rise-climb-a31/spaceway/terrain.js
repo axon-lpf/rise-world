@@ -72,6 +72,15 @@ function shape(base,path,outline,short,long){
 function attach(cam,game){
  const n=game.base+game.n,at=i=>height[game.base+i]||0
  const j=game.phase==='air'||game.phase==='lost'?game.jump:null
+ // Slide the near deck right to leave room for Saturn. The guide
+ // and hit targets use this same projection. Centre before the first leap.
+ if(n>=419&&n<423){
+  const f=j?.ok?Math.min(1,j.age/j.duration):0
+  const u=n===419?Math.max(0,(f-.74)/.26):Math.min(1,(423-n-f)/1.8)
+  const space=u*u*(3-2*u)
+  cam.frameX=.078*space
+  cam.lateralScale*=1-.112*space
+ }
  const a=height[n]||0,b=j?at(game.n+(j.step||1)):a
  const level=age=>{
   if(!j)return a

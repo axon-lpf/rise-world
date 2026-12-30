@@ -1,0 +1,2 @@
+# Preserve the exact game payload across Windows checkouts and release archives.
+wx-rise-climb-a31/** -text

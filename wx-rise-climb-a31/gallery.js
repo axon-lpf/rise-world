@@ -120,7 +120,7 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
   const found=encounters.filter(e=>g.memories[e.id]).length
   const earned=feats.filter(e=>g.memories[e.id]).length
   const stats=tab===0&&g.continued&&!g.legacyWin?'续程 '+g.stars+' 分   ·   最佳 '+g.record+' 连跳':tab===0&&g.legacyBest?'旧航线 '+g.legacyBest+' 跳   ·   新航线 '+(g.bestRoute?g.bestRoute+' 跳':'待挑战'):tab===0&&g.bestRoute?'全程最佳 '+g.bestRoute+' 跳    ·    最佳 '+g.record+' 连跳':tab===2?'奇遇 '+found+'/'+encounters.length+'    ·    成就 '+earned+'/'+feats.length:'最高 '+g.peak+' 阶     ·     最佳 '+g.record+' 连跳'
-  text(stats,x+1,ty+(small?25:31),narrow?12:13,'#b3d6e9',false)
+  text(expanded?require('./edition').description:stats,x+1,ty+(small?25:31),narrow?12:13,'#b3d6e9',false)
   const counts=[stops.filter(n=>n<=g.peak).length,tracks.filter((_,i)=>mask&(1<<i)).length,found+earned]
   const totals=[stops.length,tracks.length,entries.length]
   box(x,tabs[0].y,w,tabs[0].h,tabs[0].h/2,'#0618309e')

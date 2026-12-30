@@ -21,13 +21,19 @@ const branch=n=>forks[n]
 const radius=n=>branch(n).width/2-11
 const kindFor=(g,n)=>n===17&&g.sprint?0:pads[n]
 const far=n=>route[n].x+96*Math.sign(route[n].x-route[n-1].x)
-const width=g=>route[g.n+1].width+23*(1-Math.cos((g.padPhase||0)+g.time*2.7))
+const phase=(g,t)=>(g.padPhase||0)+t*2.7
+const expansion=46
+const width=g=>route[g.n+1].width+expansion*.5*(1-Math.cos(phase(g,g.time)))
+const narrow=(n,w)=>w<=route[n].width+10
+function pausePads(g,dt){
+ g.padPhase=(phase(g,-dt)+2*Math.PI)%(2*Math.PI)
+}
 function apply(g,j){
- const n=g.n+1,p=route[n],kind=kindFor(g,n)
+ const n=g.n+1,kind=kindFor(g,n)
  if(kind===1){
   j.span=width(g)
   j.ok=Math.abs(j.delta)<=j.span/2+5
-  if(j.ok&&j.span<=p.width+10)j.prize=2
+  if(j.ok&&narrow(n,j.span))j.prize=2
  }
  if(kind===2&&Math.abs(j.delta)<=10)j.prize=2
  const spec=branch(n)
@@ -40,11 +46,17 @@ function apply(g,j){
 }
 function view(c,paint){
  const {box,label,star,line,oval,poly}=require('./art')(c)
- function tag(x,y,s,gold=false){
-  const w=s.length*13+12
-  x=cap(x,w/2+7,383-w/2)
+ const widths={}
+ function tag(x,y,s,gold=false,pan){
+  const w=pan==null?s.length*13+12:widths[s]||(widths[s]=Math.ceil(textWidth(s))+18)
+  pan=pan||0
+  x=cap(x,pan+w/2+7,pan+383-w/2)
   box(x-w/2,y-13,w,26,13,gold?'#552864ed':'#103554ed')
   label(s,x,y,13,gold?'#ffdf7e':'#d2fff9')
+ }
+ function textWidth(s){
+  c.font='bold 13px "PingFang SC", "Microsoft YaHei", sans-serif'
+  return c.measureText(s).width
  }
  function deck(n,x,y,t){
   const spec=branch(n),w=spec.width,a=x-w/2
@@ -52,6 +64,18 @@ function view(c,paint){
   const colors=spec===rainbow?['#ff757e','#ffc44e','#fdff93','#74ffc9','#69deff','#bf82ff']:
    spec===secret?['#539fff','#b4fffb','#9a7aff']:['#ff912c','#fff68c','#ffb02f']
   colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v))
+  if(n>=200){
+   c.save();c.translate(0,y)
+   poly([a,0,a+7,-5,x+6,-6,a+w,0,a+w-6,13,x-3,22,a+7,14],grad)
+   c.lineJoin='round';c.strokeStyle='#41346a';c.lineWidth=2;c.stroke()
+   poly([a,0,x-6,6,x-3,22,a+7,14],'#61256369')
+   poly([x-6,6,x+7,5,x-3,22],'#ffffff88')
+   poly([x+7,5,a+w,0,a+w-6,13,x-3,22],'#31206266')
+   poly([a,0,a+7,-5,x+6,-6,a+w,0,x,6],'#fffffa55')
+   line(a+2,0,a+w-2,0,'#fffde7',2)
+   star(x+8,4,3+Math.sin(t*4),'#fffedf')
+   c.restore();return
+  }
   box(a,y-5,w,17,7,'#493067')
   box(a+1,y-4,w-2,12,6,grad)
   box(a+4,y-3,w-8,3,2,'#ffffffe0')
@@ -106,48 +130,88 @@ function view(c,paint){
   }
   c.restore()
  }
- function draw(g,r,t,plan){
+ function guide(x,y,w,px,far,wide){
+  const a=w/2,hit=Math.abs(px-x)<=a+5
+  if(hit){
+   const glow=c.createRadialGradient(x,y,1,x,y,a)
+   glow.addColorStop(0,far?'#dea0ffde':wide?'#95fff9bd':'#ffdf72df')
+   glow.addColorStop(1,'#fffde200')
+   c.save();c.translate(x,y);c.scale(1,17/a)
+   oval(0,0,a,a,glow);c.restore()
+   poly([x-a,y,x-a*.69,y-4,x+a*.68,y-4,x+a,y,x+a*.6,y+5,x,y+7,x-a*.68,y+4],far?'#dbafff':wide?'#abfff5':'#fff9a8')
+   line(x-a+2,y,x+a-2,y,'white',2)
+   for(const d of [-1,1])star(x+d*(a-4),y,6,'#fffef0')
+  }
+  return hit
+ }
+ function draw(g,r,t,plan,pan=0){
   const n=g.n+1,kind=kindFor(g,n),{x,y,w}=r
   if(!kind)return
+  const space=n>=200,tagY=y+(space?60:45)
+  const spec=branch(n),a=spec?far(n):x
+  const fade=space&&g.phase==='air'&&g.jump.ok?1-cap((g.jump.age/g.jump.t-.28)/.38):1
+  if(!space)pan=null
   if(kind===2||kind===3){
-   const a=kind===2?x:far(n)
+   c.save();c.globalAlpha*=fade
    const glow=c.createRadialGradient(a,y,3,a,y,46)
-   glow.addColorStop(0,'#fff7b7');glow.addColorStop(.35,'#b479ff7a');glow.addColorStop(1,'#904aff00')
+   glow.addColorStop(0,space?'#fff7b752':'#fff7b7');glow.addColorStop(.35,'#b479ff7a');glow.addColorStop(1,'#904aff00')
    c.fillStyle=glow;c.fillRect(a-46,y-46,92,92)
    for(let i=0;i<5;i++){
     const u=(g.time*.66+.2*i)%1
     star(a+27*Math.sin(i*5+u),y-47*u,5*Math.sin(u*Math.PI),'#fffce9')
    }
+   c.restore()
   }
-  const near=kind===1&&w<=route[n].width+10
+  if(spec)deck(n,a,y,t)
+  const other=plan&&spec&&Math.abs(plan.end-a)<=spec.width/2+5
+  const near=kind===1&&narrow(n,w)
+  const hit=space&&plan&&guide(other?a:x,y,other?spec.width:w,plan.end,other,kind===1&&!near)
+  c.save();c.globalAlpha*=fade
   if(kind===1){
-   const col=near?'#ff8934':'#0ecbb7'
-   box(x-w/2+2,y-4,w-4,12,6,col)
-   for(const d of [-1,1]){
-    const px=x+d*(w/2-8)
-    for(let i=0;i<2;i++){
-     const a=px-d*i*7
-     line(a,y+2,a-d*4,y-2,'white',2)
-     line(a,y+2,a-d*4,y+6,'white',2)
+   if(space){
+    const s=(w-route[n].width)/expansion
+    for(const d of [-1,1]){
+     const edge=x+d*w/2
+     poly([edge,y,edge-d*12,y+5,edge-d*(17+13*s),y+17,edge-d*7,y+12],near?'#ffb241':'#ffffff80')
+     star(edge-d*(7+9*s),y+5,near?7:3,'#fffddd')
+    }
+   }else{
+    box(x-w/2+2,y-4,w-4,12,6,near?'#ff8934':'#0ecbb7')
+    for(const d of [-1,1]){
+     const px=x+d*(w/2-8)
+     for(let i=0;i<2;i++){
+      const a=px-d*i*7
+      line(a,y+2,a-d*4,y-2,'white',2)
+      line(a,y+2,a-d*4,y+6,'white',2)
+     }
     }
    }
-   tag(x,y+45,n<40?(near?'窄台 +2':'呼吸台 · 窄时加分'):near?'窄时松手 +2':'窄时松手有奖励',near)
+   tag(x,tagY,n<40?(near?'窄台 +2':'呼吸台 · 窄时加分'):near?'窄时松手 +2':space?'收窄时 +2':'窄时松手有奖励',near,pan)
   }else if(kind===2){
-   box(x-13,y-7,26,21,6,'#43236a')
-   star(x,y+2,12,'#ffce39');star(x,y+2,7,'#ffffcf')
-   tag(x,y+45,'踩中星心 +2',true)
+   if(space){
+    const hot=plan&&Math.abs(plan.end-x)<=10
+    star(x,y,hot?21:17,'#7a3861')
+    star(x,y,hot?17:14,'#ffbd27')
+    star(x,y,hot?13:8,'#fffede')
+   }else{
+    box(x-13,y-7,26,21,6,'#43236a')
+    star(x,y+2,12,'#ffce39');star(x,y+2,7,'#ffffcf')
+   }
+   tag(x,tagY,'踩中星心 +2',true,pan)
   }else{
-   const a=far(n)
-   const spec=branch(n),reveal=spec!==secret||g.hold!=null||g.phase==='air'||g.retryAt===g.n
-   deck(n,a,y,t)
+   const reveal=spec!==secret||g.hold!=null||g.phase==='air'||g.retryAt===g.n
    if(reveal)emblem(n,a,y,t)
    else{
     oval(a,y-30,17,17,'#422570')
     label('?',a,y-30,21,'#bdfff7')
    }
-   tag(a,y+45,(reveal?spec.title:'隐藏')+' +'+spec.bonus,true)
-   tag(x,y+45,'近 · 稳')
-   if(plan){
+   c.save()
+   if(hit&&!other)c.globalAlpha*=.6
+   tag(a,tagY,(reveal?spec.title:'隐藏')+' +'+spec.bonus,true,pan)
+   c.restore()
+   if(space&&other)c.globalAlpha*=.6
+   tag(x,tagY,'近 · 稳',false,pan)
+   if(!space&&plan){
     const onFar=Math.abs(plan.end-a)<=spec.width/2+5
     if(plan.ok||onFar){
      const px=onFar?a:x,half=(onFar?spec.width:w)/2
@@ -156,7 +220,11 @@ function view(c,paint){
     }
    }
   }
-  if(plan){
+  c.restore()
+  if(space&&plan){
+   oval(plan.end,y-5,5,5,hit?'#583370':'#203657')
+   oval(plan.end,y-5,3.4,3.4,hit?'#fff':'#adc9de')
+  }else if(plan){
    const px=plan.end
    oval(px,y-5,10,6,'#32205a')
    oval(px,y-5,7,4,'#fff')
@@ -177,4 +245,4 @@ function valid(d){
  for(const i in pads)if(i>d.from&&i<=d.n)max+=pads[i]===3?branch(i).bonus:2
  return v<=max&&(!d.alt||pads[d.n]===3&&v>=branch(d.n).bonus)
 }
-module.exports={valid,pads,branch,kindFor,radius,far,width,apply,view}
+module.exports={valid,pads,branch,kindFor,radius,far,width,expansion,narrow,apply,view,pausePads}

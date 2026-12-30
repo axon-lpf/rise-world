@@ -149,6 +149,29 @@ for(let i=641;i<=MAX_STAGE;i++){
  lastHold=Math.abs(p.x-a.x)
  p.width=Math.max(p.width,i>=991?138:i>=980?114:lastHold>=210?98:84)
 }
+// Move only ordinary islands after generation. Keep widths, turn anchors and
+// fork decks fixed. Each new centre shapes both the approach and the return.
+const phrasing={
+ // Two light steps before the aurora and the star gate's first broad crossing.
+ 519:234,521:326,863:224,871:326,
+ // A quick step under the aurora, another before Neptune, then two long strides.
+ 512:159,534:140,589:238,735:318,
+ // Let the cliff panorama clear before crossing the ice. Ease off at Pluto.
+ 544:65,549:318,656:160,
+ // Two light hops, a wide crossing, then a close landing past the star gate.
+ 872:125,886:58,893:265,
+ // Echo the hold that won the chosen deck, near or far.
+ 662:114,878:130,
+ // Open up after the rainbow, push off the short pair, then leave the gate.
+ 869:318,874:59,894:73,
+ // Ease the two returns after first sight of the rings. Keep the finale intact.
+ 942:130,946:143
+}
+for(const [i,x] of Object.entries(phrasing)){
+ const pad=route[i]
+ pad.tune=x-pad.x
+ pad.x=x
+}
 for(let i=201;i<MAX_STAGE;i++){
  const pad=route[i]
  if(!pad.kind||pad.kind==='vista')continue
@@ -161,7 +184,7 @@ for(let i=201;i<MAX_STAGE;i++){
    Math.abs(pad.x-route[i-1].x)<=135?'starlight':'regular'
  }
 }
-const visits={3:'气球小猫',10:'屋顶鸽群',30:'城市天际线',60:'日出云海',100:'地球弧线',120:'月面边缘',160:'月海流光',200:'火星赤境',240:'小行星带',300:'木星抵达',360:'双尾彗星',420:'穿越冰环',500:'天王星远眺',540:'天卫五断崖',600:'海王星抵达',660:'太阳渐远',780:'系外行星',850:'陌生环影',900:'个人星球',935:'星环初遇',999:'个人星球全景'}
+const visits={3:'气球小猫',10:'屋顶鸽群',30:'城市天际线',60:'日出云海',100:'地球弧线',120:'月面边缘',160:'月海流光',200:'火星赤境',240:'小行星带',300:'木星抵达',360:'双尾彗星',420:'穿越冰环',500:'抵达天王星',540:'天卫五断崖',600:'海王星抵达',660:'太阳渐远',780:'系外行星',850:'陌生环影',900:'个人星球',935:'星环初遇',999:'个人星球全景'}
 const previews={620:'回望金星',627:'回望水星',638:'太阳系全景',650:'冥王星与卡戎',980:'家里的灯亮了'}
 const scenes={...previews,120:'月面边缘',160:'月海流光',200:'火星赤境',240:'小行星带',280:'木星云带',300:'木星抵达',320:'木卫一熔岩',340:'木卫二冰壳',360:'双尾彗星',380:'土星远景',400:'土星抵达',420:'穿越冰环',440:'土卫六云雾',460:'土卫二冰泉',480:'天王星远眺',500:'天王星抵达',520:'极光之弧',540:'天卫五断崖',560:'深空信使',580:'海王星远景',600:'海王星抵达',660:'太阳渐远',700:'边界弧光',722:'黑洞之眼',750:'璀璨银河',760:'行星剪影',780:'系外行星',810:'陌生环影',850:'环影揭晓',900:'个人星球',920:'小卫星',935:'星环初遇',950:'个人星球极光',999:'个人星球全景'}
 const stops=[0,3,5,10,15,20,25,30]

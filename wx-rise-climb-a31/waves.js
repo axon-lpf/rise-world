@@ -1,6 +1,6 @@
 // Mono PCM16, original 44-byte header, 256 samples per Rice block.
-// Only the larger clips are packed. Keep tap and launch sounds directly playable.
-const packed=new Set('arrival chain flight flock gift over revive short star tension welcome'.split(' '))
+// Keep both touch-down cues directly playable on the first press.
+const packed=new Set('arrival chain charge echo flight flock gift land over perfect revive ring-exit ring-ice ring-rush short snap space-snap star tension welcome'.split(' '))
 const predictors=[[],[1],[2,-1],[3,-3,1],[4,-6,4,-1],[5,-10,10,-5,1],[6,-15,20,-15,6,-1]]
 function decode(input){
  const bytes=new Uint8Array(input)
@@ -15,8 +15,23 @@ function decode(input){
   bit+=n
   return ((bytes[p]|bytes[p+1]<<8|bytes[p+2]<<16)>>>shift)&((1<<n)-1)
  }
+ // Mode 7 shares one set of signed LPC taps across 1–8 Rice blocks.
+ // Accumulate in Number, as the fixed-point sum can exceed 32 bits.
+ let blocks=0,coeff,scale
  for(let i=0;i<pcm.length;){
-  const coeff=predictors[take(3)],k=take(4),end=Math.min(i+256,pcm.length)
+  if(!blocks){
+   coeff=predictors[take(3)]
+   blocks=1;scale=1
+   if(!coeff){
+    blocks+=take(3)
+    const order=take(4)+1
+    scale=1<<take(4)
+    coeff=[]
+    for(let j=0;j<order;j++)coeff.push(take(16)<<16>>16)
+   }
+  }
+  blocks--
+  const k=take(4),end=Math.min(i+256,pcm.length)
   while(i<end){
    let q=0
    while(!(bytes[bit>>3]&(1<<(bit&7)))){
@@ -25,9 +40,9 @@ function decode(input){
    }
    bit++
    const z=(q<<k)|take(k)
-   let sample=(z>>>1)^-(z&1)
-   for(let j=0;j<coeff.length&&j<i;j++)sample+=coeff[j]*pcm[i-1-j]
-   pcm[i++]=sample
+   let sum=0
+   for(let j=0;j<coeff.length&&j<i;j++)sum+=coeff[j]*pcm[i-1-j]
+   pcm[i++]=Math.round(sum/scale)+((z>>>1)^-(z&1))
   }
  }
  if(bit>bytes.length*8)throw Error('Short sound')

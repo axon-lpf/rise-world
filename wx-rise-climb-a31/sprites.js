@@ -7,7 +7,6 @@ const padColors={
 }
 module.exports=function sprites(c){
  const {box,oval,line,poly,star:spark}=require('./art')(c)
- const orbitPad=require('./orbit-pad')(c)
  const tau=Math.PI*2,ink='#213f57',cream='#fff9df'
  function local(x,y,s,fn,r=0){
   c.save();c.translate(x,y);if(r)c.rotate(r);if(s!==1)c.scale(s,s);fn();c.restore()
@@ -49,10 +48,14 @@ module.exports=function sprites(c){
    oval(0,0,25,3,'#eafaff')
   })
  }
- function hero(x,y,t,dir,load,flying,bounce,spin,happy,fall,pose,ghost,index=worn.get(c)||0,suit=0,mood='',roll=0){ 
+ function hero(x,y,t,dir,load,flying,bounce,spin,happy,fall,pose,ghost,index=worn.get(c)||0,suit=0,mood='',roll=0,stride=0,progress=0,open=0,extend=0){
    const [main,shade,trim]=silk[ghost?0:index]
   const blink=Math.sin(2.6*t+.43*Math.sin(t*2))>.986&&!flying
   const tuck=Math.sin(Math.PI*roll)
+  const flight=Math.sin(Math.PI*progress),reach=flight*Math.max(0,stride)
+  const brace=progress>.72?Math.sin(Math.PI*(progress-.72)/.28):0
+  const bend=stride?flight*flight*Math.max(0,-stride)+.58*brace:0
+  const footX=12+4*reach-2*bend+4*open,footY=20-5*bend+open*2+10*extend
   const squash=tuck*.08+load*.43+bounce*.19-(flying?.08:0)
   local(x,y,1,()=>{
    c.scale(dir,1)
@@ -85,15 +88,20 @@ module.exports=function sprites(c){
      continue
     }
     if(tuck)continue
-    const hy=20+(flying?sign*3:0)
-    oval(sign*12,hy,6,4,ink);oval(sign*12,hy-.7,4,2.5,'#d07734')
+    const hy=footY+(flying?sign*(3+2*reach):0)
+    if(extend){
+     line(sign*10,15,sign*footX,hy,ink,11)
+     line(sign*10,15,sign*footX,hy,'#e2f6ff',7)
+    }
+    oval(sign*footX,hy,6,4,ink);oval(sign*footX,hy-.7,4,2.5,'#d07734')
    }
    if(suit){
     c.save();c.globalAlpha*=suit
     for(const d of [-1,1]){
-     const h=19+(flying?d*3:0)
-     box(d*12-7,h-5,14,10,4,ink);box(d*12-5,h-4,10,7,3,'#ff9f47')
-     box(d*12-5,h-4,10,3,1.5,'#f3ffff')
+     if(tuck)continue
+     const h=footY-1+(flying?d*(3+2*reach):0)
+     box(d*footX-7,h-5,14,10,4,ink);box(d*footX-5,h-4,10,7,3,'#ff9f47')
+     box(d*footX-5,h-4,10,3,1.5,'#f3ffff')
     }
     c.restore()
    }
@@ -138,9 +146,9 @@ module.exports=function sprites(c){
      continue
     }
     const waveHome=mood==='home'&&sign===1,balance=mood==='balance'
-    const handX=sign*(balance?31:waveHome?27+3*Math.sin(t*13):22)-sign*6*tuck
-    const handY=waveHome?-8+3*Math.cos(t*13):balance?1:8-(flying?10:load*4)+16*tuck
-    if(waveHome||balance||tuck){
+    const handX=sign*(balance?31:waveHome?27+3*Math.sin(t*13):22+9*reach+14*open)-sign*6*tuck
+    const handY=waveHome?-8+3*Math.cos(t*13):balance?1:8-(flying?10:load*4)+16*tuck-5*reach+6*bend-6*open
+    if(waveHome||balance||tuck||reach||open){
      line(sign*20,8,handX,handY,ink,8);line(sign*20,8,handX,handY,'#ffbe43',4)
     }
     local(handX,handY,1,()=>{
@@ -149,8 +157,12 @@ module.exports=function sprites(c){
    }
    if(tuck){
     for(const d of [-1,1]){
-     const px=d*10+4*tuck,py=20+d*3-8*tuck
+     const px=d*(10+open*5)+4*tuck,py=20+d*3-8*tuck+open*2+10*extend
+     if(suit){
+      line(d*10,15,px,py,ink,11);line(d*10,15,px,py,'#dbf7ff',8)
+     }
      oval(px,py,6,4.5,ink);oval(px+1,py-.5,4,2.8,'#ff9446')
+     if(suit)box(px-4,py-3,8,2,1,'#f3ffff')
     }
    }
    if(pose?.sleep)oval(3,4,2,1.8+Math.sin(t*2.9)*.86,ink)
@@ -177,12 +189,16 @@ module.exports=function sprites(c){
      line(d*28,-10,d*28,-6,'#399fbf',2)
     }
     poly([-5,15,0,11,5,15,0,19],ink);poly([-3,15,0,12,3,15,0,18],'#91ffff')
+    if(tuck)for(const d of [-1,1]){
+     const x=d*12,y=21-6*tuck
+     oval(x,y,6*tuck,6*tuck,ink)
+     oval(x,y,4.6*tuck,4.6*tuck,'#e6ffff')
+    }
     c.restore()
    }
   })
  }
- function pad(x,y,w,kind,t,look=false,deck,age,perfect,load){
-  if(deck)return orbitPad(x,y,w,deck,kind==='target',t,age,perfect,load)
+ function pad(x,y,w,kind,t,look=false){
   const glass=kind==='ghost',next=kind==='target'
   const [base,front,top,rim]=padColors[kind]||padColors.normal
   const h=look?3:0

@@ -1,6 +1,6 @@
 const destination=require('./destination')
 const magic=require('./magic')
-const {previews,cap,lastStop,nextStop,visits,duration,minPress,MAX_STAGE}=require('./route')
+const {previews,cap,lastStop,nextStop,visits,duration,minPress,MAX_STAGE,route,windowFor}=require('./route')
 const {nextHeart}=require('./model')
 const orbit=require('./spaceway/model')
 const gold='#ffda72',mint='#94f5db',cream='#fff8e3',navy='#102d50'
@@ -9,10 +9,15 @@ function aim(g){
  const flight=orbit.isFlight(g.n)
  const scene=flight?g.spaceway:g
  if(!scene)return null
- const z=flight?orbit.landingWindow(scene):g.zone
+ let z=flight?orbit.landingWindow(scene):g.zone
+ const n=g.n+1
+ if(!flight&&n>=200&&magic.pads[n]===1){
+  const w=g.hold!=null?magic.width(g):g.phase==='lost'&&g.jump?.span
+  if(w)z=windowFor(g.n,g.x,{x:route[n].x,width:w})
+ }
  if(!z)return null
  const min=flight?orbit.MIN_PRESS_MS/orbit.CHARGE_MS:minPress/duration
- const other=magic.kindFor(g,g.n+1)===3?require('./route').windowFor(g.n,g.x,{x:magic.far(g.n+1),width:magic.branch(g.n+1).width}):null
+ const other=magic.kindFor(g,n)===3?windowFor(g.n,g.x,{x:magic.far(n),width:magic.branch(n).width}):null
  return {other,center:z.center,lo:cap(z.lo,min,1),hi:cap(z.hi),power:scene.jump?.power??g.missPower}
 }
 function reviewing(g){

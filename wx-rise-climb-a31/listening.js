@@ -1,14 +1,13 @@
-const {tracks,region,savedMask}=require('./score')
+const {tracks,region,savedMask,excerpt}=require('./score')
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)}
 const approach=(now,target,amount)=>now+Math.sign(target-now)*Math.min(amount,Math.abs(target-now))
 
-// One native music player. The outgoing piece fades down before replacing it.
-// A jump or a rest only changes its gain, never its source or play position.
+// Pad excerpts never loop. Full playback requires an explicit selection.
 module.exports=function listening(wx,options){
  let current=null,gesture=false,hidden=false,interrupted=false
  let rest=0,selection=-1,playingAlbum=false,albumPaused=false,failed=-1
- let routePosition=0,routeSong=-1,lastPanel='',sampleClock=0,bookmark=null
+ let lastPanel='',sampleClock=0,cue=null
  const ui={title:'',file:'',mix:0,seconds:0,available:[],selected:-1,playing:false,failed:false}
  const readTime=()=>{
   try{return Number(current?.player.currentTime)||0}catch(e){return 0}
@@ -44,10 +43,11 @@ module.exports=function listening(wx,options){
  }
  function failure(slot){
   if(current!==slot||slot?.paused)return
+  cue=null
   failed=slot.index
   dispose()
  }
- function open(index,position){
+ function open(index,position,loop){
   dispose()
   try{
    const p=wx.createInnerAudioContext()
@@ -55,14 +55,14 @@ module.exports=function listening(wx,options){
    ui.seconds=position
    sampleClock=.25
    p.onError?.(()=>failure(slot))
-   p.loop=true
+   p.loop=loop
    volume(0)
    if(position>0)p.startTime=position
    p.src='music/'+tracks[index].file+'.mp3'
    if(current!==slot)return
    slot.paused=true
    resume()
-  }catch(e){failed=index;dispose()}
+  }catch(e){cue=null;failed=index;dispose()}
  }
  function choose(g){
   const mask=savedMask(g)
@@ -89,73 +89,52 @@ module.exports=function listening(wx,options){
    albumPaused=false
   }
  }
+ function cancelCue(){
+  if(!cue)return
+  cue=null
+  dispose()
+  ui.mix=0
+ }
+ // An actual landing fires once. Loading a save, standing still, or
+ // closing the album must never manufacture a new landing.
+ function land(g){
+  const position=excerpt(g)
+  if(position==null||hidden||interrupted||!gesture||options.musicMuted)return
+  cancelCue()
+  failed=-1
+  cue={game:g,index:region(g.n),position,start:Date.now()}
+  rest=0
+ }
  function tick(g,panel,dt,planet=false,guest=-1){
-  const area=region(g.n)
   if(panel!==lastPanel){
    if(panel==='look')choose(g)
-   else{playingAlbum=albumPaused=false;selection=-1}
+   else playingAlbum=albumPaused=false
    lastPanel=panel
    rest=0
   }
-  // Keep the main melody's place during a short trip, including retries
-  // and departures from the album. A same-track return can just keep playing.
-  if(g.tour&&!bookmark){
-   bookmark={index:routeSong,position:current?.index===routeSong?readTime():routePosition}
-  }
-  if(area!==routeSong){
-   routePosition=!g.tour&&bookmark?.index===area?bookmark.position:0
-   routeSong=area
-   rest=0
-   failed=-1
-  }
-  if(!g.tour)bookmark=null
-  const browsing=panel==='look'
-  const visiting=panel==='friends'
-  const album=visiting||browsing&&playingAlbum
-  const index=visiting?guest:album?selection:area
-  const inactive=index<0||hidden||interrupted||!gesture||options.musicMuted||panel==='city'
-  const still=!panel&&g.hold===null&&(g.phase==='ready'||g.phase==='won')
-  rest=still&&!inactive?rest+dt:0
-  // Normal landing gaps stay quiet. The melody comes forward as the last
-  // landing cue dies away. Keep the short charge response independent.
-  const mix=smooth((rest-1.35)/1.8)
+  const blocked=hidden||interrupted||!gesture||options.musicMuted
+  const elapsed=cue?(Date.now()-cue.start)/1000:0
+  if(cue&&(blocked||panel||g!==cue.game||g.phase==='lost'||elapsed>=4.5))cancelCue()
+  const album=panel==='friends'||panel==='look'&&playingAlbum
+  const index=panel==='friends'?guest:album?selection:cue?.index??-1
   ui.selected=selection
-  ui.playing=album&&!albumPaused&&!inactive
-  ui.failed=failed===index
+  ui.failed=index>=0&&failed===index
+  ui.playing=album&&index>=0&&!albumPaused&&!blocked&&!ui.failed
   ui.title=tracks[index]?.title||''
   ui.file=tracks[index]?.file
   ui.mix=0
-  if(inactive||ui.failed){pause();return}
-  if(albumPaused){
-   if(current&&!current.paused){
-    volume(approach(current.gain,0,dt*8))
-    if(!current.gain)pause()
-   }
-   return
-  }
-  if(current&&current.index!==index){
-   // During rapid track changes the latest choice wins. No delayed start.
-   if(!current.paused&&current.gain>0){
-    volume(approach(current.gain,0,dt*(browsing?2.4:1.12)))
-    if(current.gain>0)return
-   }
-   if(current.index===area)routePosition=readTime()
-   dispose()
-  }
-  if(!current)open(index,index===area?routePosition:0)
+  if(index<0){dispose();return}
+  if(blocked||ui.failed||albumPaused){pause();return}
+  if(current&&current.index!==index)dispose()
+  if(!current)open(index,cue?.position||0,album)
   else resume()
   if(!current)return
-  // Hold the reveal through the rest transition instead of dipping twice.
-  const reveal=g.reward?.music?1-smooth((g.time-g.landed-2.7)/1.3):0
   const active=g.hold!==null||g.phase==='air'
-  const base=active ? .19 : .29+.14*reveal
-  const hush=g.n>=716&&g.n<=726&&!g.tour&&!g.sprint&&!g.daily?require('./spaceway/eye').strength(g.n):0
-  const target=album ? .92 : browsing ? (planet ? .76 : .23) : g.phase==='lost' ? .09 : base*(1-mix)*(1-.48*hush)+.92*mix
-  const rise=album ? 1.6 : (active||rest<1.35) ? .5 : .68
-  const rate=current.gain>target ? (active?5:1.65) : rise
-  volume(approach(current.gain,target,dt*rate))
-  ui.mix=g.phase==='ready'?mix:0
-  // Only cross the native bridge for the meter while it is actually visible.
+  rest=active||album?0:rest+dt
+  const fade=album?1:smooth(elapsed/.36)*smooth((4.5-elapsed)/.68)
+  const target=album?.92:active?.38:.68
+  volume(Math.min(target*fade,approach(current.gain,target,dt*2.6)))
+  ui.mix=!album&&g.phase==='ready'?smooth((rest-1.35)/.9)*fade:0
   if(ui.mix||album){
    ui.seconds+=dt
    sampleClock+=dt
@@ -163,14 +142,13 @@ module.exports=function listening(wx,options){
     ui.seconds=readTime()
     sampleClock=0
    }
-  }else{
-   sampleClock=.25
-  }
+  }else sampleClock=.25
  }
  function touch(){gesture=true;rest=0;failed=-1}
- function hide(){hidden=true;pause()}
+ function suspend(){cancelCue();pause()}
+ function hide(){hidden=true;suspend()}
  function show(){hidden=false}
- wx.onAudioInterruptionBegin?.(()=>{interrupted=true;pause()})
+ wx.onAudioInterruptionBegin?.(()=>{interrupted=true;suspend()})
  wx.onAudioInterruptionEnd?.(()=>{interrupted=false})
- return {ui,tick,touch,action,hide,show}
+ return {ui,tick,touch,land,action,hide,show}
 }

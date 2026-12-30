@@ -196,7 +196,7 @@ module.exports=function yardView(c,{W,H,safe,bottom},garden,sprite){
   }
   label(life.names[phase],x+4,ty,14,cream);label('›',x+28,ty-1,19,mint)
   box(left,top+47,86,36,18,'#102749be')
-  label('好友来访',left+43,top+65,14,mint)
+  label(require('./edition').visit,left+43,top+65,14,mint)
   if(visitor)label('星光投影   ·   第 999 阶小芽回家',mid+44,top+65,small?10:12,cream)
   const hint=p.wave>.15?'小芽在和你打招呼':mode==='stars'?(s.night<.45?'等一等，星星就要出来了':'轻点夜空，划过一颗流星'):
    mode==='rest'?'小芽睡着了，轻点它就能叫醒':t<6?'点点小芽，或在小路上选个地方':

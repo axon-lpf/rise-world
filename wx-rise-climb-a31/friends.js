@@ -2,6 +2,7 @@ const {tracks,savedMask}=require('./score')
 const {stages}=require('./planet-growth')
 const {cleanName}=require('./planet')
 const {style}=require('./home-style')
+const title=require('./edition').visit
 
 // The guest renderer receives only the visible growth tier and approved fields.
 function invitation(g,name,song){
@@ -29,7 +30,7 @@ module.exports=function friends(c,{W,H,dpr,safe,bottom},fx){
   yard.close()
  }
  function hide(){
-  if(page!=='end')finish('已离开小院，邀请已失效')
+  if(page!=='end')finish('已切到后台，本次参观已结束')
  }
  function close(){
   finish('');draft=options=null;page=''
@@ -50,17 +51,20 @@ module.exports=function friends(c,{W,H,dpr,safe,bottom},fx){
    const owner=page==='edit',a=owner?draft:pass
    const pose=yard.landscape(a.style,a,t)
    const v=c.createLinearGradient(0,0,0,H)
-   v.addColorStop(0,'#071637db');v.addColorStop(.38,'#07163700')
+   v.addColorStop(0,'#071637db')
+   v.addColorStop(Math.min(.33,(top+(owner?98:76))/H),'#071637a6')
+   v.addColorStop(.43,'#07163700')
    v.addColorStop(.61,'#07163700');v.addColorStop(1,'#061632fa')
    c.fillStyle=v;c.fillRect(0,0,W,H)
-   text(owner?'好友来访  ·  主人预览':'好友来访  ·  同机只读',top+9,13,mint)
+   text(title+(owner?'  ·  主人预览':'  ·  访客只读'),top+9,13,mint)
    text((!owner||showName)&&a.name?a.name:'小芽的院子',top+39,22)
    if(owner){
-    text('只展示院景和装扮，隐藏城市、成绩与信物',top+68,compact?12:14)
+    text('朋友只能在这台手机上参观，不能改动进度',top+68,compact?12:14)
+    text('城市、成绩与信物已隐藏',top+90,compact?12:13,mint)
     button(!a.name?'未命名':showName?'已显示岛名':'显示岛名',row(2),()=>{showName=!showName},showName&&a.name?mint:navy,0,2)
     button(options.length===1?'暂无收藏曲':index?'♫ '+tracks[options[index]].title+'  ›':'选一首歌  ›',row(2),()=>{index=(index+1)%options.length},index?mint:navy,1,2)
     button('返回',row(1),close,navy,0,2)
-    button('发出同机邀请',row(1),()=>{
+    button('把手机递给朋友',row(1),()=>{
      pass={...draft,name:showName?a.name:'',song:options[index]}
      yard.close();page='offer'
     },gold,1,2)
@@ -70,8 +74,8 @@ module.exports=function friends(c,{W,H,dpr,safe,bottom},fx){
     button('挥挥手',row(2),()=>yard.pick({kind:'hello'}),mint,0,3)
     button('看星星',row(2),()=>yard.pick({kind:'stars'}),navy,1,3)
     button(a.song<0?'未选歌':playing<0?'听一首':'暂停',row(2),()=>{playing=playing<0?a.song:-1},a.song<0?navy:gold,2,3)
-    button('结束参观',row(1),()=>finish('谢谢来访，邀请已用完'),navy,0,2)
-    button('主人撤回',row(1),()=>finish('邀请已撤回'),navy,1,2)
+    button('结束参观',row(1),()=>finish('谢谢来访，参观已结束'),navy,0,2)
+    button('主人收回',row(1),()=>finish('主人已结束参观'),navy,1,2)
    }
    return
   }
@@ -89,13 +93,13 @@ module.exports=function friends(c,{W,H,dpr,safe,bottom},fx){
   c.lineWidth=3;c.strokeStyle='#e6a867';c.stroke()
   star(0,h+4,15,'#f98c51');star(0,h+4,9,gold);star(85,-35,9,mint);star(-78,38,6,gold)
   c.restore()
-  text('好友来访  ·  同机邀请',top+19,15,mint)
+  text(title+(page==='offer'?'  ·  朋友接手':'  ·  已结束'),top+19,15,mint)
   if(page==='offer'){
    text('小芽邀你来院子里坐坐',cy+106,compact?19:23)
-   text('把手机递给朋友 · 仅限本次参观',cy+141,14)
-   button('婉拒',row(2),()=>finish('已婉拒，本次邀请已结束'),navy,0,2)
+   text('仅限本次参观，离开后请交还手机',cy+141,14)
+   button('暂不参观',row(2),()=>finish('下次再来玩吧'),navy,0,2)
    button('进院看看',row(2),()=>{page='visit';yard.open(pass,false)},gold,1,2)
-   button('主人撤回',row(1),()=>finish('邀请已撤回'))
+   button('主人收回',row(1),()=>finish('主人已收回手机'))
   }else{
    text(note,cy+106,20)
    text('请把手机交还给主人',cy+141,14,mint)

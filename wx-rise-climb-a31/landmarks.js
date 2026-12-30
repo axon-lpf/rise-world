@@ -8,6 +8,7 @@ const rock=require('./asteroid')
 const ease=x=>{x=cap(x);return x*x*(3-2*x)}
 module.exports=function landmarks(c,W,H){
  const shapes=art(c),{line,poly,star,oval,box}=shapes
+ const ice=require('./ice-sky')(c)
  const white='#fffbed',ink='#183951',gold='#ffcf54'
  const scale=Math.min(W/390,H/805)
  function at(x,y,s,rot,draw){
@@ -166,18 +167,12 @@ module.exports=function landmarks(c,W,H){
     for(let i=0;i<6;i++){line(x-75*scale+i*18*scale,y-40*scale+i*11*scale,x-10*scale+i*18*scale,y-22*scale+i*11*scale,'#fff1bf',2.5);star(x-10*scale+i*18*scale,y-22*scale+i*11*scale,4*scale,'#fff8d0')}
    }else if(event.step===240){
     for(let i=0;i<9;i++)rock(c,x+(i*20-82)*scale,y+(Math.sin(i*2)*15+29-i*7)*scale,(4+i%3*3)*scale,i*2+t*.58)
-   }else if(event.step===300){
-    // Jupiter is already in the scene. A single moving glint marks arrival.
+   }else if(event.step===300||event.step===500){
+    // These planets are already in the scene.
     star(x,y,7*scale,white)
-   }else if(event.step===360){
-    line(x-92*scale,y-22*scale,x-14*scale,y-4*scale,'#fff1c7',3);line(x-76*scale,y+8*scale,x-8*scale,y+20*scale,'#fff1c7',2);star(x,y,10*scale,'#fff8d6')
    }else if(event.step===420){
     // The shared ring scene handles this arrival and its ice spray.
     star(x,y,6*scale,white)
-   }else if(event.step===500){
-    c.save();c.translate(x,y);c.rotate(.18);oval(0,0,74*scale,9*scale,'#a8f4ff88');c.restore();oval(x,y,47*scale,47*scale,'#74cfd2');line(x-18*scale,y-7*scale,x+20*scale,y+2*scale,'#d4ffff',2)
-   }else if(event.step===540){
-    for(let i=0;i<6;i++){const bx=x-64*scale+i*25*scale;poly([bx,y+38*scale,bx+14*scale,y-35*scale,bx+29*scale,y+38*scale],'#95d7e8');star(bx+14*scale,y-35*scale,4*scale,'#e6ffff')}
    }
   }
   c.restore()
@@ -218,10 +213,9 @@ module.exports=function landmarks(c,W,H){
    if(step===300){
     oval(0,0,30,30,'#a96f55');for(let i=-2;i<=2;i++)oval(0,i*6,26,2.5,i%2?'#f3d3a5':'#7a4a4a');oval(-8,7,7,3,'#d87858')
    }
-   if(step===360){line(-18,12,12,-8,white,3);line(-8,15,20,-1,'#fff1bf',2);star(17,-8,5,gold)}
+   if(step===360||step===540)ice.stamp(step)
    if(step===420){c.save();c.rotate(-.16);oval(0,0,29,6,'#d7efff');oval(0,0,20,3,'#fff2c8');c.restore()}
-   if(step===500){c.save();c.rotate(.18);oval(0,0,28,4,'#a8f4ff');c.restore();oval(0,0,23,23,'#74cfd2');line(-12,-5,12,2,'#d4ffff',1.5)}
-   if(step===540){for(let i=0;i<4;i++)poly([i*12-22,23,i*12-15,-20,i*12-8,23],'#95d7e8');star(-15,-20,4,gold)}
+   if(step===500){c.save();c.rotate(1.23);oval(0,0,28,4,'#a8f4ff');oval(0,0,23,23,'#74cfd2');line(-12,-5,12,2,'#d4ffff',1.5);c.restore()}
    if(step===600){oval(0,0,28,28,'#367bc0');oval(-5,-8,23,4,'#b9e7ff');oval(7,8,15,3,'#234f9b');star(-18,-16,4,white)}
    if(step===660){oval(0,0,14,14,'#fff5b4');for(let i=0;i<3;i++)arc(0,0,20+i*5,Math.PI*1.1,Math.PI*1.9,i%2?'#9feaff':'#ffcc74',1.5)}
    if(step===780){oval(0,0,28,28,'#65508d');oval(-6,-8,21,17,'#c47b78');oval(7,8,14,8,'#4b5b9b');star(-18,-16,4,white)}

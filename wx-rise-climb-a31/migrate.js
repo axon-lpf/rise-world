@@ -17,7 +17,7 @@ module.exports=function migrate(d,restore){
   const carry={n:d.n,from:d.from,success:d.success,hits:d.perfectHits,extra:d.extra||0,rail:d.railBonus||0,prizes:d.prizes||0,stars:d.stars}
   Object.assign(v,{carry,from:lastStop(Math.min(998,stage(d.from))),prizes:0,railBonus:0,rail:0,flights:[],
    relays:{},riftExit:undefined,meteors:0,alt:false,luckyPoints:0,luck:0,space:null,trip:null,retryAt:d.retryAt===d.n?n:-1,
-   x:route[n].x,rhythm:3,missPower:null,ripple:0,sparks:0})
+   x:route[n].x-(route[n].tune||0),rhythm:3,missPower:null,ripple:0,sparks:0})
  }
  return restore(v)
 }

@@ -9,17 +9,18 @@ const {style}=require('./home-style')
 const photos=require('./photos')
 const {MAX_STAGE,stops,route,windowFor,cap,visits}=require('./route')
 const PREVIEW_START=require('./preview-start')
-const {isFlight,isExit,shifts,orbitIntro}=require('./spaceway/model')
+const {isFlight,isExit,shifts,orbitIntro,offset30,offset36,pilot}=require('./spaceway/model')
 const key='rise-climb-a-999-a8-'+PREVIEW_START+(PREVIEW_START===90?'-v5-contact':'-v1')
 const stats=['n','peak','from','city','cityChosen','stars','combo','perfect','best','success','spent','perfectHits','misses','taps','guideCharges','musicUnlocked','bonusHearts']
 const backupKey=key+'-checkpoint'
 let serial=0
+const blocked=new WeakSet()
 const order=d=>Number.isSafeInteger(d?.serial)&&d.serial>0&&d.serial<Number.MAX_SAFE_INTEGER?d.serial:0
 function write(wx,k,data){
  try{wx.setStorageSync(k,data);return true}catch(e){console.warn('进度保存失败',e.message);return false}
 }
 function save(wx,g,checkpoint=false){
- if(g.tour||!wx.setStorageSync)return false
+ if(g.tour||g.readIssue||blocked.has(wx)||!wx.setStorageSync)return false
  const data=encode(g)
  data.serial=++serial
  const ok=write(wx,key,data)
@@ -46,7 +47,8 @@ function restore(d){
   const previous=pad.previousX!=null&&d.rhythm===1
   // Version 3 preserves local foot positions on the latest moved pads.
   const shifted=pad.priorX!=null&&d.rhythm!==3
-  const offset=d.x-(original?pad.oldX:previous?pad.previousX:shifted?pad.priorX:pad.x)
+  const dx=pad.tune||0
+  const offset=d.x-(original?pad.oldX:previous?pad.previousX:shifted?pad.priorX:pad.x-dx)
   if(d.alt?Math.abs(d.x-magic.far(d.n))>magic.radius(d.n):Math.abs(offset)>(original?pad.oldWidth:previous?pad.previousWidth:pad.width)/2)return null
   const g=trial('A',d.from,d.city,d.cityChosen)
   for(const k of stats)g[k]=d[k]
@@ -79,14 +81,22 @@ function restore(d){
   journey.restore(g,d)
   g.hearts=earned(g.success)+g.bonusHearts-g.spent
   if(g.hearts<0)return null
-  g.x=g.landingX=d.alt?d.x:original||previous||shifted?pad.x+cap(offset,11-pad.width/2,pad.width/2-11):d.x
+  g.x=g.landingX=d.alt?d.x:original||previous||shifted?pad.x+cap(offset,11-pad.width/2,pad.width/2-11):d.x+dx
   g.elapsed=d.elapsed
   if(Number.isFinite(d.padPhase)&&d.padPhase>=0&&d.padPhase<2*Math.PI)g.padPhase=d.padPhase
   g.homeName=cleanName(d.homeName)
   g.homeStyle=style(d.homeStyle)
   g.homePick=require('./card').clean(g,d.homePick)
   if(g.peak>=780)g.homeSeed=Number.isInteger(d.homeSeed)&&d.homeSeed>0&&d.homeSeed<=65535?d.homeSeed:homeSeed(g)
-  if((isFlight(g.n)||isExit(g.n))&&d.space?.n===g.n&&Number.isFinite(d.space.x)&&Number.isFinite(d.space.z))g.spaceResume={...d.space,z:d.space.z+(d.spacing===30?0:require('./spaceway/model').offset30[g.n]||0)+(d.rhythm===3?0:shifts[g.n]||0)+(d.relief===1?0:require("./spaceway/terrain").offsets[g.n]||0)}
+  if((isFlight(g.n)||isExit(g.n))&&d.space?.n===g.n&&Number.isFinite(d.space.x)&&Number.isFinite(d.space.z)){
+   const n=g.n
+   let z=d.space.z
+   if(d.spacing!==30&&d.spacing!==36)z+=offset30[n]||0
+   if(d.rhythm!==3)z+=shifts[n]||0
+   if(d.relief!==1)z+=require('./spaceway/terrain').offsets[n]||0
+   if(d.spacing===36)z-=pilot[n]||0
+   g.spaceResume={...d.space,z:z+(offset36[n]||0)}
+  }
   // The old side-view x has no physical meaning on a rear-view platform.
   if(isExit(g.n)&&!g.spaceResume)g.x=g.landingX=pad.x
   // Older saves lack the release sample. Never infer it from the loss text.
@@ -99,31 +109,49 @@ function restore(d){
   }
   // Only a cold launch with a validated save should offer a resume choice.
   g.relays={...d.relays};g.riftExit=d.riftExit||0;g.railBonus=d.railBonus||0;g.flights=(d.flights||[]).slice();g.rail=d.rail||0;g.riftSeen=g.n===722&&g.rail===3
+  g.sling=!!d.sling;g.beam=!!d.beam
   g.restored=true
   return g
  }catch(e){return null}
 }
-function load(wx,fallback=0){
- const read=k=>{try{return wx.getStorageSync(k)}catch(e){return null}}
- const primary=read(key),backup=read(backupKey)
- // A full or temporarily unavailable primary slot can lag behind a successful backup.
- const newest=order(backup)>order(primary)?[backup,primary]:[primary,backup]
- for(const d of newest){
-  const g=restore(d)
-  if(!g)continue
-  serial=Math.max(serial,order(d))
-  if(d===backup&&d!==primary)g.recovered=true
-  return g
- }
- if(!primary&&!backup&&!PREVIEW_START){
-  const old=key.replace('-999-','-1200-')
-  const candidates=[read(old),read(old+'-checkpoint')].sort((a,b)=>order(b)-order(a))
-  for(const d of candidates){
-   let g;try{g=require('./migrate')(d,restore)}catch(e){continue}
-   if(g){save(wx,g,true);return g}
+// An unreadable slot may be the newest one. Never fall through to migration.
+function inspect(wx){
+ for(const k of PREVIEW_START?[key]:[key,key.replace('-999-','-1200-')]){
+  let pair
+  try{pair=[wx.getStorageSync(k),wx.getStorageSync(k+'-checkpoint')]}
+  catch(e){return {issue:'read'}}
+  if(pair.every(d=>d==null||d===''))continue
+  const [primary,backup]=pair
+  for(const d of pair.sort((a,b)=>order(b)-order(a))){
+   let g
+   try{g=k===key?restore(d):require('./migrate')(d,restore)}catch(e){continue}
+   if(!g)continue
+   if(d===backup&&d!==primary)g.recovered=true
+   return {g,legacy:k!==key,seq:order(d)}
   }
+  return {issue:'bad'}
  }
- return trial('A',fallback,0,fallback>0?1:0)
+ return {}
+}
+function load(wx,fallback=0){
+ const {g,legacy,seq,issue}=inspect(wx)
+ if(issue){
+  blocked.add(wx)
+  return Object.assign(trial('A',0,0,0),{readIssue:issue})
+ }
+ blocked.delete(wx)
+ if(!g)return trial('A',fallback,0,fallback>0?1:0)
+ serial=Math.max(serial,seq)
+ if(legacy)save(wx,g,true)
+ return g
+}
+// Only after explicit confirmation. Refuse if a valid save has reappeared.
+function replaceBad(wx,next){
+ if(!blocked.has(wx)||inspect(wx).issue!=='bad')return false
+ blocked.delete(wx)
+ if(save(wx,next,true))return true
+ blocked.add(wx)
+ return false
 }
 function encode(g){
  const data={sparks:g.sparks,ripple:g.ripple,scarf:g.scarf,threadBest:g.threadBest,luck:g.luck,luckyPoints:g.luckyPoints,meteors:g.meteors,prizes:g.prizes,alt:g.alt,extra:g.extra,flare:g.loss?0:g.flare,x:g.x,elapsed:g.elapsed,loss:g.loss,auroraTail:g.auroraTail,century:g.century,songs:g.songs,memories:{...g.memories}}
@@ -142,7 +170,9 @@ function encode(g){
  if(g.starBest)data.starBest=g.starBest
  if(g.bestRoute)data.bestRoute=g.bestRoute
  if(g.railBonus)data.railBonus=g.railBonus
- if(g.relays&&(g.relays[740]||g.relays[755]))data.relays={...g.relays}
+ if(g.relays&&Object.keys(g.relays).length)data.relays={...g.relays}
+ if(g.beam&&g.n===696&&g.rail===3&&!g.loss)data.beam=true
+ if(g.sling&&g.n===826&&g.rail===3&&!g.loss)data.sling=true
  if(g.riftExit)data.riftExit=g.riftExit
  if(g.flights?.length)data.flights=g.flights.slice()
  if(g.rail&&!g.loss)data.rail=g.rail
@@ -157,11 +187,17 @@ function encode(g){
  if(g.unseenLamp)data.unseenLamp=g.unseenLamp
  if(g.stampCity!=null)data.stampCity=g.stampCity
  data.photos=g.photos
+ // Persist side-view foot positions in A38 coordinates, in both directions.
+ if(!g.alt&&route[g.n].tune)data.x-=route[g.n].tune
  if(route[g.n].priorX!=null||shifts[g.n])data.rhythm=3
  else if(route[g.n].kind)data.rhythm=route[g.n].previousX==null?1:2
  const orbit=g.spaceway
  const resume=orbit&&g.n===orbit.base+orbit.n?{n:g.n,x:orbit.x,z:orbit.z}:g.spaceResume
- if(resume?.n===g.n){data.space=resume;data.spacing=30;data.relief=1}
+ // Save in A35 coordinates so switching builds preserves the foot position.
+ if(resume?.n===g.n){
+  data.space={...resume,z:resume.z-(offset36[g.n]||0)}
+  data.spacing=30;data.relief=1
+ }
  for(const k of stats)data[k]=g[k]
  // A cold restart resumes on the pad. Only confirmed misses consume the jump.
  if(g.phase==='air'){
@@ -175,4 +211,4 @@ function encode(g){
  }
  return JSON.parse(JSON.stringify(data))
 }
-module.exports={save,load,encode,restore,key}
+module.exports={save,load,encode,restore,key,replaceBad}

@@ -36,7 +36,7 @@ module.exports=function sceneryAssets(wx,files){
   landscape('enceladus',n>=445&&n<=477)
   landscape('uranus',n>=462&&n<=528)
   landscape('neptune',n>=545&&n<=641,true)
-  const nearOrbit=shouldWarm(n)
+  const nearOrbit=shouldWarm(n)||n>=301&&n<=310
   flight('hero',nearOrbit)
   flight('heroTurning',nearOrbit&&n>=96)
   flight('earth',n>=97&&n<=115)

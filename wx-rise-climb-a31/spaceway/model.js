@@ -42,10 +42,9 @@ function roundedOutline(pad){
 
 let z=0
 const route=lanes.map((x,index)=>{
-	// Keep the entry silhouette. After each change of view give the next
-	// three steps a broad face. Leave room to charge the short hop at 135.
-	const approach=index<=3||(index>MOON_INDEX&&index<=MOON_INDEX+3)
-	const depth=index===0?.215:approach?.27:index%5===0?.275:.245
+	// Taper the physical landing face over ten jumps into orbit.
+	const approach=index>MOON_INDEX&&index<=MOON_INDEX+3
+	const depth=index===0?.215:index<=10?(375-10*index)/1000:approach?.27:index%5===0?.275:.245
 	const pad={
 		index,x,z:z+=index?gaps[index- 1]:0,
 		width:index%5===0||index===MOON_INDEX+ 1?.78:.68,
@@ -181,6 +180,7 @@ shifts[826]=.53
 const exits=starts.map(base=>base+paths[base].length-1)
 const terrain=require('./terrain')
 for(const base of starts)terrain.shape(base,paths[base],roundedOutline,MIN_TRAVEL+400*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS,MIN_TRAVEL+550*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS)
+const {shift:offset36,pilot}=require('./rhythm')(paths,terrain.height,roundedOutline)
 const pathFor=game=>paths[game.base]||route
 const baseFor=n=>starts.find(base=>n>=base&&n<base+paths[base].length)
 const isExit=n=>exits.includes(n)
@@ -276,12 +276,16 @@ function landingAim(game,power){
  const endZ=game.z+distance
  return {target,endZ,perfect:Math.abs(endZ-target.z)<=.09}
 }
-function release(game,ms){
+function fallsShort(game,ms){
+ const {target,endZ}=landingAim(game,clamp(ms/CHARGE_MS))
+ return endZ<target.z&&!onPad(target,laneX({x:game.x,z:game.z,targetX:target.x,targetZ:target.z},endZ),endZ)
+}
+function release(game,ms,travelMs=ms){
 	if(game.hold===null||game.phase!=='ready')return false
 	const pressed=compression(game)
 	game.hold=null
 	if(ms<MIN_PRESS_MS)return false
-	const power=clamp(ms/ CHARGE_MS)
+ const power=clamp(travelMs/ CHARGE_MS)
 	const {target,endZ,perfect}=landingAim(game,power)
 	const jump={
 		age:0,duration:.72+ .24*power,power,
@@ -328,7 +332,7 @@ function pose(game,age=game.jump?.age){
 	const x=t===1?jump.touchdown.x:laneX(jump,z)-((jump.bend||0)*Math.sin(t*Math.PI)**2)
  // Keep traversal and touchdown unchanged. Cut the jets before the apex.
  const arch=jump.bend&&!jump.step?.94:jump.float?(jump.perfect?1.24:1.08):
-  jump.glide==='ice'? .696:jump.step?1.38:
+  jump.glide==='ice'? .696:jump.step===4?1.68:jump.spring?(jump.step===2?1.44:1.58):jump.step?1.38:
   jump.moon ? .71+.17*jump.power+(jump.moon===2?1.65:.89) :
   1.13+.17*(jump.power-.5)
  const lunar=jump.float&&game.base===START_STAGE
@@ -347,6 +351,8 @@ function tick(game,dt){
 	if(game.phase!=='air')return
 	const jump=game.jump
 	jump.age+=dt
+	// Fixed-rate steps can sum to a few ulps below the four-second shot.
+	if(jump.thread&&Math.abs(jump.age-jump.duration)<1e-9)jump.age=jump.duration
 	if(jump.age<jump.duration)return
 	if(!jump.ok){
 		if(jump.age<jump.duration+ .29)return
@@ -372,7 +378,7 @@ function tick(game,dt){
 function orbitIntro(g){
  return g.n>=100&&g.n<103&&!g.daily&&!g.sprint&&!g.tour
 }
-module.exports={offset30,landingAim,orbitIntro,shifts,START_STAGE,MOON_STAGE,END_STAGE,MOON_INDEX,MAX_STAGE,CHARGE_MS,MIN_PRESS_MS,route,trial,begin,charge,release,tick,
+module.exports={offset30,offset36,pilot,landingAim,fallsShort,orbitIntro,shifts,START_STAGE,MOON_STAGE,END_STAGE,MOON_INDEX,MAX_STAGE,CHARGE_MS,MIN_PRESS_MS,route,trial,begin,charge,release,tick,
 	BELT_START,BELT_END,beltRoute,RING_START,RING_CROSS,RING_END,ringRoute,pathFor,baseFor,isExit,isFlight,isEntry,shouldWarm,
 	OUTER_START,BOUNDARY,OUTER_END,nearTurn,
-	landingWindow,pose,clamp,smooth,onPad,compression,flightLevel}
+	landingWindow,pose,clamp,smooth,onPad,compression,flightLevel,roundedOutline}
