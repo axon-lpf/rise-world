@@ -50,8 +50,8 @@ module.exports=function horizon(c,{W,safe}){
   }
   c.strokeStyle='#fff4cb86';c.lineWidth=1;c.stroke()
   const r=Math.min(22,W*.056)
-  // Keep the full lunar disc clear of the 92px reserved for 回望.
-  planet(Math.min(W*.69,W-99-r*.68),safe+89,r*.68,false)
+  // Keep the full lunar disc clear of the 92px reserved for the menu.
+  if(g.daylight!==3)planet(Math.min(W*.69,W-99-r*.68),safe+89,r*.68,false)
   planet(W*.19,safe+84,r,true)
   const p=.1+step*.3
   for(let i=11;i>=0;i--){

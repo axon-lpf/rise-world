@@ -6,14 +6,44 @@ module.exports=(ctx,{W,safe,capsule},light)=>{
  const row=Math.max(y+60,(capsule?.bottom||0)+21)
  const low=capsule&&capsule.left<W/2+60&&capsule.bottom>y
  const cy=low?capsule.bottom+19:y+21
- function draw(g,msg){
-  box(x,y+2,w,h-4,19,'#95dfff88');box(x+1,y+3,w-2,h-6,18,'#0b2649f5')
-  const name=g.tour?(g.tour.fromPlanet?'返回星球':'返回主线'):'回望'
-  if(!g.tour){
-   line(30,y+16,25,y+21,'#99ecff',2);line(25,y+21,30,y+26,'#99ecff',2)
-   light.beacon(g,x,y,w,h)
+ const pickCity={x:W/2-47,y:cy-21,w:94,h:42}
+ const freshStreet=g=>!g.cityChosen&&!g.city&&!g.n&&!g.readIssue&&!g.crossing&&!g.tour&&!g.sprint&&!g.daily&&g.phase==='ready'&&g.hold===null
+ // Only the preview states a future condition. The amount on the left
+ // always comes from the completed landing, never from a prediction.
+ function cityScore(g,by,age,next){
+  const r=g.reward
+  const recent=r&&age<1.22
+  const source=r?.golden?'奇遇':r?.charged&&r.perfect?'爆发':''
+  const text=recent?(source?'+'+r.gain+' 含'+source+'2分':'本跳 +'+r.gain):''
+  if(!next&&!text)return
+  const half=next&&text?94:55
+  // Reserve room for three-digit totals beside the heart counter.
+  const mid=by===row?Math.min(W/2,W-43-String(g.stars).length*10-half):W/2
+  ctx.save()
+  if(!next)ctx.globalAlpha*=Math.min(1,(1.22-age)/.2)
+  box(mid-half,by-13,half*2,26,13,'#13294beb')
+  if(text)label(text,mid-(next?43:0),by,13,'#ffdf83')
+  if(next){
+   if(text)line(mid+4,by-7,mid+4,by+7,'#d5e7f77a',1)
+   label('下跳完美 +2',mid+(text?46:0),by,13,'#fff7df')
   }
-  label(name,x+(g.tour?44:47),y+21,g.tour?14:16,'#fff')
+  ctx.restore()
+ }
+ function draw(g,msg){
+  if(g.tour){
+   box(x,y+2,w,h-4,19,'#95dfff88')
+   box(x+1,y+3,w-2,h-6,18,'#0b2649f5')
+   label(g.tour.fromPlanet?'返回星球':'返回主线',x+w/2,y+h/2,14,'#fff')
+  }else{
+   const bx=31,by=y+h/2,calm=g.hold==null&&g.phase==='ready'
+   ctx.save()
+   box(x+2,y+4,w-4,h-8,17,calm?'#071d3e76':'#071d3e52')
+   ctx.shadowColor='#04132bbb';ctx.shadowBlur=3;ctx.shadowOffsetY=1
+   for(const d of [-1,1])box(bx+d*4-2,by-7,4,14,2,'#f0fcff')
+   label('菜单',bx+32,by,15,'#fff')
+   ctx.restore()
+   light.beacon(g,84,by-11)
+  }
   if(g.tour)light.tourProgress(g,y+47)
   else{
    const age=Math.max(0,g.time-g.landed)
@@ -29,9 +59,13 @@ module.exports=(ctx,{W,safe,capsule},light)=>{
    star(sx-score.length*5-14,row,9,'#ffda70');stat(score,sx,16+beat*2)
    const pulse=g.reward?.heart||g.reward?.bonusHeart?Math.sin(Math.PI*Math.min(1,(g.time-g.landed)/.74)):0
    label('♥',29,row,18+4*pulse,'#ff9197');stat(g.hearts,51,16)
-   if(g.phase==='ready'&&g.hold===null&&!g.daily&&!g.sprint){
-    const stacked=Math.abs(cy-row)<32
-    const by=stacked?row+32:row
+   const stacked=Math.abs(cy-row)<32
+   const by=stacked?row+32:row
+   const ready=g.phase==='ready'&&!g.daily&&!g.sprint
+   const next=ready&&g.n<30&&require('./lucky').cityGold(g)
+   const city=next||ready&&g.n<30&&g.reward?.golden&&age<1.22
+   if(city)cityScore(g,W<332?row+32:by,age,next)
+   else if(ready&&g.hold===null){
     const left=require('./model').nextHeart(g)-g.success
     if(left>0&&left<=3&&g.n>=10&&g.n+left<=require('./route').MAX_STAGE){
      box(stacked?10:66,by-11,68,22,11,'#10294ace')
@@ -69,9 +103,17 @@ module.exports=(ctx,{W,safe,capsule},light)=>{
    }
    ctx.restore()
   }
+  if(freshStreet(g)){
+   const m=W/2
+   box(m-44,cy-18,88,36,18,'#0d3654eb')
+   label('换城市',m-6,cy,15,'#bafaff')
+   line(m+23,cy-4,m+27,cy,'#92edff',1.8)
+   line(m+27,cy,m+23,cy+4,'#92edff',1.8)
+   return
+  }
   const width=W<360?90:118
   box((W-width)/2,cy-18,width,36,18,'#081f41c9')
   label(msg||'第 '+g.n+' 阶',W/2,cy,msg?16:W<360?15:20,msg?'#ffe196':'white')
  }
- return {rect,draw,marker:[W/2+61,low?cy+22:y+49],hit:(a,b)=>a>=x&&a<=x+w&&b>=y&&b<=y+h}
+ return {rect,draw,pickCity,freshStreet,marker:[W/2+61,low?cy+22:y+49],hit:(a,b)=>a>=x&&a<=x+w&&b>=y&&b<=y+h}
 }

@@ -12,7 +12,7 @@ module.exports=function closet(c,{W,H,safe,bottom,dpr}){
   box(0,0,W,H,0,sky)
   const cy=(top+grid)/2-8,s=Math.min(2.6,(grid-top-85)/77)
   for(let k=1;k<=48;k++)star((k*137)%W,top+k*67%(grid-top),1.9+1.3*Math.sin(k+t*2),'#adf3ff88')
-  label('小芽的成长',m,top+14,21,cream)
+  label('小芽装扮',m,top+14,21,cream)
   const [a]=silk[i]
   const halo=c.createRadialGradient(m,cy,0,m,cy,s*52)
   halo.addColorStop(0,a+'b0');halo.addColorStop(1,a+'00')
@@ -59,7 +59,7 @@ module.exports=function closet(c,{W,H,safe,bottom,dpr}){
   c.globalAlpha=Math.min(1,(2.1-g.time+r.t)*3)
   const y=H-Math.max(bottom,10)-29
   box(m-130,y-21,260,42,21,'#132b54f2')
-  star(m-112,y,8,gold);label('获得'+names[r.i]+' · 回望中穿戴',m+8,y,15,cream)
+  star(m-112,y,8,gold);label('获得'+names[r.i]+' · 菜单里穿戴',m+8,y,15,cream)
   c.restore()
  }
  return {draw,hit,toast,open:g=>{i=g.scarf||0}}

@@ -1,4 +1,5 @@
 const rail=require('../rail')
+const relay=require('./relay')
 const moon=require('../moon')
 const orbit=require('./model')
 const main=require('../model')
@@ -33,6 +34,7 @@ function begin(game){
 	if(!inFlightSegment(game))return main.begin(game)
 	game.moonChoice=0;game.remote=false;game.relayAim=false;game.footTap=null;game.lightTap=null
  if(!main.begin(game))return false
+ game.lockBuzz=false;game.railRetryAt=undefined
 	game.guideActive=!!moon.kind(game)||orbit.orbitIntro(game)||game.n<30||game.guideCharges>0
 	return orbit.begin(sceneFor(game))
 }
@@ -42,6 +44,12 @@ function charge(game,ms,sfx){
 	const scene=sceneFor(game)
 	orbit.charge(scene,ms)
 	game.hold=scene.hold
+ if(game.hold===null||game.lockBuzz||game.lightTap?.moved)return
+ const gate=game.relayAim?relay.maxAt:rail.lockAt(game,scene)
+ if(gate!==null&&ms>=gate){
+  game.lockBuzz=true
+  sfx?.('star',1.17,.48,'light')
+ }
 }
 
 function release(game,ms,sfx){
@@ -60,7 +68,12 @@ function release(game,ms,sfx){
 	if(game.phase!=='ready'||game.hold===null)return
 	const scene=sceneFor(game)
  if(game.lightTap?.gap&&(game.lightTap.moved||orbit.fallsShort(scene,ms))){cancel(game);return}
- if(game.moonChoice&&(game.lightTap?.moved||ms<rail.aim(game,scene,2).center*orbit.CHARGE_MS-70)){cancel(game);return}
+ const gate=rail.lockAt(game,scene)
+ if(gate!==null&&!(game.lightTap?.wave&&ms<=200)&&(ms<gate||game.lightTap?.moved)){
+  cancel(game)
+  if(ms<gate)game.railRetryAt=game.time
+  return
+ }
  const hop=rail.rebound(game,ms,scene)
  if(hop===false){cancel(game);return}
  const wave=game.lightTap?.wave&&ms<=200
@@ -81,8 +94,8 @@ function release(game,ms,sfx){
 		game.guideActive=false
 		return
 	}
-	if(game.relayAim&&require('./relay').enabled(game))require('./relay').launch(game,scene,orbit.pathFor(scene),ms)
- else rail.launch(game,scene,ms)
+	if(game.relayAim&&relay.enabled(game))relay.launch(game,scene,orbit.pathFor(scene),ms)
+ else rail.launch(game,scene)
  game.moonChoice=0
  if(wave)scene.jump.perfect=game.lightTap.perfect
  if(game.n===695&&game.lightTap&&!game.lightTap.moved&&!game.remote)scene.jump.light=true

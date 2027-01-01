@@ -198,6 +198,9 @@ module.exports=function homeSky(c,screen,outer){
     x:W*.264,y:H*.385+Math.sin(t*2)*2*k,
     weight:span(n,917,919.7)*(1-span(n,920.3,923))
    }:null)
+   const {mark,shown}=require('../celestial')
+   mark(c,x-r*.81,y-r*.22,-1,'我的星球','',shown(n,884,912,6)+shown(n,927,956,5),-12)
+   if(n>917&&n<923)mark(c,W*.264,H*.385+Math.sin(t*2)*2*k,-1,'小卫星','',shown(n,917,923,1.6),-14)
 	 if(end&&g.memories?.crown){
 		c.save();c.translate(x+r*.71,y-r*.74);c.rotate(.46)
 		const scale=Math.min(k,r/90)

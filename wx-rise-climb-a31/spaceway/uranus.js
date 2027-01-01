@@ -97,6 +97,8 @@ exports.sky=(c,W,H,img,n,t,g)=>{
   c.beginPath();c.arc(q.x-x,q.y-y,r*(i%6?.005:.011),0,Math.PI*2);c.fill()
  }
  c.restore()
+ const {mark,shown}=require('../celestial')
+ if(!ice)mark(c,x-r*.84,y-r*.32,-1,'天王星','URANUS',shown(n,475,499,3)+shown(n,499.1,509,2),-18)
 }
 
 exports.fly=(c,screen,g,t,paint,pad,k,left,origin,here,target)=>{

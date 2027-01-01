@@ -46,6 +46,10 @@ function jovian(c,W,H,images,p,time,departure=0,placement){
 	oval(x+dx,y+dy,size,size,'#473b45')
 	oval(x+dx-size*.19,y+dy-size*.16,size*.84,size*.84,i===1?'#b5ceee':'#f9d199')
  }
+ if(!departure&&!placement&&p>.52){
+  const {mark,shown}=require('../celestial')
+  mark(c,x-r*.86,y-r*.23,-1,'木星','JUPITER',shown(p,.52,1.18,.16),18)
+ }
  c.restore()
 }
 

@@ -20,9 +20,14 @@ function rain(g){
  const type=windows[g.n].j
  return {type,bit:0,shower:true,name:'流星雨',bonus:2,color:['#ffbd27','#55e8ff','#ff83b9'][type]}
 }
-module.exports={kind,valid,rain,make}
+// City landings share the score row. This stays visible during the next
+// charge, including after a resume with no previous reward to display.
+function cityGold(g){
+ return g.n<30&&!g.crossing&&!g.tour&&!g.daily&&!g.sprint&&kind(g)===2
+}
+module.exports={kind,valid,rain,make,cityGold}
 const goldTag=g=>g.n>=30&&g.n<990&&kind(g)===2&&!require('./magic').pads[g.n+1]
-function make(c,W,H){
+function make(c,W,H,safe=0){
  const shapes=require('./art')(c),{box,oval,line,star,label,poly}=shapes
  const whale=require('./wonder').make(c,W,H).whale
  const colors=['#ff6398','#ffa544','#ffe961','#5befbb','#66dfff','#9674ff']
@@ -51,11 +56,17 @@ function make(c,W,H){
   const j=windows[g.n].j,t=g.time,f=g.phase==='air'?Math.min(1,g.jump.age/g.jump.t):0
   const x=f?require('./route').point(g.jump,g.jump.age).x:g.x
   c.save()
-  c.translate(W/2,H*.29);c.scale(S,S)
+  // Keep one clear lane for all three landings, even while the notice fades.
+  const city=g.n<50&&k!==5,tilt=g.n>=24
+  const band=safe+(H<620?118:121)+29
+  const size=city?Math.min(S,Math.max(.36,(H*.415-band)/126)):S
+  // On short screens drift with the take-off side, clear of the goal star.
+  const follow=city&&k<4?Math.min(1,Math.max(0,(745-H)/150)):0
+  c.translate(W/2+follow*(x-195)*.28,city?Math.max(H*.29,band+size*62):H*.29);c.scale(size,size)
   c.globalAlpha*=mood.focus(g)*Math.min(1,j?1:(t-g.landed)*4,j===2?(1-f)*3:1)
   if(g.n>=990)c.globalAlpha*=.12
   if(k===0){
-   c.save();c.translate(38*sin(t*.87),12*sin(t*3)-18*sin(pi*f));c.scale(.71,.71)
+   c.save();c.translate(38*sin(t*.87),city?5*sin(t*3):12*sin(t*3)-18*sin(pi*f));c.scale(.71,.71)
    whale(t,.5+.28*sin(t));c.restore()
   }else if(k===1&&g.n>=100){
    for(let i=0;i<54;i++){
@@ -64,6 +75,23 @@ function make(c,W,H){
     line(x,y+6,x+6,y-16,'#a096ff66',5)
     if(i%6===0)star(x,y,4,'#ecffff')
    }
+  }else if(k===1&&city){
+   // An arc lying on the clouds. The far edge recedes into haze.
+   const a=tilt?.23:.55
+   c.save();c.rotate(tilt?-.12:-.05)
+   const haze=c.createLinearGradient(-138,0,138,0)
+   colors.forEach((v,i)=>{
+    c.save();c.translate(0,tilt?10:31);c.scale(1,a)
+    c.beginPath();c.arc(0,0,144-i*(tilt?10:7),pi*.97,pi*2.03)
+    c.strokeStyle=v;c.lineWidth=tilt?12:8;c.stroke();c.restore()
+   })
+   haze.addColorStop(0,'#ffffff10');haze.addColorStop(.5,'#effffd66');haze.addColorStop(1,'#ffffff10')
+   for(const sign of [-1,1])for(let i=0;i<6;i++){
+    const x=sign*(96+9*i),y=(tilt?10:33)+5*sin(i*7+t)
+    oval(x,y,20+i,5+3*sin(i),haze)
+    oval(x,y-4,14-i,3,'#ffffff82')
+   }
+   c.restore()
   }else if(k===1){
    c.globalAlpha*=.82
    colors.forEach((v,i)=>{
@@ -77,7 +105,7 @@ function make(c,W,H){
    oval(0,0,36,36,'#e68520');oval(0,-3,35,35,'#fff5aa');oval(0,-3,30,30,'#ffbe31')
    star(0,-3,26,'#fffce2');c.restore()
   }else if(k===3){
-   c.save();c.translate((x-195)*.67+27*sin(2*t),10*sin(t*3)-19*sin(pi*f));c.rotate(.13*sin(t*2))
+   c.save();c.translate(city?(69-39*follow)*sin(t*1.33):(x-195)*.67+27*sin(2*t),10*sin(t*3)-(city?6:19)*sin(pi*f));c.rotate(.13*sin(t*2))
    poly([-18,6,-39,74,39,74,18,6],'#95fff66b')
    oval(0,-9,31,30,'#435292');oval(0,-9,28,27,'#96fcff')
    oval(-12,-25,8,4,'white');oval(0,-7,17,17,'#5967a4')
@@ -99,11 +127,18 @@ function make(c,W,H){
     }
    }
   }else if(k===4){
-   for(let i=0;i<14;i++){
-    const a=(i*.381+.29*(j+f)+t*.055)%1,b=(i%2?1:-1)*(85+i*7)+11*sin(t*2+i),y=340-a*485
-    line(b,y,b+6*sin(t*3+i),y+55,'#ffffffb0',1.5)
-    poly([b,y+15,b-4,y+23,b+4,y+23],colors[i%6])
-    oval(b,y,15,19,colors[i%6]);oval(b-5,y-7,3,5,'#ffffffba')
+   for(let i=0;i<(tilt?6:8);i++){
+    c.save()
+    const a=(i*.175+.16*(j+f)+t*.041)%1,y=88-a*127
+    const x=(i%2?1:-1)*W*(.29+.055*(i%3))/size+6*sin(t*2+i)
+    c.translate(x,y)
+    const r=(tilt?.54:.77)+.06*sin(i*7)
+    c.scale(r,r)
+    c.globalAlpha*=Math.min(1,(y+39)/28,(88-y)/59)
+    line(0,0,6*sin(t*3+i),tilt?30:43,'#ffffffb0',1.5)
+    poly([0,15,-4,23,4,23],colors[i%6])
+    oval(0,0,15,tilt?16:19,colors[i%6]);oval(-5,-7,3,5,'#ffffffba')
+    c.restore()
    }
   }else{
    for(let i=0;i<11;i++){
@@ -111,7 +146,28 @@ function make(c,W,H){
     line(b,y,b+35,y-56,'#fffaca88',2);star(b,y,5,'#fffdea')
    }
   }
-  if(k<4)for(let i=0;i<13;i++)star(-169+28*i,53*sin(i*7+t),5+3*sin(i+t*5),i%2?'white':'#fff59e')
+  if(k<4)for(let i=0;i<13;i+=city?2:1)star(-169+28*i,53*sin(i*7+t),(city?3:5)+3*sin(i+t*5),i%2?'white':'#fff59e')
+  // The train crosses the usual notice strip. Keep this purely scenic
+  // encounter inside the arch and clear it as soon as the player aims.
+  const river=k===1&&g.city>=3&&g.n<15&&!g.daily&&!g.sprint
+  if(river&&g.phase==='ready'&&g.hold==null){
+   const age=t-g.landed
+   c.save()
+   c.translate(0,9);c.scale(1/size,1/size)
+   if(!j&&age<.88&&size>=.48){
+    c.globalAlpha*=Math.min(1,(.88-age)/.18)
+    label(titles[k],0,1,14,'#f5fcff')
+    label(titles[k],0,0,14,'#234064')
+   }else{
+    c.globalAlpha*=Math.min(1,Math.max(0,(!j&&size>=.48?age-.88:age)*6))
+    for(let i=0;i<3;i++){
+     const X=16*(i-1),Y=i===1?-2:0
+     star(X,Y,i===j?9:6,'#214370c0')
+     star(X,Y,i===j?7:4,i<=j?'#ffde65':'#f2fcff')
+    }
+   }
+   c.restore()
+  }
   c.restore()
   if(!defer)badge(g)
  }
@@ -120,8 +176,10 @@ function make(c,W,H){
   if(k<0)return
   const j=windows[g.n].j
   if(g.n>=990||k===5||g.daily||g.sprint||g.hold!=null)return
-  // Keep the rule on approach, then let the landing total speak alone.
-  if(goldTag(g))return
+  // Keep the bridge, train and falls clear. Rainbow
+  // progress stays in the sky. Points and meteor cues have their own UI.
+  if(g.city>=3&&g.n<15)return
+  if(goldTag(g)||cityGold(g))return
   if(k===2&&(g.phase!=='ready'||g.reward&&g.time-g.landed<.72))return
   const y=H*(require('./spaceway/flights')(g.n)?.rear(g)?.865:.81)
   box(W/2-94,y-15,188,30,15,'#172958da')

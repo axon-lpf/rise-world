@@ -158,6 +158,9 @@ function makeRenderer(ctx,screen,images){
 			}
 			ctx.globalAlpha=1
 		}
+  const {mark,shown}=require('../celestial')
+  if(level<112)mark(ctx,W*.54,H*.18,1,'月球','MOON',shown(level,100,111),18)
+  else if(level<128)mark(ctx,W*.21,H*.235,1,'月面','MOON',shown(level,113,128),-14)
 		const strength=Math.min(1,(camera.view&&game.jump?.targetZ-game.jump?.z>2?1.36:1)*camera.thrust*(1- .62*moonClose+ .32*departure))
 		if(strength<.02)return
 		const centerX=mid- camera.x*W*.08
@@ -270,6 +273,11 @@ function makeRenderer(ctx,screen,images){
 		const active=node.index===game.n
 		const drop=active&&!position?pressDrop(game):0
 		let corners=projectedPad(node,camera,W,H,drop)
+  if(active&&!position&&game.base===670&&game.n>=50&&game.n<=53){
+   // Tilt around the player's foot only. No change to projection or landing tests.
+   const slope=(.055+.021*Math.sin(game.time*2.8))*smooth((game.n-49)/3)*(game.phase==='air'?1-smooth(game.jump.age/.22):1)
+   corners=corners.map(p=>({x:p.x,y:p.y+(p.x-x)*slope}))
+  }
 		if(position){
 			const resize=position.w/(W*(camera.lateralScale??.67)*node.width*center.size)
 			corners=corners.map(p=>({x:x+(p.x-center.x)*resize,y:y+(p.y-center.y)*resize*(position.depth??1)}))
@@ -288,9 +296,6 @@ function makeRenderer(ctx,screen,images){
   const landing=island&&active&&game.phase==='ready'&&game.reward&&age>=0&&age<.59
   const press=game.pressAt>=game.landed?1-smooth((game.time-game.pressAt)/.095):1
   const hit=landing&&game.reward.perfect?press*(1-smooth((age-.15)/.26)):0
-  const[base,wall,face,rim]=arriving!=null&&arriving>0&&arriving<1
-			?padColors.target.map((from,i)=>drawIsland.fade(from,padColors.normal[i],arriving))
-			:(!gold&&decks.palette(stage))||padColors[gold?'target':'normal']
 		const opacity=ctx.globalAlpha
 		ctx.globalAlpha*=position?1:depth>0
 			?(1- depth*.044)*(1- smooth((depth- 5.1)/ 2.2))
@@ -299,6 +304,7 @@ function makeRenderer(ctx,screen,images){
   if(stage===830&&shared?.sling||stage===700&&shared?.beam)ctx.globalAlpha=opacity*.94
   if(leap&&node.index>game.n&&node.index<game.n+leap)
    ctx.globalAlpha*=1-.94*smooth(game.jump.age/.25)
+		if(ctx.globalAlpha===0){ctx.globalAlpha=opacity;return}
 		const inner=island&&!active?null:corners.map(p=>({x:x+(p.x-x)*.91,y:y+drop+(p.y-y-drop)*.81}))
   if(island){
    drawIsland(ctx,corners,x,w,stage,game.time,gold,hit,age,false,true,decks.palette(stage),padColors.target,decks.region(stage),node.index>game.n+1)
@@ -315,6 +321,9 @@ function makeRenderer(ctx,screen,images){
     ctx.restore()
    }
   }else{
+  const[base,wall,face,rim]=arriving!=null&&arriving>0&&arriving<1
+			?padColors.target.map((from,i)=>drawIsland.fade(from,padColors.normal[i],arriving))
+			:(!gold&&decks.palette(stage))||padColors[gold?'target':'normal']
   decks.hull(stage,x,front+body*.42,w,game.time,active?game.time-game.landed:-1)
   if(active||gold)glow(x,front+body,w*.52,w*.082,hit>.25?'#ffb625a0':gold?'#ffc75e55':'#51d6c95e')
 		if(game.base===START_STAGE&&gold&&game.n===MOON_INDEX&&game.time-game.landed<1.1){
@@ -500,7 +509,9 @@ function makeRenderer(ctx,screen,images){
    ctx.rotate(-.084*bob)
   }
   ctx.rotate(edge*(skid?game.skid:Math.sign(camera.lean))*.24+incline+bank+peek+glance+balance+camera.lean*.085-(game.base===670?require('./eye').strength(game.base+game.n)*.12:0))
-		const compress=1-squeeze-.075*edge
+		const pull=game.base===670&&!profile&&game.phase==='ready'&&game.n>=48&&game.n<56?require('./eye').strength(game.base+game.n)*(.78+.16*Math.cos(2.8*game.time)):0
+  if(pull)ctx.rotate(-.058*pull)
+  const compress=1-squeeze-.075*edge
 		ctx.scale(1+ (1- compress)*.5,compress)
 		const visibility=(camera.jet??camera.thrust)*(game.jump?.step||game.jump?.moon||profile?1:.6)
 		const mix=smooth(Math.min(spin,1-spin)*14)
@@ -546,6 +557,13 @@ function makeRenderer(ctx,screen,images){
      const tuck=smooth(t/.11)*(1-smooth((t-.14)/.22))
      stride(suit,width,height,1.35*f*(1-tuck),tuck+bend,1)
     }else stride(suit,width,height,boots?boots.reach:length*f,bend,Math.sign(j.targetX-j.x)||1)
+   }else if(pull&&ctx.transform){
+    // Left of this seam the rear costume contains only the free scarf tail.
+    const split=Math.floor(suit.width*.30),w=width*split/suit.width
+    ctx.translate(-.51*width+w,-.955*height)
+    ctx.drawImage(suit,split,0,suit.width-split,suit.height,0,0,width-w,height)
+    ctx.transform(1,.98*pull+.12*Math.sin(game.time*7),0,1,0,0)
+    ctx.drawImage(suit,0,0,split,suit.height,-w,0,w+.5,height)
    }else ctx.drawImage(suit,-width*(profile?.49:.51),-height*.955,width,height)
 		}else{
 			oval(0,-height*.44,width*.24,height*.39,'#ffcc51')
@@ -628,7 +646,7 @@ function makeRenderer(ctx,screen,images){
 			const tagged=shared.trip?.fresh&&!shared.trip.ended&&shared.time-shared.trip.start<4.25
 			if(game.base>=OUTER_START&&H<=710&&!tagged&&!(screen.capsule&&screen.capsule.left<W/2+60)){
 				ctx.save()
-				ctx.translate(W*.61,hud+51)
+				ctx.translate(mid,hud+89)
 				ctx.scale(.84,.84)
 				ctx.translate(-mid,0)
 				light.banner(shared,0)
@@ -646,12 +664,6 @@ function makeRenderer(ctx,screen,images){
 			box(mid- 63,hud+ 46,126,26,13,'#082547cc')
 			label(message,mid,hud+ 59,12,'#ffeeb2')
 		}
-		if(game.hold!==null&&(!shared||shared.tour||shared.daily)){
-			const w=Math.min(168,W*.48)
-			const y=H- Math.max(32,bottom+ 12)
-			box(mid- w/ 2,y- 2,w,6,3,'#06142ce0')
-			if(game.hold>.005)box(mid- w/ 2,y- 2,w*game.hold,6,3,'#ffd069')
-		}
 		if(shared||game.phase!=='won'&&game.phase!=='lost')return
 		const won=game.phase==='won'
 		ctx.fillStyle='#03132ac7'
@@ -664,6 +676,7 @@ function makeRenderer(ctx,screen,images){
 
 	function draw(game,shared,exitTarget,listening){
   if(shared?.rift&&require('./rift').opaque(shared.rift))return
+  require('../celestial').begin(ctx,screen,shared||game)
 		ctx.setTransform(dpr,0,0,dpr,0,0)
 		const camera=require('./terrain').attach(pose(game),game)
   if(game.jump?.thread&&game.phase==='air'){
@@ -846,7 +859,9 @@ function makeRenderer(ctx,screen,images){
 
 	function hit(x,y,game,shared){
 		if(shared&&topBar.hit(x,y)){
-			return shared.phase==='ready'?'look':null
+			if(shared.sprint||shared.daily)return null
+   if(!shared.tour)return shared.hold===null?'menu':null
+   return shared.phase==='ready'?'look':null
 		}
 		if(game.phase==='won'||game.phase==='lost'){
 			return x>=restart.x&&x<=restart.x+ restart.w&&y>=restart.y&&y<=restart.y+ restart.h?'restart':null

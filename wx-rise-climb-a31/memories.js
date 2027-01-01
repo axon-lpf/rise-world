@@ -1,3 +1,4 @@
+const {active}=require('./city')
 // Keys are stable across releases. A legacy entry without provenance is true.
 const {roster,fits}=require('./journey')
 const entries=[
@@ -31,7 +32,7 @@ function restore(g,d){
   if(entry.weight&&(!m||!legacyOrbit&&!fits(entry,m.n)))continue
   if(m===true)records[id]=true
   else if(m&&Number.isInteger(m.n)&&m.n>0&&m.n<=g.peak&&
-    Number.isInteger(m.city)&&m.city>=0&&m.city<4)records[id]={n:m.n,city:m.city}
+    active(m.city))records[id]={n:m.n,city:m.city}
  }
  if(!d.memories){
   // Only infer what a prior run proves. A higher priority sky event

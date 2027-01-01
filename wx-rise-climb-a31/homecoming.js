@@ -72,14 +72,14 @@ module.exports=function homecoming(c,screen,y){
   c.globalAlpha*=span(u-slides.length,0,.14)
   const from=g.from?'第 '+g.from+' 阶':g.cityChosen?byId(g.city).name:'起点'
   const route='从'+from+'到'+(g.homeName||'我的星球')+'  ·  第 999 阶'
-  label(g.ribbon?.i===6?'获得归家围巾 · 回望中穿戴':route,x,safe+46,Math.min(short?12:14,(W-24)/(route.length-3)),gold)
+  label(g.ribbon?.i===6?'获得归家围巾 · 菜单里穿戴':route,x,safe+46,Math.min(short?12:14,(W-24)/(route.length-3)),gold)
   label('小芽，欢迎回家',x,safe+(short?68:79),short?24:29,white)
   const result=g.legacyWin?'1200 \u9636 \u00b7 \u539f\u8def\u7ebf '+g.legacyWin+' \u5206':g.continued?'续程 '+g.stars+' 分 · 最远 '+g.best+' 连跳':g.from?g.stars+' 分 · 完美 '+g.perfectHits+' 次 · 最远 '+g.best+' 连跳':
    g.stars+' 分 · 全程 '+g.taps+' 跳 · '+(g.taps===g.bestRoute?'个人最佳':'最佳 '+g.bestRoute+' 跳')
   label(result,x,replay-(short?34:38),Math.min(short?14:16,(W-22)/(result.length-4)),white)
   if(!g.from){
    const next=require('./memories').entries.find(e=>e.weight&&!g.memories[e.id]&&require('./revisit').plan(g,e.id))
-   const goal=next?'回望 → 图鉴 · 找「'+next.title+'」':'再次出发 · 挑战更少跳数'
+   const goal=next?'收藏 → 图鉴 · 找「'+next.title+'」':'再次出发 · 挑战更少跳数'
    box(x-108,replay+24,216,25,10,navy)
    label(goal,x,replay+37,13,white)
   }

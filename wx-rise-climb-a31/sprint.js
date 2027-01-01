@@ -158,24 +158,25 @@ function view(c,{W,H,safe,bottom},paint){
    label(s.boost?'越往后续时越少 · 最多存 24 秒':s.ghost&&!s.off?'蓝色影子是你的最佳 '+s.best+' 阶':'只算落稳的阶数，主线进度不变',m,b+30,12,mint)
   }
  }
- const modes=['sprint','boost','daily','closeHub']
+ const modes=['sprint','boost','daily','cityLab','closeHub']
+ const rows=[-118,-43,32,107,173]
  function menu(x,h){
   if(Math.abs(x-m)>138)return null
-  return modes.find((_,i)=>Math.abs(h-base-[-89,0,89,161][i])<(i===3?22:39))
+  return modes.find((_,i)=>Math.abs(h-base-rows[i])<(i===4?22:33))
  }
- function hub(t){
+ function hub(t,fromMenu){
   box(0,0,W,H,0,'#071c46a6')
-  box(m-149,base-198,298,396,29,'#102850f5')
-  label('星际挑战',m,base-162,24,white)
-  for(const d of [-1,1])star(m+d*77,base-162,9+2*Math.sin(t*3),mint)
-  ;['30 秒挑战','极速星航','每日挑战'].forEach((title,i)=>{
-   const y=base+(i-1)*89
-   box(m-137,y-39,274,78,19,i===1?gold:'#234977')
+  box(m-149,base-215,298,430,29,'#102850f5')
+  label('星际挑战',m,base-184,24,white)
+  for(const d of [-1,1])star(m+d*77,base-184,9+2*Math.sin(t*3),mint)
+  ;['30 秒挑战','极速星航','每日挑战','30 阶练习'].forEach((title,i)=>{
+   const y=base+rows[i]
+   box(m-137,y-33,274,66,19,i===1?gold:'#234977')
    label(title,m,y-12,19,i===1?navy:white)
-   label(['与最佳影子比一比','20 秒出发 · 落地续时 · 落空结束','45 秒完成 20 跳 · 收集今日印章'][i],m,y+15,13,i===1?navy:mint)
+   label(['与最佳影子比一比','20 秒出发 · 落地续时 · 落空结束','45 秒完成 20 跳 · 收集今日印章','城市短途与双线试跳 · 不存档'][i],m,y+15,13,i===1?navy:mint)
    star(m-109,y-10,9,i===1?navy:gold)
   })
-  label('返回首页',m,base+161,15,white)
+  label(fromMenu?'返回菜单':'返回首页',m,base+rows[4],15,white)
  }
  return {hit,draw,shadow,hub,menu}
 }

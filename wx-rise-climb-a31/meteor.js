@@ -139,7 +139,7 @@ function view(c){
      else if(s.clock)hint='时光流星 +1.5 秒 · 空中接住'
      else if(s.shower)hint=s.name+' +'+s.bonus+'  ·  空中接住  '+(s.type+1)+'/3'
      else if(!test)hint=s.name+' +'+s.bonus+' · '+forecast(g)
-     else hint=test.ok?'稳落 · 可不追星':g.hold>g.zone.hi?'按久了，下次早点放开':'瞄准金色区 · 追星可选'
+     else hint='先落稳，顺路接流星'
      box(px-103,py-14,206,28,14,near?'#146965':'#152955ec')
      label(hint,px,py,14,near?'white':'#fff2c5')
     }

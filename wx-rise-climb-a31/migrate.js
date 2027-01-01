@@ -4,7 +4,7 @@ const {route,lastStop}=require('./route')
 
 module.exports=function migrate(d,restore){
  if(!d||!['n','peak','from','success','perfectHits','stars','city','cityChosen','spent','bonusHearts'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0)||
-  d.n>d.peak||d.peak>1200||d.from>d.n||d.success>d.n-d.from||d.perfectHits>d.success||d.city>3||d.combo>d.best||d.best>d.success||d.perfect>d.perfectHits||d.taps<d.success||
+  d.n>d.peak||d.peak>1200||d.from>d.n||d.success>d.n-d.from||d.perfectHits>d.success||!require('./city').legacy(d.city)||d.combo>d.best||d.best>d.success||d.perfect>d.perfectHits||d.taps<d.success||
   d.stars!==d.success+2*d.perfectHits+(d.railBonus||0)+(d.extra||0)+(d.prizes||0))return null
  if(!Array.isArray(d.flights||[])||d.success+(d.railBonus||0)/4!==d.n-d.from)return null
  const n=stage(d.n),peak=stage(d.peak),same=d.n<600

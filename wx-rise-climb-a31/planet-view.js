@@ -200,14 +200,14 @@ module.exports=function planetView(c,{W,H,safe,bottom},paint,scenery){
   }
   label(name,mid,cy-10,small?14:16,color)
   const song=options.listening,playing=song?.playing&&!song.failed&&song.selected===list[index]
-  const caption=group!==1||!list.length?note:options.musicMuted?'回望里可开启音乐':
+  const caption=group!==1||!list.length?note:options.musicMuted?'菜单里可开启音乐':
    playing?'正在播放  ·  轻点曲名暂停':'轻点曲名或音符播放'
   label(caption,mid,cy+12,narrow?10.5:12,'#c6e2f7',false)
   button(replay,'#224363');button(resume,cream)
   button(dress,'#245065');button(yard,mint)
   label('装扮',mx(dress),my(dress),narrow?13:15,mint)
   label('院子',mx(yard),my(yard),narrow?14:15,'#112e49')
-  label(state.total?'重放点亮':'返回收藏馆',mx(replay),my(replay),narrow?13:14,snow)
+  label(state.total?'重放点亮':state.fromMenu?'返回菜单':'返回收藏馆',mx(replay),my(replay),narrow?13:14,snow)
   label(g.phase==='won'?'返回成绩':'继续跳跃',mx(resume),my(resume),narrow?13:15,'#112e49')
  }
  function editor(){
@@ -265,7 +265,7 @@ module.exports=function planetView(c,{W,H,safe,bottom},paint,scenery){
   portrait(t,t-epoch,g.homeStyle)
   const ty=my(back)
   button(back,'#203965ce');arrow(x+14,ty,-1,mint)
-  label('回望',mx(back)+6,ty,14,snow)
+  label('返回',mx(back)+6,ty,14,snow)
   button(rename,'#203965ce')
   label(g.homeName?'改名':'命名',mx(rename),ty,14,mint)
   button(card,'#ffde94')
@@ -341,7 +341,7 @@ module.exports=function planetView(c,{W,H,safe,bottom},paint,scenery){
    state.arrival=-1;state.skip=true
   }
   switch(action.planet){
-   case 'open':open(g,action.fromGlimpse);break
+   case 'open':open(g,action.fromGlimpse);state.fromMenu=!!action.fromMenu;break
    case 'expand':
     state.intro=false;state.skip=true;state.arrival=-1
     epoch=picked=null

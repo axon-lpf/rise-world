@@ -1,6 +1,6 @@
 // Listening on a pad is independent of earning the track for the album.
 const themes=[
- {start:0,   file:'city',  title:'清晨出发'},
+ {start:0,   file:'city',  title:'城市序曲'},
  {start:52,  file:'cloud', title:'云端来信'},
  {start:100, file:'earth', title:'回望蓝星'},
  {start:120, file:'moon',  title:'月海漫步'},

@@ -35,6 +35,7 @@ function launch(main,route){
  g.homeStyle={...main.homeStyle}
  g.homePick=main.homePick
  g.stampCity=main.stampCity
+ if(main.daylight!=null)g.daylight=main.daylight
  g.songs=main.songs
  g.musicUnlocked=main.musicUnlocked
  g.memories={...main.memories}

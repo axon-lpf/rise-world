@@ -1,10 +1,11 @@
+const {dailyCity}=require('./city')
 const {trial}=require('./model')
 const key='rise-a31-daily-1',names=['回家的路','城市晨光','云海漫步','月球漫游','火星探险','土星穿环','星际冲刺']
 const date=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')
 function start(wx,d=new Date()){
  const day=d.getDay(),id=date(d),week=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/604800000)
  const n=[950,0,50,120,201,406,676][day]+week%3
- const g=trial('A',n,week%4,1)
+ const g=trial('A',n,dailyCity(week),1)
  g.homeSeed=1+week%65000
  g.daily={day,id,previous:date(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)),left:45000,end:null,book:read(wx)}
  return g

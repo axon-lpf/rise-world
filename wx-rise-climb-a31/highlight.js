@@ -1,15 +1,25 @@
 const titles=['星光为我亮起','连续完美 20 跳','我遇见了星鲸','我跳出了地球','我又破纪录了','我到家了','星海传说','穿过隐藏星门','我接住了星海流星']
-const {byId}=require('./city')
+const {byId,active}=require('./city')
 const wonder=require('./wonder')
 module.exports=function highlights(wx,screen){
  const key=i=>'rise-a31-moment-'+i
  let failed=false,shot
- const list=titles.map((_,i)=>{
+ // Cold launch needs neither the album nor its base64 images. Read a record
+ // on first use and keep only the facts needed for the gallery and ranking.
+ const list=[],unread=new Set()
+ function record(i){
+  if(i in list)return list[i]
+  if(unread.has(i))return
   try{
    const r=wx.getStorageSync(key(i))
-   if(r&&[r.n,r.city,r.p,r.t,r.at].every(Number.isInteger)&&r.n>0&&r.n<=999&&byId(r.city))return r
-  }catch(e){failed=true}
- })
+   if(r&&[r.n,r.city,r.p,r.t,r.at].every(Number.isInteger)&&r.n>0&&r.n<=999&&active(r.city)){
+    const {src,...info}=r
+    info.saved=!!src
+    return list[i]=info
+   }
+   return list[i]=null
+  }catch(e){failed=true;unread.add(i)}
+ }
  // Keep the landing facts immediately. Encode one frame at a time between jumps.
  const pending=[]
  function flush(){
@@ -20,13 +30,15 @@ module.exports=function highlights(wx,screen){
    const src=cv.toDataURL('image/jpeg',.85)
    if(src.startsWith('data:image/')&&src.length<700000){
     wx.setStorageSync(key(i),{...r,src})
-    r.src=src
+    r.saved=true
    }
   }catch(e){} // Metadata alone can render the illustrated card.
   return true
  }
  function keep(i,g,pic){
-  if(list[i]&&(i!==4||list[i].n>=g.n))return
+  if(!active(g.city))return
+  const prior=record(i)
+  if(!(i in list)||prior&&(i!==4||prior.n>=g.n))return
   const r={first:i===4&&!g.sprint.best,n:g.n,city:g.city,p:g.sprint?g.sprint.longest:g.perfect,t:Math.floor(g.elapsed),at:Math.floor(Date.now())}
   if(i===5&&g.photos?.home)r.homeStyle=g.photos.home.homeStyle
   if(pic)try{
@@ -65,21 +77,27 @@ module.exports=function highlights(wx,screen){
  let index,order
  function open(step=0){
   while(flush()){}
-  if(!step)order=titles.map((_,i)=>i).filter(i=>list[i]).sort((i,j)=>list[j].at-list[i].at||j-i)
+  if(!step)unread.clear()
+  if(!step)order=titles.map((_,i)=>i).filter(i=>record(i)).sort((i,j)=>list[j].at-list[i].at||j-i)
   index=step?(index+step+order.length)%order.length:0
   const r=list[order[index]]
-  if(shot)delete shot.image
-  shot=null
-  if(r?.src)try{
+  close()
+  if(r?.saved)try{
+   const data=wx.getStorageSync(key(order[index]))
+   if(!data?.src||data.at!==r.at||data.n!==r.n||data.city!==r.city)return
    const im=wx.createImage()
-   im.onerror=()=>{if(shot===r)shot=null}
-   im.onload=()=>{if(shot===r)r.image=im}
-   shot=r
-   im.src=r.src
-  }catch(e){}
+   im.onerror=()=>{if(shot===im)shot=null}
+   im.onload=()=>{if(shot===im)r.image=im}
+   shot=im
+   im.src=data.src
+  }catch(e){shot=null;failed=true}
+ }
+ function close(){
+  shot=null
+  for(const r of list)if(r?.image)delete r.image
  }
  function print(c,g){
-  const i=order[index],r=list[i],{label,star,box}=require('./art')(c)
+  const i=order[index],r=list[i],{label,gameTitle,star,box}=require('./art')(c)
   const gold='#ffdf88',white='#fff8df'
   c.save()
   const bg=c.createLinearGradient(0,0,0,480)
@@ -128,9 +146,9 @@ module.exports=function highlights(wx,screen){
   label(r.first?"我的首个挑战纪录":titles[i],180,344,28,white)
   label(byId(r.city).name+'出发    ·    第 '+r.n+' 阶',180,382,17,gold)
   label((i===4?'最佳连续完美 ':'连续完美 ')+r.p+' 次    ·    '+Math.floor(r.t/60)+' 分 '+r.t%60+' 秒',180,412,14,white)
-  star(128,454,6,gold);label('星海歪歪塔',184,454,15,white)
+  star(134,454,6,gold);gameTitle(187,454,15,white)
   c.restore()
  }
- return {flush,open,print,tick,any:()=>list.some(Boolean),waiting:()=>shot&&!shot.image,
+ return {flush,open,close,print,tick,any:()=>titles.some((_,i)=>record(i)),waiting:()=>shot&&!list[order[index]]?.image,
   hint:()=>failed?'本机读写异常，建议保存图片':order.length>1?'‹   轻点卡片左右翻看    '+(index+1)+' / '+order.length+'   ›':'我的高光时刻'}
 }

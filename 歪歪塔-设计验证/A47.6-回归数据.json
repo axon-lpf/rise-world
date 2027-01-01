@@ -1,0 +1,1018 @@
+{
+  "build": {
+    "pack": "A47.6-39db29a2f8a3",
+    "baseline": "A46.28-4ab68e85c14f",
+    "filmed": "A47.6-50abea359fd8",
+    "identicalFiles": 193,
+    "size": 4067812,
+    "free": 126492,
+    "appid": "wx3e3065ae28a94a11",
+    "preview": 0
+  },
+  "scope": "模拟微信环境下本地脚本触控，无真人或手机测试",
+  "full": {
+    "old": {
+      "stage": 999,
+      "phase": "won",
+      "city": 1,
+      "perfectHits": 999,
+      "stars": 4045,
+      "misses": 0,
+      "songs": 511,
+      "hearts": 6,
+      "trips": 47,
+      "frames": 52782,
+      "painted": 893
+    },
+    "final": {
+      "stage": 999,
+      "phase": "won",
+      "city": 1,
+      "perfectHits": 999,
+      "stars": 4041,
+      "misses": 0,
+      "songs": 511,
+      "hearts": 6,
+      "trips": 47,
+      "frames": 52793,
+      "painted": 895
+    },
+    "control": {
+      "stage": 999,
+      "phase": "won",
+      "city": 1,
+      "perfectHits": 999,
+      "stars": 4041,
+      "misses": 0,
+      "songs": 511,
+      "hearts": 6,
+      "trips": 47,
+      "frames": 52792,
+      "painted": 906
+    },
+    "changedPresses": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "prizeChanges": [
+      312,
+      513
+    ],
+    "syncScoreChanges": [],
+    "syncPrizeChanges": [],
+    "controlWaitMs": 327.66666667
+  },
+  "initial": [
+    {
+      "test": "early476-0-day-qa-std",
+      "frames": 2253,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "early476-1-day-qa-std",
+      "frames": 2264,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "early476-1-dusk-qa-std",
+      "frames": 2264,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "early476-1-morning-qa-large",
+      "frames": 2264,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "early476-1-night-qa-small",
+      "frames": 2264,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "early476-2-day-qa-std",
+      "frames": 2246,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "early476-3-day-qa-std",
+      "frames": 2247,
+      "landings": 53,
+      "network": 0
+    },
+    {
+      "test": "lab476-3-full-qa-small",
+      "frames": 1804,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-3-full-qa-std",
+      "frames": 1463,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-4-full-qa-small",
+      "frames": 1756,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-4-full-qa-std",
+      "frames": 1416,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-5-full-qa-small",
+      "frames": 1871,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-5-full-qa-std",
+      "frames": 1531,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-6-full-qa-hz60",
+      "frames": 3158,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-6-full-qa-mid",
+      "frames": 1830,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-6-full-qa-small",
+      "frames": 1830,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-6-full-qa-std",
+      "frames": 1460,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-7-empty-qa-large",
+      "frames": 1748,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-7-full-qa-hz60",
+      "frames": 3031,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-7-full-qa-small",
+      "frames": 1768,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-7-full-qa-std",
+      "frames": 1491,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-8-full-qa-small",
+      "frames": 1819,
+      "landings": 31,
+      "network": 0
+    },
+    {
+      "test": "lab476-8-full-qa-std",
+      "frames": 1478,
+      "landings": 31,
+      "network": 0
+    }
+  ],
+  "passed": 57,
+  "footage": [
+    {
+      "city": "重庆",
+      "start": 0,
+      "end": 53,
+      "frames": 2598,
+      "presses": [
+        574,
+        395,
+        386,
+        574,
+        382,
+        401
+      ],
+      "frameDelta": -6,
+      "oldStars": 215,
+      "stars": 213,
+      "sameAtWait": true
+    },
+    {
+      "city": "上海",
+      "start": 0,
+      "end": 53,
+      "frames": 2615,
+      "presses": [
+        378,
+        473,
+        741,
+        597,
+        417,
+        522
+      ],
+      "frameDelta": 11,
+      "oldStars": 215,
+      "stars": 215,
+      "sameAtWait": true
+    },
+    {
+      "city": "杭州",
+      "start": 0,
+      "end": 53,
+      "frames": 2597,
+      "presses": [
+        382,
+        335,
+        605,
+        420,
+        317,
+        569
+      ],
+      "frameDelta": -7,
+      "oldStars": 215,
+      "stars": 213,
+      "sameAtWait": true
+    },
+    {
+      "city": "西安",
+      "start": 0,
+      "end": 30,
+      "frames": 1581,
+      "presses": [
+        454,
+        535,
+        626,
+        601,
+        645,
+        606
+      ],
+      "frameDelta": 0,
+      "oldStars": 110,
+      "stars": 110,
+      "sameAtWait": true
+    },
+    {
+      "city": "成都",
+      "start": 0,
+      "end": 30,
+      "frames": 1510,
+      "presses": [
+        331,
+        333,
+        684,
+        329,
+        327,
+        700
+      ],
+      "frameDelta": 0,
+      "oldStars": 110,
+      "stars": 110,
+      "sameAtWait": true
+    },
+    {
+      "city": "兰州",
+      "start": 0,
+      "end": 30,
+      "frames": 1466,
+      "presses": [
+        331,
+        333,
+        309,
+        325,
+        709,
+        405
+      ],
+      "frameDelta": 0,
+      "oldStars": 110,
+      "stars": 110,
+      "sameAtWait": true
+    },
+    {
+      "city": "贵阳",
+      "start": 0,
+      "end": 30,
+      "frames": 1528,
+      "presses": [
+        551,
+        455,
+        709,
+        498,
+        423,
+        578
+      ],
+      "frameDelta": 0,
+      "oldStars": 110,
+      "stars": 110,
+      "sameAtWait": true
+    },
+    {
+      "city": "武汉",
+      "start": 0,
+      "end": 30,
+      "frames": 1541,
+      "presses": [
+        357,
+        314,
+        610,
+        482,
+        293,
+        576
+      ],
+      "frameDelta": 0,
+      "oldStars": 110,
+      "stars": 110,
+      "sameAtWait": true
+    }
+  ],
+  "matrix": [
+    {
+      "source": 0,
+      "ms": [
+        426,
+        356,
+        629,
+        557,
+        323,
+        576
+      ],
+      "stats": [
+        {
+          "step": 9,
+          "perfect": 6
+        },
+        {
+          "step": 9,
+          "perfect": 3
+        },
+        {
+          "step": 9,
+          "perfect": 3
+        },
+        {
+          "step": 9,
+          "perfect": 0
+        }
+      ]
+    },
+    {
+      "source": 1,
+      "ms": [
+        378,
+        473,
+        741,
+        597,
+        417,
+        522
+      ],
+      "stats": [
+        {
+          "step": 9,
+          "perfect": 3
+        },
+        {
+          "step": 9,
+          "perfect": 6
+        },
+        {
+          "step": 9,
+          "perfect": 4
+        },
+        {
+          "step": 4,
+          "perfect": 0
+        }
+      ]
+    },
+    {
+      "source": 2,
+      "ms": [
+        382,
+        335,
+        605,
+        420,
+        317,
+        569
+      ],
+      "stats": [
+        {
+          "step": 9,
+          "perfect": 3
+        },
+        {
+          "step": 9,
+          "perfect": 4
+        },
+        {
+          "step": 9,
+          "perfect": 6
+        },
+        {
+          "step": 6,
+          "perfect": 0
+        }
+      ]
+    },
+    {
+      "source": 3,
+      "ms": [
+        574,
+        395,
+        386,
+        574,
+        382,
+        401
+      ],
+      "stats": [
+        {
+          "step": 9,
+          "perfect": 0
+        },
+        {
+          "step": 3,
+          "perfect": 0
+        },
+        {
+          "step": 3,
+          "perfect": 0
+        },
+        {
+          "step": 9,
+          "perfect": 6
+        }
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "base": {
+        "miss": 449,
+        "total": 1746,
+        "min": 306.26251220703125
+      },
+      "out": {
+        "city": 1,
+        "ms": [
+          378,
+          473,
+          742,
+          598,
+          417,
+          522
+        ],
+        "width": [
+          385,
+          442,
+          364,
+          347,
+          390,
+          359
+        ],
+        "rise": [
+          100,
+          128,
+          132,
+          108,
+          122,
+          126
+        ],
+        "min": 328.0023193359375,
+        "miss": 389,
+        "total": 1746
+      }
+    },
+    {
+      "base": {
+        "miss": 449,
+        "total": 1746,
+        "min": 306.26251220703125
+      },
+      "out": {
+        "city": 2,
+        "ms": [
+          382,
+          335,
+          604,
+          420,
+          317,
+          569
+        ],
+        "width": [
+          390,
+          452,
+          372,
+          361,
+          412,
+          351
+        ],
+        "rise": [
+          98,
+          101,
+          140,
+          126,
+          125,
+          126
+        ],
+        "min": 310.59906005859375,
+        "miss": 409,
+        "total": 1746
+      }
+    },
+    {
+      "base": {
+        "miss": 449,
+        "total": 1746,
+        "min": 306.26251220703125
+      },
+      "out": {
+        "city": 3,
+        "ms": [
+          574,
+          395,
+          386,
+          574,
+          382,
+          401
+        ],
+        "width": [
+          383,
+          443,
+          411,
+          342,
+          422,
+          384
+        ],
+        "rise": [
+          86,
+          139,
+          140,
+          91,
+          134,
+          126
+        ],
+        "min": 324.8870849609375,
+        "miss": 379,
+        "total": 1746
+      }
+    }
+  ],
+  "calculation": "390x844 fixed and moving background, [median, P95] ms, 36 samples",
+  "perf": [
+    {
+      "name": "上海主线",
+      "old": {
+        "id": 11,
+        "stationary": [
+          2.45,
+          3.99
+        ],
+        "moving": [
+          19.54,
+          21.98
+        ]
+      },
+      "final": {
+        "id": 11,
+        "stationary": [
+          2.4,
+          3.13
+        ],
+        "moving": [
+          19.18,
+          21.14
+        ]
+      }
+    },
+    {
+      "name": "杭州主线",
+      "old": {
+        "id": 12,
+        "stationary": [
+          3.08,
+          4.76
+        ],
+        "moving": [
+          17.74,
+          19.95
+        ]
+      },
+      "final": {
+        "id": 12,
+        "stationary": [
+          2.91,
+          3.39
+        ],
+        "moving": [
+          17.65,
+          19.57
+        ]
+      }
+    },
+    {
+      "name": "重庆主线",
+      "old": {
+        "id": 13,
+        "stationary": [
+          3.24,
+          6.2
+        ],
+        "moving": [
+          24.57,
+          27.75
+        ]
+      },
+      "final": {
+        "id": 13,
+        "stationary": [
+          3.6,
+          4.24
+        ],
+        "moving": [
+          21.1,
+          23.58
+        ]
+      }
+    },
+    {
+      "name": "重庆试跳",
+      "old": {
+        "id": 3,
+        "stationary": [
+          2.57,
+          10.01
+        ],
+        "moving": [
+          24.17,
+          30.01
+        ]
+      },
+      "final": {
+        "id": 3,
+        "stationary": [
+          2.58,
+          3.07
+        ],
+        "moving": [
+          20.05,
+          22.74
+        ]
+      }
+    },
+    {
+      "name": "兰州试跳",
+      "old": {
+        "id": 4,
+        "stationary": [
+          2.79,
+          6.78
+        ],
+        "moving": [
+          23.65,
+          26.69
+        ]
+      },
+      "final": {
+        "id": 4,
+        "stationary": [
+          2.76,
+          3.48
+        ],
+        "moving": [
+          21.2,
+          22.59
+        ]
+      }
+    },
+    {
+      "name": "西安试跳",
+      "old": {
+        "id": 5,
+        "stationary": [
+          2.06,
+          4.94
+        ],
+        "moving": [
+          19.48,
+          23.35
+        ]
+      },
+      "final": {
+        "id": 5,
+        "stationary": [
+          2.06,
+          3.01
+        ],
+        "moving": [
+          20.48,
+          24.95
+        ]
+      }
+    },
+    {
+      "name": "成都试跳",
+      "old": {
+        "id": 6,
+        "stationary": [
+          3.1,
+          16.03
+        ],
+        "moving": [
+          20.66,
+          32.24
+        ]
+      },
+      "final": {
+        "id": 6,
+        "stationary": [
+          3.45,
+          10.56
+        ],
+        "moving": [
+          22.62,
+          28.06
+        ]
+      }
+    },
+    {
+      "name": "武汉试跳",
+      "old": {
+        "id": 7,
+        "stationary": [
+          7.2,
+          8.18
+        ],
+        "moving": [
+          20.57,
+          25.86
+        ]
+      },
+      "final": {
+        "id": 7,
+        "stationary": [
+          7.34,
+          8.74
+        ],
+        "moving": [
+          20.57,
+          24.85
+        ]
+      }
+    },
+    {
+      "name": "贵阳试跳",
+      "old": {
+        "id": 8,
+        "stationary": [
+          4.52,
+          17.52
+        ],
+        "moving": [
+          16.89,
+          28.2
+        ]
+      },
+      "final": {
+        "id": 8,
+        "stationary": [
+          4.87,
+          6.17
+        ],
+        "moving": [
+          18.19,
+          21.02
+        ]
+      }
+    }
+  ],
+  "cache": "Checked scope of changes 26\r\nscene draws 528 HUD frames 528\r\nmain 1 713 849\r\nmain 2 713 849\r\nmain 3 713 849\r\ntrial 3 760 895\r\ntrial 4 719 868\r\ntrial 5 719 868\r\ntrial 6 657 863\r\ntrial 8 719 868\r\n{ poses: 21636, mainDraws: 432 }\r\nok { created: 1, worst: 0.07573444525458743 }\r\nthrow { created: 1, worst: 0 }",
+  "photos": "{ '.jpg': 16, '.mp3': 10, '.bin': 20, '.wav': 2, '.png': 2 }",
+  "slot": "{ hours: 24, checkpoints: 72, legacyChecks: 24, invalid: 192 }",
+  "touch": " / migration lock / damaged slots / single-slot persistence OK\r\nContact probes {\r\n  label: 7605,\r\n  rim: 1080,\r\n  moon: 675,\r\n  move: 45,\r\n  near: 45,\r\n  buttons: 90,\r\n  hold: 30\r\n}",
+  "videos": [
+    {
+      "name": "A47.6-八城升空-完整原声试玩.mp4",
+      "size": 351884343,
+      "video": {
+        "codec_name": "h264",
+        "width": 780,
+        "height": 1780,
+        "duration": "514.532682",
+        "nb_frames": "15436",
+        "tags": {
+          "handler_name": "VideoHandler"
+        }
+      },
+      "audio": [
+        {
+          "codec_name": "aac",
+          "duration": "514.533333",
+          "nb_frames": "24120",
+          "tags": {
+            "handler_name": "SoundHandler"
+          }
+        }
+      ],
+      "chapters": [
+        {
+          "start_time": "0.000000",
+          "tags": {
+            "title": "重庆 · 两江交汇 · 第 0 至 53 阶"
+          }
+        },
+        {
+          "start_time": "86.600000",
+          "tags": {
+            "title": "上海 · 浦江两岸 · 第 0 至 53 阶"
+          }
+        },
+        {
+          "start_time": "173.766667",
+          "tags": {
+            "title": "杭州 · 西湖长堤 · 第 0 至 53 阶"
+          }
+        },
+        {
+          "start_time": "260.333333",
+          "tags": {
+            "title": "西安 · 古城灯火 · 第 0 至 30 阶"
+          }
+        },
+        {
+          "start_time": "313.033333",
+          "tags": {
+            "title": "成都 · 竹筏与锦江 · 第 0 至 30 阶"
+          }
+        },
+        {
+          "start_time": "363.366667",
+          "tags": {
+            "title": "兰州 · 黄河铁桥 · 第 0 至 30 阶"
+          }
+        },
+        {
+          "start_time": "412.233333",
+          "tags": {
+            "title": "贵阳 · 青山飞瀑 · 第 0 至 30 阶"
+          }
+        },
+        {
+          "start_time": "463.166667",
+          "tags": {
+            "title": "武汉 · 长江大桥 · 第 0 至 30 阶"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A47.6-八城升空-新旧同段原声对比.mp4",
+      "size": 98664269,
+      "video": {
+        "codec_name": "h264",
+        "width": 1088,
+        "height": 1248,
+        "duration": "233.333333",
+        "nb_frames": "7000",
+        "tags": {
+          "handler_name": "VideoHandler"
+        }
+      },
+      "audio": [
+        {
+          "codec_name": "aac",
+          "duration": "233.333333",
+          "nb_frames": "10939",
+          "tags": {
+            "handler_name": "A47.6 · 右侧原声"
+          }
+        },
+        {
+          "codec_name": "aac",
+          "duration": "233.333333",
+          "nb_frames": "10939",
+          "tags": {
+            "handler_name": "A46.28 · 左侧原声"
+          }
+        }
+      ],
+      "chapters": [
+        {
+          "start_time": "0.000000",
+          "tags": {
+            "title": "重庆 · 两江交汇"
+          }
+        },
+        {
+          "start_time": "40.033333",
+          "tags": {
+            "title": "上海 · 浦江两岸"
+          }
+        },
+        {
+          "start_time": "80.066667",
+          "tags": {
+            "title": "杭州 · 西湖长堤"
+          }
+        },
+        {
+          "start_time": "120.100000",
+          "tags": {
+            "title": "西安 · 古城灯火"
+          }
+        },
+        {
+          "start_time": "144.100000",
+          "tags": {
+            "title": "成都 · 竹筏与锦江"
+          }
+        },
+        {
+          "start_time": "166.300000",
+          "tags": {
+            "title": "兰州 · 黄河铁桥"
+          }
+        },
+        {
+          "start_time": "187.933333",
+          "tags": {
+            "title": "贵阳 · 青山飞瀑"
+          }
+        },
+        {
+          "start_time": "210.933333",
+          "tags": {
+            "title": "武汉 · 长江大桥"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A47.6-三城六跳-同屏原声实录.mp4",
+      "size": 9872653,
+      "video": {
+        "codec_name": "h264",
+        "width": 1456,
+        "height": 1228,
+        "duration": "18.633333",
+        "nb_frames": "559",
+        "tags": {
+          "handler_name": "VideoHandler"
+        }
+      },
+      "audio": [
+        {
+          "codec_name": "aac",
+          "duration": "18.633333",
+          "nb_frames": "875",
+          "tags": {
+            "handler_name": "重庆 · 游戏原声"
+          }
+        },
+        {
+          "codec_name": "aac",
+          "duration": "18.633333",
+          "nb_frames": "875",
+          "tags": {
+            "handler_name": "上海 · 游戏原声"
+          }
+        },
+        {
+          "codec_name": "aac",
+          "duration": "18.633333",
+          "nb_frames": "875",
+          "tags": {
+            "handler_name": "杭州 · 游戏原声"
+          }
+        }
+      ],
+      "chapters": []
+    }
+  ]
+}

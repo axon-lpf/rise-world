@@ -195,10 +195,49 @@ const nextStop=n=>stops.find(i=>i>n)
 const duration=1160,minPress=80,gravity=2720
 const power=ms=>cap(ms/duration)
 const projectY=(worldY,view,compression)=>(view-worldY)*compression
-function shot(n,x,q,game){
- const start=route[n],goal=route[n+1],dir=Math.sign(goal.x-start.x)
+// New departures only. Rejoin at the same X, Y and width on step nine.
+function approach(xs,rises,widths){
+ const steps={}
+ let y=route[3].y
+ xs.forEach((x,j)=>{
+  const n=4+j,rise=rises[j]
+  y+=rise
+  steps[n]={...route[n],x,y,rise,width:widths[j]}
+ })
+ return steps
+}
+const approaches={
+ 1:approach([166,325,87,292,146,320],[100,128,132,108,122,126],[96,114,106,96,97,94]),
+ 2:approach([164,296,105,250,132,320],[98,101,140,126,125,126],[98,111,101,89,96,94]),
+ 3:approach([103,235,106,311,180,320],[86,139,140,91,134,126],[108,108,99,95,102,94]),
+}
+// Keep the first ascent immutable for trips already in progress.
+function along(city,xs){
+ const a={...approaches[city]}
+ xs.forEach((x,j)=>{a[j+4]={...a[j+4],x}})
+ return a
+}
+const riverwalk={
+ 1:along(1,[166,325,87,258,130]),
+ 2:along(2,[153,291,121,249,118]),
+ 3:approaches[3]
+}
+// The last stretch off the causeway gains one unit of landing room per side.
+riverwalk[2][9]={...riverwalk[2][9],width:96}
+const roads=require('./city-routes')(route)
+function padAt(g,n){
+ if(g?.crossing)return g.crossing.pads[n]||route[n]
+ if(n>=4&&n<100&&g?.city>=4&&!g.daily&&!g.sprint&&!g.tour)return roads.pads[g.city]?.[n]||route[n]
+ if(n>=4&&n<=9&&g?.ascent&&!g.daily&&!g.sprint&&!g.tour){
+  const pads=g.ascent===2?riverwalk:approaches
+  return pads[g.city]?.[n]||route[n]
+ }
+ return route[n]
+}
+function shot(n,x,q,game,rise){
+ const start=padAt(game,n),goal=padAt(game,n+1),dir=Math.sign(goal.x-start.x)
  const vy=Math.sqrt(2*gravity*(142+112*q)),vx=dir*(102+421*q)
- const t=(vy+Math.sqrt(vy*vy-2*gravity*goal.rise))/gravity
+ const t=(vy+Math.sqrt(vy*vy-2*gravity*(rise??goal.rise)))/gravity
  const end=x+vx*t,delta=end-goal.x,margin=goal.width*.5+5
  // Lift shallow arcs only. Timed collectibles retain their exact contact path.
  const shallow=cap((goal.rise+84-142-112*q)/26)
@@ -222,11 +261,11 @@ function windowFor(n,x,goal=route[n+1]){
   let a=0,b=1
   for(let i=0;i<16;i++){
    const mid=(a+b)/2
-   if(Math.abs(shot(n,x,mid).end-x)<range)a=mid
+   if(Math.abs(shot(n,x,mid,null,goal.rise).end-x)<range)a=mid
    else b=mid
   }
   return (a+b)/2
  }
  return {lo:aim(distance-radius),hi:aim(distance+radius),center:aim(distance)}
 }
-module.exports={breeze,previews,MAX_STAGE,route,visits,scenes,stops,lastStop,nextStop,shot,point,windowFor,power,cap,duration,minPress,projectY}
+module.exports={roads,padAt,breeze,previews,MAX_STAGE,route,visits,scenes,stops,lastStop,nextStop,shot,point,windowFor,power,cap,duration,minPress,projectY}

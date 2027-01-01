@@ -3,6 +3,7 @@
 const {cap}=require('./route')
 const journey=require('./journey')
 const rock=require('./asteroid')
+const {mark,shown}=require('./celestial')
 const {jovian}=require('./spaceway/belt-sky')
 const ease=x=>{x=cap(x);return x*x*(3-2*x)}
 function earthPlacement(n,W,H){
@@ -38,15 +39,21 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
  }
  const stars=(t,alpha=1)=>{
   c.save();c.globalAlpha=alpha
+  c.beginPath()
   for(let i=1;i<=118;i++){
+   if(i%13===0)continue
    const base=((i*61.8034)%100)/100
    // Drift at different speeds by depth; a tiny per-frame move stays smooth
    // but crosses the screen during a normal play session.
    const x=W*((base+t*(.0032+(i%5)*.00135))%1)
    const y=H*((i*i*1.173+i*37.67)%78)/100
    const size=k*(1+.36*Math.sin(i+t*1.6))
-   if(i%13===0)star(x,y,size*3,'#ffedbe')
-   else oval(x,y,size,size,'#daefffd9')
+   c.moveTo(x+size,y);c.arc(x,y,size,0,Math.PI*2)
+  }
+  c.fillStyle='#daefffd9';c.fill()
+  for(let i=13;i<=118;i+=13){
+   const x=W*(((i*61.8034)%100/100+t*(.0032+(i%5)*.00135))%1)
+   star(x,H*((i*i*1.173+i*37.67)%78)/100,k*(1+.36*Math.sin(i+t*1.6))*3,'#ffedbe')
   }
   c.restore()
  }
@@ -88,11 +95,21 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
   c.restore()
  }
  const clouds=(n,t,cloudStrength,trip,game)=>{
-  const dawn=ease((n-20)/10),climb=ease((n-30)/22),up=ease((n-30)/30)
+  const local=game?.daylight!=null&&n<52
+  const aerial=local||game?.city>=1&&game.city<=8
+  const dawn=aerial?ease((n-43)/9):ease((n-20)/10),climb=ease((n-30)/22),up=ease((n-30)/30)
   const space=ease((n-64)/35)
   if(climb>0){
-   c.save();c.globalAlpha=climb
+   c.save()
+   if(aerial){
+    // A cloud front crosses the picture from the top, revealing sky behind it.
+    const edge=(n-32)/20*1.54
+    const stop=p=>Math.round(255*ease((edge-p)/.54)).toString(16).padStart(2,'0')
+    wash([[0,'#193b9e'],[.32,'#45b7ef'],[.56,'#ffebae'],[.78,'#ffbf92'],[1,'#87bee8']].map(([p,col])=>[p,col+stop(p)]))
+   }else{
+   c.globalAlpha=climb
    wash([[0,'#193b9e'],[.32,'#45b7ef'],[.56,'#ffebae'],[.78,'#ffbf92'],[1,'#87bee8']])
+   }
    c.restore()
   }
   if(space>0){
@@ -122,8 +139,8 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
    }
   }
   c.restore()
-  const edge=H*(.58+.12*ease((n-44)/20)+.31*space)
-  const strength=ease((n-40)/12)*(1-space)*cloudStrength
+  const edge=H*(.58-(aerial?.79*(1-ease((n-37)/15)):0)+.12*ease((n-44)/20)+.31*space)
+  const strength=(aerial?ease((n-39)/13):ease((n-40)/12))*(1-space)*cloudStrength
   cloudBank(0,edge,t,'#fff8d5','#ffd9ad',strength*.88)
   cloudBank(1,edge+H*.062,t,'#fffbe8','#ffe6c9',strength)
   cloudBank(2,edge+H*.137,t,'#fff6da','#c9e5f4',strength)
@@ -134,6 +151,7 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
   c.save();c.globalAlpha=alpha
   for(const [d,color] of [[24,'#46cfff26'],[10,'#70dcff66'],[4,'#c6faff'],[0,'#1485bf']])oval(x,y,r+d*k,r+d*k,color)
   texture(images.earth,x,y,r,()=>oval(x,y,r,r,'#1485bf'),alpha)
+  mark(c,W*.28,y-r,-1,'地球','EARTH',shown(n,82,99,4),-22)
   c.restore()
  }
  const moon=(n,t)=>{
@@ -197,6 +215,7 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
   c.globalAlpha=ease((n-316)/7)*(.33+.67*near)*(1-out)*quiet(game)
   c.translate(x,y);c.rotate(.12-out*.26);c.scale(r,r);ice.comet(t)
   c.restore()
+  mark(c,x-4,y-5,-1,'双尾彗星','',shown(n,352,366,4),-28)
  }
  const iceMoon=(n,t,game)=>{
   const p=ease((n-451)/19),x=W*(.23+.37*p),y=H*(.33+.01*Math.sin(t*.42)),r=horizon*(27+31*p)
@@ -206,6 +225,7 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
   c.translate(x,y)
   ice.jets(t,r)
   c.restore()
+  mark(c,x+r*.85,y+r*.37,1,'土卫二','ENCELADUS',shown(n,454,470,4),15)
  }
  const aurora=(n,t)=>{
   const p=ease((n-500)/20),fade=(.24+.76*p)*ease((n-499)/4)*(1-ease((n-541)/25))
@@ -238,6 +258,7 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
   c.translate(W*.5,Math.min(y,H*.34));c.scale(W/390,horizon)
   ice.cliff(t,p)
   c.restore()
+  mark(c,W*.39,Math.min(y,H*.34),-1,'天卫五','MIRANDA',weight,-16)
  }
  const probe=(n,t,game)=>{
   const p=ease((n-546)/33),pulse=(t*.59)%1
@@ -265,9 +286,10 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
     const f=(n-(14+i*1.29))/(near?11:17)
     if(f<0||f>1)continue
     const y=H*(1.38*f-.19),x=W*(.5+.47*Math.sin(i*21+1)+.08*Math.sin(t*.22+i))
+    const cool=game?.daylight===3?1-ease((n-30)/19):0
     const fill=c.createLinearGradient(0,y-w*.29,0,y+w*.18)
     fill.addColorStop(0,'#fffffc');fill.addColorStop(.53,n<32?'#fffef1':'#fff2d6');fill.addColorStop(1,'#c7e6fb00')
-    c.save();c.globalAlpha=(near?.81:.44)*ease(f*6)*ease((1-f)*5)
+    c.save();c.globalAlpha=(1-.78*cool)*(near?.81:.44)*ease(f*6)*ease((1-f)*5)
     c.fillStyle=fill;c.beginPath()
     for(let j=-3;j<=3;j++){
      const r=w*(.17+.09*Math.cos(i*12+j*5)**2)
@@ -313,6 +335,7 @@ module.exports=function sky(c,W,H,images={},screen={W,H}){
     c.restore()
    }
   }
+  if(n>312&&n<350)require('./jovian-moons')(c,W,H,n,t)
   if(n>=316&&n<380)comet(n,t,game)
   if(n>=368&&n<458)rings(n,t,null,ease((n-368)/14)*(1-ease((n-450)/8)))
   if(n>451&&n<476)iceMoon(n,t,game)

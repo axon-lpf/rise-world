@@ -191,6 +191,8 @@ module.exports=function voyage(ctx,W,H,images){
 			ctx.restore()
 		}
 		moon(0,true);moon(1,true)
+  const {mark,shown}=require('../celestial')
+  mark(ctx,x+r*.94,y+r*(.4*smooth((n-190)/10)-.25),1,'火星','MARS',shown(n,171,222,6),-13)
 		ctx.restore()
 	}
 

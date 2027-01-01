@@ -32,8 +32,8 @@ module.exports=function island(c,p,x,w,n,t,gold,hit,age,crystal,natural=false,pa
   [L,at(9,0,1),front(.18),front(.29,1.6),front(.36),front(.65),front(.84,-.6),at(14,-1),R]
  const back=[at(0),at(2),along(at(3),at(4),.23,1),along(at(3),at(4),.51),at(5),at(7)]
  function path(ps){
-  c.beginPath();c.moveTo(...ps[0])
-  for(let i=1;i<ps.length;i++)c.lineTo(...ps[i])
+  c.beginPath();c.moveTo(ps[0][0],ps[0][1])
+  for(let i=1;i<ps.length;i++)c.lineTo(ps[i][0],ps[i][1])
   c.closePath()
  }
  function face(color,...pts){path(pts);c.fillStyle=color;c.fill()}

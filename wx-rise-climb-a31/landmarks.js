@@ -71,6 +71,7 @@ module.exports=function landmarks(c,W,H){
   if(cycle<1||cycle%4!==1)return null
   const start=cycle*9
   if(g.time-start>3.5)return null
+  if(g.city&&g.n>=19&&g.n<=42)return null
   const kind=mood.passing(g.n)
   if(!kind)return null
   return {ambient:true,kind,start}
@@ -135,7 +136,21 @@ module.exports=function landmarks(c,W,H){
     const distance=Math.hypot(x-actor.x,y-actor.y+25*scale)
     c.globalAlpha=.10+.90*ease((distance/scale-25)/90)
    }
-   if(u<1)copter(x,y,t,1.04*scale)
+   if(u<1&&g.city)at(x,y,.88*scale,-.23,()=>{
+    oval(-4,8,36,11,'#16284d47')
+    poly([-44,-2,-4,-6,-4,6,-44,2],gold)
+    line(-40,-11,-40,11,ink,4)
+    oval(3,0,22,13,ink);oval(3,0,20,11,'#f05e35')
+    oval(12,0,10,10,'#85dbeb');oval(13,-4,6,3,white)
+    oval(0,0,39,39,'#effbff30')
+    for(let j=0;j<4;j++){
+     const a=t*13+j*Math.PI/2
+     arc(0,0,38,a-.8,a,'#e8ffffb8',2)
+     line(0,0,39*Math.cos(a),39*Math.sin(a),'#154067bd',3)
+    }
+    oval(0,0,5,5,gold)
+   })
+   else if(u<1)copter(x,y,t,1.04*scale)
   }else if(event.step===3||event.step===10){
    // Keep the arrival visible during fast consecutive jumps, behind the player.
    const retreat=g.n>event.step ? .52 : g.phase==='air'||g.hold!==null ? .74 : 1

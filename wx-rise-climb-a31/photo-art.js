@@ -5,7 +5,7 @@ const {snapshot}=require('./planet')
 const tau=2*Math.PI,ivory='#fff8e5',honey='#ffdf88'
 const frac=x=>x-Math.floor(x)
 module.exports=function print(c,g,i,assets){
- const {star,box,oval,label,line,poly}=require('./art')(c)
+ const {star,box,oval,label,gameTitle,line,poly}=require('./art')(c)
  const sprite=require('./sprites')(c),decor=require('./planet-art')(c)
  const record=g.photos[ids[i]],ink=['#1667a3','#a9475c','#117d73'][i]
  const shade=(y,h,...colors)=>{
@@ -167,7 +167,7 @@ module.exports=function print(c,g,i,assets){
  if(i===2)house()
  if(assets?.moment){c.restore();c.restore();return}
  star(30,31,7,honey)
- label('星海歪歪塔',76,31,13,ivory)
+ gameTitle(77,31,13,ivory)
  label('NO.  0'+(i+1)+' / 03',294,31,12,ivory)
  line(24,48,336,48,'#fcf2c75e',1)
  c.restore()

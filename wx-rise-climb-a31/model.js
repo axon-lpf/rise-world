@@ -1,6 +1,6 @@
 const magic=require('./magic')
 const {pitch}=require('./landing')
-const {MAX_STAGE,route,visits,stops,lastStop,shot,point,windowFor,power,cap,minPress}=require('./route')
+const {padAt,MAX_STAGE,route,visits,stops,lastStop,shot,point,windowFor,power,cap,minPress}=require('./route')
 const heartGoals=[5,20,40,60,80]
 const nextHeart=g=>!g.tour&&heartGoals.find(goal=>goal>g.success&&goal<=MAX_STAGE-g.from)
 const {collection,settle}=require('./rewards')
@@ -8,11 +8,12 @@ const journey=require('./journey')
 const photos=require('./photos')
 const {style}=require('./home-style')
 
-function trial(mode,base=0,city=0,cityChosen=0){
- const start=route[base]
+function trial(mode,base=0,city=0,cityChosen=0,ascent=0){
+ const journeyStart={ascent,city}
+ const start=padAt(journeyStart,base)
  return {
   sling:false,beam:false,lightTap:null,
-  mode,continued:false,carry:null,legacyWin:0,starBest:0,bestRoute:0,rift:null,relays:{},riftExit:0,riftSeen:false,flights:[],railBonus:0,rail:0,remote:false,sparks:0,ripple:0,threadBest:0,scarf:0,ribbon:null,luck:0,luckyPoints:0,meteors:0,alt:false,prizes:0,rainAt:null,flare:0,extra:0,wonder:null,retryAt:-1,missPower:null,peak:base,n:base,phase:'ready',time:0,x:start.x,from:base,city,cityChosen,hold:null,jump:null,zone:windowFor(base,start.x),
+  mode,continued:false,carry:null,legacyWin:0,starBest:0,bestRoute:0,rift:null,relays:{},riftExit:0,riftSeen:false,flights:[],railBonus:0,rail:0,remote:false,sparks:0,ripple:0,threadBest:0,scarf:0,ribbon:null,luck:0,luckyPoints:0,meteors:0,alt:false,prizes:0,rainAt:null,flare:0,extra:0,wonder:null,retryAt:-1,missPower:null,peak:base,n:base,phase:'ready',time:0,x:start.x,from:base,city,ascent,cityChosen,hold:null,jump:null,zone:windowFor(base,start.x,padAt(journeyStart,base+1)),
   pressAt:-10,briefTapAt:-10,tickAt:-10,notch:0,revivedAt:-10,encounter:null,
   landed:-10,departed:-10,stars:0,combo:0,perfect:0,best:0,record:0,hearts:0,success:0,
   taps:0,misses:0,spent:0,perfectHits:0,elapsed:0,started:false,
@@ -22,7 +23,7 @@ function trial(mode,base=0,city=0,cityChosen=0){
  }
 }
 function begin(g){
- if(g.phase!=='ready'||g.hold!==null||g.tour&&g.n>=g.tour.end)return false
+ if(g.phase!=='ready'||g.hold!==null||g.crossing&&g.n>=g.crossing.end||g.tour&&g.n>=g.tour.end)return false
  g.started=true
  g.hold=0
  g.guideActive=g.n<30||g.guideCharges>0||!!magic.pads[g.n+1]
@@ -68,7 +69,7 @@ function release(g,ms,sfx){
 function land(g,sfx){
  const j=g.jump
  if(j.leap&&g.n===42){g.flights.push(42);g.n=44}
- const target=route[++g.n]
+ const target=padAt(g,++g.n)
  const oldPeak=g.peak
  const newLamp=g.n>g.peak&&!!visits[g.n]
  if(newLamp&&g.n===30&&!g.tour)g.stampCity=g.city
@@ -81,7 +82,7 @@ function land(g,sfx){
  g.x=cap(j.end,center-r,center+r)
  g.phase=g.n===MAX_STAGE?'won':'ready'
  g.peak=Math.max(g.peak,g.n)
- if(g.n<MAX_STAGE)g.zone=windowFor(g.n,g.x)
+ if(g.n<MAX_STAGE)g.zone=windowFor(g.n,g.x,padAt(g,g.n+1))
  g.success++
  if(g.n===MAX_STAGE&&!g.from&&!g.continued&&!g.daily&&!g.sprint&&!g.tour){
   g.bestRoute=Math.min(g.taps,g.bestRoute||g.taps)
@@ -129,8 +130,8 @@ function land(g,sfx){
   if(g.retryAt===g.n-1||g.reward.windRide&&g.retryAt===42)g.reward.passedMiss=true
   g.missPower=null;g.retryAt=-1
  }
- if(!g.tour&&photos.capture(g))g.reward.photo=true
- journey.landed(g)
+ if(!g.crossing&&!g.tour&&photos.capture(g))g.reward.photo=true
+ if(!g.crossing)journey.landed(g)
  const level=cue==='perfect'?(target.kind?.79+.12*Math.min(1,g.perfect/5):.9-.02*Math.min(8,Math.max(0,g.perfect-8))):cue==='land'?.76:.88
  const weight=g.n>300&&g.n<400&&(cue==='land'||cue==='perfect')?.81:1
  sfx(cue,weight*(lamp?.88+.065*(g.n-991):meteor?1.1+.08*meteor.type:cue==='perfect'?(ripple?1.42:pitch(g.perfect)):1),level*(cue==='perfect'&&g.perfect%5?.78:1),stage||heart||j.leap||j.perfect&&g.perfect%10===0?'medium':'light')
@@ -165,25 +166,24 @@ function miss(g){
  if(g.misses%2===0)g.guideCharges=Math.min(3,g.guideCharges+1)
 }
 function retry(g,heart,sfx){
- if(g.phase!=='lost'||(heart&&!g.hearts))return
+ if(g.phase!=='lost'||(heart&&!g.hearts&&!g.crossing))return
  const retryAt=g.n
  if(!heart){
   const trip=journey.save(g)
   const keep={...collection(g),luck:g.luck,retryAt,misses:g.misses,guideCharges:g.guideCharges}
-  Object.assign(g,trial(g.mode,lastStop(g.n),g.city,g.cityChosen),keep)
+  Object.assign(g,trial(g.mode,lastStop(g.n),g.city,g.cityChosen,g.ascent),keep)
   journey.restore(g,{trip})
   sfx('press',1,.65)
   return
  }
  g.retryAt=retryAt
  g.missPower=(require('./spaceway/model').isFlight(g.n)?g.spaceway:g)?.jump?.power??g.missPower
- g.spent++
- g.hearts--
+ if(!g.crossing){g.spent++;g.hearts--}
  g.started=false
  g.perfect=g.combo=0
  g.phase='ready'
- g.x=g.landingX=g.alt?magic.far(g.n):route[g.n].x
- g.zone=windowFor(g.n,g.x)
+ g.x=g.landingX=g.alt?magic.far(g.n):padAt(g,g.n).x
+ g.zone=windowFor(g.n,g.x,padAt(g,g.n+1))
  g.jump=g.hold=g.loss=g.reward=g.encounter=null
  g.spaceway=g.spaceResume=null
  g.landed=g.time-1

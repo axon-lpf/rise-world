@@ -7,13 +7,6 @@ function band(z,k){
  const center=z.center+(k===2?0:k*.031)
  return {lo:Math.max(z.lo,center-.028),hi:Math.min(z.hi,center+.028)}
 }
-function cue(scene,p,z,k){
- if(p<z.lo)return k===2?'金色落稳 · 蓝色星跃':'金色落稳 · 蓝色高跳'
- if(p>z.hi)return '按久了，下次早点放开'
- const b=band(z,k)
- const action=p>=b.lo&&p<=b.hi?(k===2?'放开星跃':'放开高跳'):'现在放开'
- return action+(require('./spaceway/model').landingAim(scene,p).perfect?' · 完美':' · 落稳')
-}
 function launch(g,j,z){
  const k=kind(g)
  if(!k||!j.ok)return
@@ -89,4 +82,4 @@ function view(c,W,H){
  }
  return {crest,flight}
 }
-module.exports={cue,kind,band,launch,view}
+module.exports={kind,band,launch,view}

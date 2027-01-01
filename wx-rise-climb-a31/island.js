@@ -205,7 +205,13 @@ module.exports=function island(c,light){
   line(0,1,dx,-h,'#196d58',2.2)
   leaf(0,-3,-1,9,'#25a06a');leaf(0,-2,.93,8,'#2f9661')
   c.translate(dx,-h);c.rotate(dx*.07)
-  for(let j=0;j<5;j++){
+  if(c.globalAlpha===1&&typeof c.ellipse==='function'){
+   c.beginPath()
+   for(let j=0;j<5;j++){
+    c.rotate(pi*.4);c.moveTo(3.1,-4);c.ellipse(0,-4,3.1,4.1,0,0,2*pi)
+   }
+   c.fillStyle=flowers[tone];c.fill()
+  }else for(let j=0;j<5;j++){
    c.rotate(pi*.4);oval(0,-4,3.1,4.1,flowers[tone])
   }
   oval(0,0,3.4,3.4,'#e78b38');oval(-.6,-.6,2.65,2.65,'#fff074')

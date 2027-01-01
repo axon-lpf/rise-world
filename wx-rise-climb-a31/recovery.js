@@ -35,26 +35,14 @@ function goal(g){
 }
 
 module.exports=function recovery(c,{W,H,bottom},button){
- const {box,label,star,oval,line}=require('./art')(c)
+ const {box,label}=require('./art')(c)
  const mid=W/2,w=button().w+32
- function track(y,z,p,miss){
-  const width=w-70,x=mid-width/2
-  box(x,y-5,width,10,5,'#061c34')
-  box(x+z.lo*width,y-5,(z.hi-z.lo)*width,10,5,gold)
-  if(z.other)box(x+z.other.lo*width,y-5,(z.other.hi-z.other.lo)*width,10,5,'#ce90ff')
-  const px=x+cap(p)*width
-  oval(px,y,9,9,'#0b2341')
-  oval(px,y,7,7,miss?'#ff857b':'#ffffff')
-  if(miss){
-   for(const d of [-1,1])line(px-3,y+d*3,px+3,y-d*3,cream,1.7)
-  }
- }
  function loss(g){
   const first=button(),choice=g.hearts>0,other=choice?button(true):first
   const again=g.retryAt===g.n
-  const base=lastStop(g.n),top=first.y-215
+  const base=lastStop(g.n),top=first.y-149
   const over=g.loss==='跳远了'||g.loss==='越过了踏板'
-  const z=aim(g),known=Number.isFinite(z?.power)
+  const z=aim(g)
   c.save()
   c.fillStyle='#051d40a8';c.fillRect(0,0,W,H)
   const shade=c.createLinearGradient(0,top,0,other.y+65)
@@ -64,11 +52,6 @@ module.exports=function recovery(c,{W,H,bottom},button){
   label('第 '+g.n+' 阶' + (choice?'    ♥ '+g.hearts:''),mid,top+29,16,mint)
   label(again?'再试第 '+(g.n+1)+' 阶':z?.other&&z.power>z.hi&&z.power<z.other.lo?'落在两台之间':over?'跳远了':'差一点就到了',mid,top+72,26,cream)
   label(z?.other?'短按跳近台，长按跳远台':'下一跳，'+(over?'早点放开':'多按一会儿'),mid,top+112,18,gold)
-  if(known){
-   track(top+151,z,z.power,true)
-   if(again){const x=mid+(z.center-.5)*(w-70);star(x,top+138,7,cream)}
-   label(again?'红点是上次 · 对准亮区':z.other?'红点是上次蓄力 · 金色近，紫色远':'红点是上次蓄力 · 目标在金色区',mid,top+183,14,'#d4ecff')
-  }else label('再试时，留意金色目标区',mid,top+165,15,'#d4ecff')
   if(choice){
    box(first.x,first.y,first.w,first.h,22,gold)
    label('用 1 颗心原地复活',mid,first.y+20,18,navy)
@@ -81,10 +64,19 @@ module.exports=function recovery(c,{W,H,bottom},button){
   c.restore()
  }
  function draw(g,mix=0){
-  if(g.phase!=='ready'||g.tour||reviewing(g))return
+  if(g.phase!=='ready'||g.tour||g.hold!==null||g.rift)return
   const y=H-Math.max(10,bottom)-27
   const fork=magic.kindFor(g,g.n+1)===3&&magic.branch(g.n+1)
-  if(g.hold!==null||require('./home-glimpse').current(g))return
+  if(reviewing(g)){
+   if(require('./spaceway/relay').enabled(g)||g.n===722&&!g.riftSeen)return
+   const z=aim(g)
+   if(!z)return
+   const tip=fork?'短按跳近台，长按跳远台':g.missPower<z.lo?'这次多按一会儿':g.missPower>z.hi?'这次早点松手':'瞄准踏板中心'
+   box(mid-102,y-16,204,32,16,'#102954ea')
+   label(tip,mid,y,14,cream)
+   return
+  }
+  if(require('./home-glimpse').current(g))return
   const age=g.time-g.landed
   if((g.ribbon?.t===g.landed&&age<2.1)||(g.n===100&&age<1.2))return
   if(g.peak<3&&g.from===0||mix>=.6)return
@@ -96,7 +88,7 @@ module.exports=function recovery(c,{W,H,bottom},button){
   const moon=require('./moon').kind(g)
   if(moon){
    box(mid-105,y-15,210,30,15,'#102954ea')
-   label(moon===2?'对准蓝色区 · 发动星跃':'月面踏板 · 蓝色区高跳',mid,y,14,mint)
+   label(moon===2?'把握起跳时机，发动星跃':'把握起跳时机，跳得更高',mid,y,14,mint)
    return
   }
   if(g.n>=97&&g.n<100||g.n===100||g.n===119){
@@ -107,33 +99,21 @@ module.exports=function recovery(c,{W,H,bottom},button){
   }
   if([35,42,50,58].includes(g.n)&&!g.daily&&!g.sprint){
    box(mid-100,y-16,200,32,16,'#112f50e8')
-   label(g.n===42?'多按到青区 · 飞到 45 阶':'对准金心 · 借风高跳',mid,y,14,mint)
+   label(g.n===42?'多按一会儿，可飞到 45 阶':'对准金心 · 借风高跳',mid,y,14,mint)
    return
   }
   const next=goal(g)
   if(!next)return
   const cleared=g.reward?.passedMiss&&g.time-g.landed<1.3
+  if(!cleared&&next.left!==1)return
   if(!cleared&&g.n>=10&&next.name==='获得复活心')return
-  if(!cleared&&next.left!==1&&g.retryAt<g.n&&age<1.8)return
-  const text=cleared?'越过第 '+g.n+' 阶啦！':'再跳 '+next.left+' 阶 · '+next.name
-  if(!cleared&&next.left===1&&(next.target===MAX_STAGE||previews[next.target]&&next.name===previews[next.target])){
-   box(mid-102,y-15,204,30,15,'#102954ed')
-   label(destination(g).text,mid,y,14,gold)
-   return
-  }
-  const width=Math.min(W-20,92+text.length*13),x=mid-width/2
+  const station=next.target===MAX_STAGE||previews[next.target]&&next.name===previews[next.target]
+  const text=cleared?'越过第 '+g.n+' 阶啦！':station?destination(g).text:'再跳 1 阶 · '+next.name
+  const width=Math.min(W-20,38+text.length*14)
   c.save()
   c.globalAlpha*=1-cap(mix/.6)
-  box(x,y-16,width,32,16,cleared?'#11605c':'#0a2c50e0')
-  const count=next.target-next.start,dx=54/Math.max(1,count-1)
-  if(cleared)star(x+39,y,10,gold)
-  else for(let i=0;i<count;i++){
-   const px=x+39+(i-(count-1)/2)*dx,lit=next.start+i<g.n
-   if(lit)star(px,y,5,gold)
-   else if(i===count-1)star(px,y,6,mint)
-   else oval(px,y,3,3,'#6089a3')
-  }
-  label(text,mid+32,y,13,cleared?gold:cream)
+  box(mid-width/2,y-16,width,32,16,cleared?'#11605c':'#0a2c50e0')
+  label(text,mid,y,14,station||cleared?gold:cream)
   c.restore()
  }
  return {loss,draw}

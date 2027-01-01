@@ -1,3 +1,4 @@
+const {byId}=require('./city')
 // The same little silhouettes appear on the river, at departure and in the garden.
 module.exports=function cityArt(c){
  const {line,box,oval,star,poly}=require('./art')(c)
@@ -9,6 +10,10 @@ module.exports=function cityArt(c){
   const g=c.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,tint);g.addColorStop(.33,tint+'77');g.addColorStop(1,tint+'00')
   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
+ function beacon(t){
+  glow(0,-165,7+2*Math.sin(t*2),'#ffbb65')
+  star(0,-165,3,cream)
  }
  function pearl(x,y,s,t){
   at(x,y,s,()=>{
@@ -41,8 +46,7 @@ module.exports=function cityArt(c){
      line(-r,cy+3,r,cy+3,'#f8c68d',1)
     }
    }
-   glow(0,-165,7+2*Math.sin(t*2),'#ffbb65')
-   star(0,-165,3,cream)
+   if(t!==null)beacon(t)
   })
  }
  function pagoda(x,y,s,t){
@@ -65,7 +69,7 @@ module.exports=function cityArt(c){
     line(-w+4,h-17,0,h-16,'#fbd697',1)
     for(const d of [-1,1])oval(d*(w-3),h-13,1.7,2.6,'#ff9451')
    }
-   glow(0,-128,6+Math.sin(t*2))
+   if(t!==null)glow(0,-128,6+Math.sin(t*2))
   })
  }
  function cabin(x,y,s,orange=false){
@@ -84,7 +88,8 @@ module.exports=function cityArt(c){
    oval(-15,36,2,1.3,gold);oval(15,36,2,1.3,gold)
   })
  }
- function lamp(city,x,y,s,t){
+ function lamp(id,x,y,s,t){
+  const city=byId(id).scene
   at(x,y,s,()=>{
    if(city===1)pearl(0,0,.34,t)
    else if(city===2)pagoda(0,0,.4,t)
@@ -93,6 +98,43 @@ module.exports=function cityArt(c){
     line(-25,-48,25,-54,ink,3);line(-24,-49,24,-55,gold,1)
     const u=Math.sin(t*.88)
     cabin(u*6,-51-u*.72,.82)
+   }else if(city===4){
+    at(0,-25,1,()=>{
+     oval(0,0,25,25,'#793d35');oval(0,0,21,21,'#318b99')
+     c.rotate(t*.33)
+     for(let i=0;i<10;i++){
+      c.rotate(Math.PI/5)
+      line(0,0,0,-21,cream,2.5);box(-4,-27,9,6,1,'#bd6135')
+     }
+     oval(0,0,6,6,gold)
+    })
+   }else if(city===5){
+    box(-24,-27,48,25,2,'#ab3032')
+    box(-8,-21,16,22,7,ink)
+    for(const h of [-30,-47]){
+     box(-16,h-13,32,13,1,'#933134')
+     for(let j=-1;j<=1;j++)box(9*j-2,h-10,5,8,1,gold)
+     poly([-28,h-7,-9,h-12,0,h-18,9,h-12,28,h-7,24,h-2,-24,h-2],ink)
+     line(-22,h-2,22,h-2,cream,2)
+    }
+   }else if(city===6){
+    for(const d of [-1,1])oval(d*17,-41,10,10,ink)
+    oval(0,-24,24,22,ink);oval(0,-24,22,20,'#fffdf2')
+    for(const d of [-1,1]){
+     oval(11*d,-24,7,9,ink);oval(10*d,-26,2,2,'white')
+    }
+    oval(0,-15,4,3,ink)
+   }else if(city===7){
+    for(const d of [-1,1]){
+     box(d*17-3,-45,6,45,1,'#963f31')
+     for(let j=0;j<3;j++)line(d*17,-39,j*d*8,-13,'#fff7ce',2)
+    }
+    box(-31,-15,62,10,2,ink);line(-31,-14,31,-14,gold,4)
+   }else if(city===8){
+    poly([-32,0,-22,-40,-12,-35,-5,-50,14,-50,21,-30,32,0],'#227568')
+    poly([-8,-37,8,-37,14,0,-15,0],'#eaffff')
+    for(const x of [-5,2,7])line(x,-33,x,-11,'#55cdf0',3)
+    oval(0,-4,20,6,'#fff')
    }else{
     line(0,0,0,-43,ink,4)
     box(-10,-41,20,23,5,ink);box(-7,-38,14,17,3,'#ffcd68')
@@ -100,20 +142,28 @@ module.exports=function cityArt(c){
    }
   })
  }
- function badge(city,x,y,t){
+ function badge(id,x,y,t){
+  const {scene:city,ink}=byId(id)
   c.save();c.translate(x,y)
   oval(0,0,20,20,'#ffebc1')
-  oval(0,0,18.7,18.7,['#8cced2','#8ed9f8','#a1e4c5','#ffb579'][city]);c.clip()
+  oval(0,0,18.7,18.7,ink);c.clip()
   oval(9,-8,6,6,cream)
   if(city===3){
    line(-26,-5,26,-14,ink,1.4)
    const xx=2.8*Math.sin(t)
    cabin(xx,-9.5-xx*.173,.58)
   }else{
-   lamp(city,0,14,.52,t)
+   lamp(id,0,14,.52,t)
    oval(0,18,21,5,'#237788')
   }
   c.restore()
  }
- return {pearl,pagoda,cabin,glow,badge,lamp}
+ function motion(id,x,y,t){
+  if(id>2)return badge(id,x,y,t)
+  at(x,y+14,.52*(id===1?.34:.4),()=>{
+   if(id===1)beacon(t)
+   else glow(0,-128,6+Math.sin(t*2))
+  })
+ }
+ return {pearl,pagoda,cabin,glow,badge,lamp,motion}
 }

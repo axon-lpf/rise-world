@@ -1,7 +1,7 @@
 // No real player data, native bindings or network. Exercise game.js through its wx handlers.
 const assert=require('node:assert/strict')
 const path=require('node:path')
-const root=path.resolve(__dirname,'../wx-rise-climb-a31')
+const root=path.resolve(process.argv[2]||path.join(__dirname,'../wx-rise-climb-a31'))
 const get=k=>require(path.join(root,k))
 const noop=()=>{},labels=[],handlers={},storage=new Map(),gradient=()=>({addColorStop:noop})
 const ctx=new Proxy({

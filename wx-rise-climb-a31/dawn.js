@@ -1,3 +1,4 @@
+const {byId}=require('./city')
 // The same landing clock drives the horizon light, water and foreground flight.
 const {cap}=require('./route')
 const ease=x=>{x=cap(x);return x*x*(3-2*x)}
@@ -6,7 +7,7 @@ module.exports=function dawn(c,W,H){
  const k=Math.min(W/390,H/770)
  function sun(city,t){
   if(t<0||t>=5)return
-  const x=W*[.72,.38,.34,.66][city],y=H*((city===2?.673:city?.629:.7)+.118*(1-ease(t/2)))
+  const x=W*byId(city).sun,y=H*((city===2?.673:city?.629:.7)+.118*(1-ease(t/2)))
   c.save();c.globalAlpha*=ease(t/.82)*(1-ease((t-3.1)/1.9))
   const wash=c.createLinearGradient(0,0,0,H)
   for(const [p,col] of [[0,'#533eac66'],[.29,'#ff96ae40'],[.54,'#ffb66fb5'],[.77,'#ffe997b0'],[1,'#ffca7300']])wash.addColorStop(p,col)
@@ -27,13 +28,13 @@ module.exports=function dawn(c,W,H){
   oval(x,y+6*k,89*k,1.6*k,'#ffffd4bc')
   c.restore()
  }
- function glitter(t,x,y){
+ function glitter(t,x,y,shine){
   const a=c.globalAlpha
   for(let i=0;i<66;i++){
    const d=(i*.618)%1,dx=Math.sin(14*i+t*.83)*(21+d*64)
    const px=x+dx*k,py=y+k*(9+d*123),v=.5+.5*Math.sin(7*t+i*4.19)
    c.globalAlpha=a*v
-   oval(px,py,(4+12*v)*k,1.35*k,'#ffe678')
+   oval(px,py,(4+12*v)*k,1.35*k,shine||'#ffe678')
    if(i%5===0)star(px,py,(2+6*v)*k,'#fffde6')
   }
   c.globalAlpha=a
@@ -54,14 +55,14 @@ module.exports=function dawn(c,W,H){
   wing(31*Math.cos(t*6),'#fffef9')
   c.restore()
  }
- function water(city,t,horizon,ferry){
+ function water(city,t,horizon,ferry,light){
   if(t<0||t>=5)return
   c.save();c.globalAlpha*=ease(t/.65)*(1-ease((t-4)/1))
-  glitter(t,W*(city===2?.34:.38),horizon)
+  glitter(t,light?.x??W*(city===2?.34:.38),horizon,light?.shine)
   if(city===1){
    const x=(W+180*k)*ease((t-.24)/4.45)-90*k,y=horizon+75*k
    for(let i=0;i<5;i++)oval(x-k*(10+12*i),y-k*(55+i*6+3*Math.sin(t*5+i)),k*(4+i),k*4,'#fff8e2bd')
-   ferry(x,y,k*1.37,t)
+   ferry(x,y,k*1.37,t,light)
   }
   c.restore()
  }
@@ -117,7 +118,7 @@ module.exports=function dawn(c,W,H){
  function fly(g){
   const t=g.time-g.encounter.start
   if(t<0||t>=5)return
-  const city=g.city
+  const city=byId(g.city).scene
   c.save();c.globalAlpha*=ease(t/.4)*(1-ease((t-4)/1))
   if(city===1){
    for(const [a,b,delay] of [[.54,.647,1.3],[.79,.647,1.9],[.84,.7,2.23],[.27,.741,2.77],[.61,.754,3.1]]){
@@ -135,7 +136,7 @@ module.exports=function dawn(c,W,H){
   const x=v=>W*(.5+dir*(v-.5)*1.34)
   const y=v=>H*((city?.72:.68)+.07*v-.5*v*v)+(city?0:Math.sin(7*v)*H*.055)
   c.globalAlpha*=city?.85:1
-  const colors=['#fc7393','#ffb245','#fff591','#73f8de','#8195ff']
+  const colors=g.daylight===3?['#aa8fff','#82caff','#fffad4','#95faff','#76a3ff']:['#fc7393','#ffb245','#fff591','#73f8de','#8195ff']
   for(let i=0;i<5;i++)for(let j=0;j<24;j++){
    const a=u-j*.02,b=a-.021
    if(b<=0)continue

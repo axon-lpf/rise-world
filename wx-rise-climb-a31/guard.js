@@ -1,5 +1,5 @@
 const {key,encode,restore,save,replaceBad}=require('./progress')
-const {byId}=require('./city')
+const {byId,active}=require('./city')
 const backupTitle=require('./edition').backup
 const environment='' // Configure only after deployment and access checks.
 const slot=key+'-practice',undo=key+'-before-switch'
@@ -9,6 +9,7 @@ function hash(s){
  return n>>>0
 }
 function pack(g){
+ if(g.crossing||!active(g.city))throw Error('city')
  const body=JSON.stringify(encode(g))
  return {body,sum:hash(body)}
 }

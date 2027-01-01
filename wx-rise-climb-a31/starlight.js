@@ -302,9 +302,9 @@ module.exports=function starlight(c,{W,H,safe}){
   return true
  }
  // A single cue for both keepsakes and lamps. Never cover a charge or jump.
- function beacon(g,x,y,w,h){
+ function beacon(g,px,py){
   if(g.phase!=='ready'||g.hold!==null||(!g.unseenLamp&&!g.reward?.photo))return
-  const px=x+w-12,py=y+h/2,age=g.time-g.landed
+  const age=g.time-g.landed
   const fresh=g.reward?.newLamp&&g.unseenLamp
   const pulse=fresh?ease(age/.5)*(1-ease((age-1.4)/.8)):0
   if(pulse){

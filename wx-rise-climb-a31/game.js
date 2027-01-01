@@ -1,6 +1,7 @@
 const rail=require('./rail')
 const daily=require('./daily')
 const sprint=require('./sprint')
+const crossing=require('./crossing')
 const {trial,retry}=require('./model')
 const {route}=require('./route')
 const {collection}=require('./rewards')
@@ -27,6 +28,7 @@ const scenery=require('./scenery-assets')(wx,spaceFiles)
 const relay=require('./spaceway/relay')
 const rift=require('./spaceway/rift')(ctx,screen,scenery.space)
 const closet=require('./closet')(ctx,screen)
+const menu=require('./pause-menu')(ctx,screen)
 const dayView=daily.view(ctx,screen)
 let album
 const renderer=makeRenderer(canvas,ctx,scenery.side,screen)
@@ -41,13 +43,16 @@ function quietEcho(){
 const friends=require('./friends')(ctx,screen,fx)
 const photos=renderer.gallery.photos
 photos.bind(wx,canvas,scenery.photo)
-let spaceRenderer,transitions
+let spaceRenderer,transitions,lastPanel
 function getSpaceRenderer(){
  if(!spaceRenderer)spaceRenderer=makeSpaceRenderer(ctx,screen,scenery.space)
  return spaceRenderer
 }
 function createHandoffLayer(width,height){
- if(wx.createOffscreenCanvas)return wx.createOffscreenCanvas({type:'2d',width,height})
+ try{
+  const off=wx.createOffscreenCanvas?.({type:'2d',width,height})
+  if(off?.getContext('2d'))return off
+ }catch(e){}
  const layer=wx.createCanvas()
  layer.width=width
  layer.height=height
@@ -61,6 +66,7 @@ function exitScene(){
  const scene=spaceway.sceneFor(g)
  return {...scene,phase:'ready',hold:g.hold,pressAt:g.pressAt}
 }
+const {depart}=require('./city')
 const {load,save,replaceBad}=require('./progress')
 const PREVIEW_START=require('./preview-start')
 let main=load(wx,PREVIEW_START)
@@ -68,18 +74,22 @@ if(!main.luck)main.luck=1+Math.floor(Math.random()*6)
 const guard=require('./guard')(wx,ctx,screen,next=>{
  quietEcho()
  main=g=next
+ depart(g)
  if(!main.luck)main.luck=1
  selectedCity=null
 })
 let g=main
-let panel=PREVIEW_START===0&&(!g.cityChosen||g.restored)?'city':''
+// The empty street is playable before committing a departure. Keep recovery
+// and existing journeys on their own screens, including legacy zero saves.
+let panel=PREVIEW_START===0&&(g.readIssue||g.restored)?'city':''
 let changing=false,selectedCity=null,pressAt=0,finger=null,last=0,clock=0,hidden=false,animation=null
 
+let menuRoute=''
 let retryTap=null
 let pendingPress=null
 let storageWarning=false,glimpseTap=null
 function saveRun(checkpoint=false){
- if(main.readIssue)return false
+ if(g.crossing||main.readIssue)return false
  if(save(wx,main,checkpoint)){storageWarning=false;return true}
  if(hidden||storageWarning||!wx.showToast)return
  storageWarning=true
@@ -92,6 +102,7 @@ function startRun(city){
 }
 
 function travel(route){
+ menuRoute=''
  fx.stop()
  const returning=!route&&g.tour?.fromPlanet
  g=route?revisit.launch(main,route):main
@@ -104,13 +115,60 @@ function travel(route){
  music.tick(g,panel,0,!!returning)
 }
 
+// Keep the main journey intact while visiting another page from the pause sheet.
+function pause(){
+ pendingPress=glimpseTap=null
+ menuRoute=''
+ panel='menu'
+ fx.stop()
+ fx.play('press',1,.48)
+ music.tick(g,panel,0)
+}
+function menuAction(key){
+ if(!key)return
+ if(panel==='audio'){
+  if(key==='back')pause()
+  else{
+   fx.toggle(key)
+   lastPanel=null
+  }
+  return
+ }
+ menuRoute=key
+ if(key==='resume'){
+  panel=menuRoute=''
+  last=Date.now()
+ }else if(key==='sound')panel='audio'
+ else if(key==='home'||key==='swap'){
+  changing=key==='swap'&&!!g.cityChosen
+  selectedCity=null
+  panel='city'
+ }else if(key==='shelf'||key==='planet'){
+  renderer.gallery.open(g,key)
+  panel='look'
+  if(key==='planet'){enterPlanet();return}
+ }else if(key==='closet'){
+  closet.open(main);panel='closet'
+ }else if(key==='hub')panel='hub'
+ fx.play('press',1,.5)
+ music.tick(g,panel,0)
+}
+
 function frame(){
  animation=null
  if(hidden)return
  const now=Date.now()
  const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):0
  last=now
- clock+=dt
+ const paused=panel==='menu'||panel==='audio'
+ // Only the resting sprout moves while the menu is open.
+ if(paused&&lastPanel===panel){
+  if(panel==='menu')menu.tick(main,dt)
+  animation=requestAnimationFrame(frame)
+  return
+ }
+ if(lastPanel==='menu')menu.release()
+ if(!paused)clock+=dt
  require('./scarf').worn.set(ctx,main.scarf||0)
  const race=g.sprint||g.daily
  if(g.daily&&!race.done&&race.end!==null&&now>=race.end){
@@ -145,18 +203,26 @@ function frame(){
     if(g.phase==='ready')sprint.land(g,now)
     race.longest=Math.max(race.longest,g.perfect)
     if(g.phase==='lost')sprint.finish(wx,g)
-   }else if(!g.tour)saveRun()
+   }else if(g.crossing)crossing.landed(g)
+   else if(!g.tour)saveRun()
    else if(revisit.bank(main,g))saveRun(true)
    const press=pendingPress
    pendingPress=null
    // Charge from touchdown only. Air time never contributes to the next jump.
-   if(press&&!race?.done&&now-press.at<=100.001&&g.phase==='ready')startCharge(press.id,now,null)
+   if(press&&!(g.crossing&&g.n>=g.crossing.end)&&!race?.done&&now-press.at<=100.001&&g.phase==='ready')startCharge(press.id,now,null)
   }
   if(g.tour&&revisit.ended(g))panel='report'
  }
  music.tick(g,panel,dt,panel==='look'&&(renderer.gallery.personal.active()||photos.active()),friends.song())
- scenery.warm(g.n,panel==='city',g.city)
+ if(!g.crossing)scenery.warm(g.n,panel==='city',g.city)
  if(shouldWarm(g.n))getSpaceRenderer()
+ if(panel!=='city'&&lastPanel==='city'){
+  if(g.n>=52)releaseCity()
+  else renderer.releaseTiles()
+ }
+ lastPanel=panel
+ // The side/flight dissolve requires a full-size layer only while crossing.
+ if(transitions&&!(spaceway.turning(g)||spaceway.leaving(g)))transitions=null
  if(panel==='closet')closet.draw(main,clock)
  else if(panel==='album'||g.daily?.done){
   dayView.draw(album||g,clock,!!album)
@@ -166,13 +232,13 @@ function frame(){
   friends.draw(clock)
  }else if(panel==='guard'){
   guard.draw(g,clock)
- }else if(panel==='city'||panel==='hub'){
-  renderer.draw(g,panel,clock,{selectedCity,changing})
+ }else if(panel==='city'||panel==='hub'||panel==='cityLab'){
+  renderer.draw(g,panel,clock,{selectedCity,changing,menuRoute})
  }else if(panel==='look'){
   renderer.overview(g,fx.options,clock)
- }else if(!panel&&spaceway.turning(g)){
+ }else if(spaceway.turning(g)){
   getTransitions().drawHandoff(g,clock)
- }else if(!panel&&spaceway.leaving(g)){
+ }else if(spaceway.leaving(g)){
   getTransitions().drawExit(g,clock,exitScene())
  }else if(spaceway.atFlightExit(g)){
   const view=renderer.turnLayout(g)
@@ -184,14 +250,16 @@ function frame(){
   if(g.phase==='lost')renderer.lossPanel(g)
  }else renderer.draw(g,panel,clock,fx.options,require('./spaceway/flights')(g.n)?.rear(g)?getSpaceRenderer():null)
  if(!panel&&g===main)closet.toast(g)
- photos.capture(g,panel)
+ if(!g.crossing)photos.capture(g,panel)
  if(g.daily&&!race.done)dayView.draw(g,clock)
  const dawn=g.encounter?.step===10?g.time-g.encounter.start:6
  const river=relay.enabled(g)&&g.phase!=='lost'&&!g.rift
  const guide=river||rail.canBank(g)||rail.enabled(g)&&g.rail===3||g.reward?.leap&&g.time-g.landed<1.2
- if(!guide&&!g.rift&&!rift.available(g)&&!race&&!panel&&g.hold===null&&!(g.ribbon?.t===g.landed&&g.time-g.landed<2.1)&&music.ui.mix>0&&dawn>4&&!renderer.opening.guiding(g))
+ if(!g.crossing&&!guide&&!g.rift&&!rift.available(g)&&!race&&!panel&&g.hold===null&&!(g.ribbon?.t===g.landed&&g.time-g.landed<2.1)&&music.ui.mix>0&&dawn>4&&!renderer.opening.guiding(g))
   renderer.nowPlaying({...music.ui,mix:music.ui.mix*Math.min(1,dawn-4)})
- if(!race&&!panel){
+ if(g.crossing){
+  if(g.phase==='ready'&&g.n<g.crossing.end)renderer.opening.coach(g)
+ }else if(!race&&!panel){
   if(!guide&&!g.rift&&!rift.available(g))renderer.recovery.draw(g,music.ui.mix)
   if(!guide||!g.remote)renderer.opening.coach(g)
   if(river)relay.paint(ctx,g,screen)
@@ -205,11 +273,12 @@ function frame(){
   }
  }
  if(!panel&&(g.rift||rift.available(g)))rift.draw(g,getSpaceRenderer())
+ if(paused)menu.draw(main,panel==='audio',fx.options)
  animation=requestAnimationFrame(frame)
 }
 function enterPlanet(fromGlimpse=false){
  if(panel!=='look'){panel='look';renderer.gallery.open(g)}
- renderer.gallery.pick({planet:'open',fromGlimpse},g)
+ renderer.gallery.pick({planet:'open',fromGlimpse,fromMenu:menuRoute==='planet'},g)
  if(g.unseenLamp){g.unseenLamp=0;saveRun(true)}
  fx.play('star',1,.34)
  music.tick(g,panel,0,true)
@@ -218,6 +287,10 @@ function touchStart(e){
  if(hidden||finger!==null||e.touches?.length>1)return
  const t=(e.changedTouches&&e.changedTouches[0])||(e.touches&&e.touches[0])
  if(!t)return
+ if(panel==='menu'||panel==='audio'){
+  menuAction(menu.hit(t.clientX,t.clientY,panel==='audio'))
+  return
+ }
  if(retryTap){
   const prev=retryTap;retryTap=null
   if(!panel&&Date.now()-prev.time<100&&Math.hypot(t.clientX-prev.x,t.clientY-prev.y)<24)return
@@ -237,7 +310,10 @@ function touchStart(e){
  }
  if(panel==='closet'){
   const pick=closet.hit(main,t.clientX,t.clientY)
-  if(pick==='back')panel='look'
+  if(pick==='back'){
+   if(menuRoute==='closet')pause()
+   else panel='look'
+  }
   else if(Number.isInteger(pick)){
    const old=main.scarf
    main.scarf=pick
@@ -250,22 +326,49 @@ function touchStart(e){
  const orbitInput=!panel&&(spaceway.inFlightSegment(g)||spaceway.atFlightExit(g))&&g.phase!=='lost'
  const hit=album||g.daily?dayView.hit(album||g,t.clientX,t.clientY,!!album):panel==='report'?renderer.gallery.reportHit(t.clientX,t.clientY):orbitInput
   ? getSpaceRenderer().hit(t.clientX,t.clientY,spaceway.atFlightExit(g)?exitScene():spaceway.sceneFor(g),g)
-  : renderer.hit(t.clientX,t.clientY,g,panel,panel==='city'?{selectedCity,changing}:fx.options)
+  : renderer.hit(t.clientX,t.clientY,g,panel,panel==='city'?{selectedCity,changing,menuRoute}:fx.options)
  if(hit==null)return
  quietEcho()
  const now=Date.now()
  fx.unlock()
  music.touch()
+ if(hit==='menu'||hit==='backMenu'||
+    (hit==='closeHub'&&menuRoute==='hub')||(hit==='cancelSwap'&&menuRoute==='swap')){
+  changing=false;selectedCity=null
+  pause();return
+ }
+ if(hit==='cityLab'){panel='cityLab';fx.play('press',1,.5);return}
+ const labCity=panel==='cityLab'&&hit.startsWith('try')?Number(hit.slice(3)):0
+ if(labCity||hit==='crossing'||g.crossing&&hit!=='jump'){
+  pendingPress=glimpseTap=null
+  fx.stop()
+  if(hit==='leaveCross'){
+   g=main;panel='cityLab'
+  }else if(hit==='stand'){
+   retry(g,true,fx.play)
+   retryTap={time:now,x:t.clientX,y:t.clientY}
+  }else{
+   g=crossing.start(hit==='crossing'||labCity?null:g,hit==='other',labCity)
+   panel=''
+  }
+  fx.play('press',1,.55);music.tick(g,panel,0)
+  return
+ }
  if(hit==='detail'){const r=g.daily||g.sprint;r.detail=!r.detail;fx.play('press',1,.4);return}
  if(hit==='album'){album=daily.start(wx);panel='album';return}
  if(hit==='backPlanet'){album=null;panel='look';return}
  if(hit==='daily'){
+  if(album)menuRoute=''
   album=null;fx.stop();g=daily.start(wx);panel='';fx.play('press',1,.55);music.tick(g,panel,0);return
  }
  if(hit==='ghost'){pendingPress=null;sprint.toggle(wx,g.sprint);return}
  if(hit==='hub'||hit==='closeHub'){panel=hit==='hub'?'hub':'city';fx.play('press',1,.5);return}
  if(hit==='boost'||hit==='sprint'||hit==='leave'){
   fx.stop()
+  if(hit==='leave'&&menuRoute==='hub'&&!(g.sprint||g.daily)?.done){
+   g=main;pause();return
+  }
+  if(hit==='leave')menuRoute=''
   g=hit==='leave'?main:sprint.start(wx,main.city,hit==='boost')
   panel=g===main?'city':''
   fx.play('press',1,.55)
@@ -305,21 +408,27 @@ function touchStart(e){
   }
   if(hit==='guard'){guard.open();panel='guard';return}
   if(hit==='resumeCity'){
+   depart(g)
    selectedCity=null;panel='';g.recovered=false
   }else if(hit==='startCity'){
    if(selectedCity===null)return
-   changing=false;startRun(selectedCity)
+   changing=false;startRun(selectedCity);depart(g,true)
    selectedCity=null;panel='';saveRun()
   }else if(hit.startsWith('city')){
    const city=Number(hit.slice(4))
+   if(!require('./city').active(city))return
    if(g.cityChosen)selectedCity=city
-   else{g.city=city;g.cityChosen=1;panel='';saveRun()}
+   else{g.city=city;g.cityChosen=1;depart(g,true);panel='';saveRun()}
   }else return
   fx.play('press',1,.6)
+  if(!panel)menuRoute=''
   music.tick(g,panel,0)
   return
  }
  if(panel==='look'){
+  if(hit.planet==='back'&&menuRoute==='planet'){
+   renderer.gallery.personal.close();pause();return
+  }
   if(hit==='closet'){closet.open(main);panel='closet';fx.play('press',1,.4);return}
   if(hit==='friends'){friends.open(g);panel='friends';return}
   if(hit.revisit!=null){
@@ -330,7 +439,7 @@ function touchStart(e){
    }
    return
   }
-  if(hit==='continue'){photos.close();panel='';fx.play('press',1,.5)}
+  if(hit==='continue'){photos.close();menuRoute=panel='';fx.play('press',1,.5)}
   else if(hit==='chooseCity'){panel='city';selectedCity=null}
   else if(hit==='favorite'){
    photos.favorite(main,()=>saveRun(true));fx.play('star',1,.42)
@@ -351,9 +460,10 @@ function touchStart(e){
   music.tick(g,panel,0)
   return
  }
- if(hit==='look'){panel='look';renderer.gallery.open(g);music.tick(g,panel,0);return}
+ if(hit==='pickCity'){menuRoute='';panel='city';selectedCity=null;changing=false;fx.play('press',1,.5);music.tick(g,panel,0);return}
+ if(hit==='look'){menuRoute='';panel='look';renderer.gallery.open(g);music.tick(g,panel,0);return}
  if(hit==='reel'){renderer.summit.action(g);fx.play('press',1,.4);return}
- if(hit==='depart'){changing=true;panel='city';selectedCity=null;music.tick(g,panel,0);return}
+ if(hit==='depart'){menuRoute='';changing=true;panel='city';selectedCity=null;music.tick(g,panel,0);return}
  if(hit==='restart'||hit==='revive'){
   fx.stop()
   pendingPress=null;retryTap={time:now,x:t.clientX,y:t.clientY}
@@ -363,7 +473,7 @@ function touchStart(e){
   return
  }
  if(hit==='jump'){
-  const preview=!g.daily&&!g.sprint&&renderer.glimpse.hit(g,t.clientX,t.clientY)
+  const preview=!g.crossing&&!g.daily&&!g.sprint&&renderer.glimpse.hit(g,t.clientX,t.clientY)
   if(preview==='button'){enterPlanet(true);return}
   const starStart=relay.select(g,t.clientX,t.clientY,screen)
   const choice=rail.pickMoon(g,screen.W,screen.H,screen.bottom,t.clientX,t.clientY)
@@ -372,7 +482,7 @@ function touchStart(e){
   if(starStart&&g.hold!==null){g.relayAim=true;g.guideActive=false}
   if((railStart||choice)&&g.hold!==null){
    g.remote=true;g.guideActive=false
-   if(choice)g.moonChoice=choice
+   if(g.n===920)g.moonChoice=choice||rail.moonPad(g,spaceway.sceneFor(g),screen.W,screen.H,t.clientX,t.clientY)
    if(g.beam||choice)g.lightTap={x:t.clientX,y:t.clientY}
   }
   else if(choice===null&&g.hold!==null)g.lightTap={gap:true,x:t.clientX,y:t.clientY}
@@ -410,6 +520,10 @@ function touchEnd(e){
  if(g.sprint&&!g.sprint.boost){g.sprint.ms=elapsed;g.sprint.release=pressAt+elapsed+30000-g.sprint.end}
  trackFoot(t)
  spaceway.release(g,elapsed,fx.play)
+ if(g===main&&!g.cityChosen&&g.phase==='air'){
+  g.cityChosen=1
+  depart(g,true)
+ }
 }
 function touchCancel(e){
  pendingPress=null
@@ -430,7 +544,20 @@ wx.onTouchMove?.(e=>{
 wx.onTouchStart(touchStart)
 wx.onTouchEnd(touchEnd)
 wx.onTouchCancel(touchCancel)
+function releaseCity(){
+ require('./vista').release(ctx)
+ renderer.releaseTiles()
+}
+function releaseGraphics(){
+ menu.release()
+ releaseCity()
+ transitions=null
+ require('./spaceway/saturn').release()
+ fx.trim()
+}
+wx.onMemoryWarning?.(releaseGraphics)
 wx.onHide(()=>{
+ releaseGraphics()
  quietEcho()
  photos.cancel()
  photos.flush()
@@ -438,7 +565,7 @@ wx.onHide(()=>{
  music.hide()
  touchCancel()
  if(panel==='friends')friends.hide()
- else if(!g.daily&&!g.sprint&&g.cityChosen)saveRun(true)
+ else if(panel!=='cityLab'&&!g.crossing&&!g.daily&&!g.sprint&&g.cityChosen)saveRun(true)
  fx.stop()
  if(animation!==null&&typeof cancelAnimationFrame==='function'){
   cancelAnimationFrame(animation)
@@ -448,6 +575,7 @@ wx.onHide(()=>{
 wx.onShow(()=>{
  if(!hidden)return
  hidden=false
+ if(panel==='menu'||panel==='audio')lastPanel=null
  music.show()
  last=0
  if(animation===null)frame()

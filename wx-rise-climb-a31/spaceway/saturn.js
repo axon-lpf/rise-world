@@ -48,6 +48,7 @@ function shot(W,H,t){
 // One small mask for the moving band of shadow. Never tint the
 // background or write to the shared costume textures.
 let buffer
+exports.release=()=>{buffer=undefined}
 function litSuit(c,back,side,w,h,turn,t){
  if(buffer===undefined){
   buffer=null

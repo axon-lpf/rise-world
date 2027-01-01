@@ -28,10 +28,11 @@ module.exports=function photos(c,{W,H,safe,bottom},paint){
   serial++;busy=false;notice=''
  }
  function close(){
-  cancel();profile.close();idx=-1;canvas=assets=null;baked=loading=false
+  cancel();moments?.close();profile.close();idx=-1;canvas=assets=null;baked=loading=false
  }
  function select(i,g,step){
   if(i===high)moments.open(step)
+  else if(idx===high)moments.close()
   cancel();idx=i;epoch=null;baked=loading=previewOnly=false
   assets=i===0&&g.photos.orbit?images?.():null
  }
@@ -107,7 +108,7 @@ module.exports=function photos(c,{W,H,safe,bottom},paint){
   pill(back,'#264361')
   const by=cy(back)
   line(back.x+17,by-5,back.x+12,by,mint,1.8);line(back.x+12,by,back.x+17,by+5,mint,1.8)
-  label('回望',cx(back)+5,by,14,cream)
+  label('返回',cx(back)+5,by,14,cream)
   label(idx===high?'我的高光时刻':'星海纪念照',mid,by,Math.min(20,(w-160)/6),cream)
   label(g.phase==='won'?'返回成绩':'继续跳跃',cx(resume),by,14,mint)
   pill(rect(x,tabs[0].y,w,tabs[0].h),'#051329a6')

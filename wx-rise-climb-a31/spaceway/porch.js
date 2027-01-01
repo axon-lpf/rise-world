@@ -10,14 +10,17 @@ module.exports=function porch(c,{W,H,safe=24,dpr=1}){
   v.addColorStop(0,color);v.addColorStop(1,color.slice(0,7)+'00')
   c.fillStyle=v;c.fillRect(x-r,y-r,r*2,r*2)
  }
+ const puff=typeof c.ellipse==='function'?(x,y,w,h,col)=>{
+  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=col;c.fill()
+ }:oval
  function cloud(x,y,w){
   c.save();c.translate(x,y);c.scale(w,w)
   for(let i=-3;i<=3;i++){
    const h=.09+.06*Math.cos(i*2.4)
-   oval(i*.12,.015,.16,h,'#ffebdb')
-   oval(i*.12,.04,.16,h*.78,'#eee1ee')
+   puff(i*.12,.015,.16,h,'#ffebdb')
+   puff(i*.12,.04,.16,h*.78,'#eee1ee')
   }
-  oval(0,.072,.5,.056,'#d4cbe9')
+  puff(0,.072,.5,.056,'#d4cbe9')
   c.restore()
  }
  // Only the outgoing scenery is held for the dissolve. Lights remain live.

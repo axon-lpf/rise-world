@@ -1,3 +1,4 @@
+const {byId}=require('./city')
 const {shouldWarm}=require('./spaceway/model')
 // The renderers retain these two maps. Drop old textures only after the
 // camera has left their scene. A cold resume can start in any of the ranges.
@@ -26,7 +27,7 @@ module.exports=function sceneryAssets(wx,files){
   if(previous===n&&cityOpen===city&&origin===departure)return
   previous=n;cityOpen=city;origin=departure
   landscape('street',city||n<=18)
-  landscape('bay',!departure&&n>=5&&n<=53)
+  landscape('bay',!byId(departure).scene&&n>=5&&n<=53)
   landscape('earth',n>=68&&n<=101)
   landscape('galaxy',n===722||n>=736&&n<=758,true)
   landscape('dust',n>=135,true)

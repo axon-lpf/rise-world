@@ -1,3 +1,4 @@
+const {legacy,active}=require('./city')
 // Store the first landing facts, never screenshots or a share history.
 const ids=['orbit','crown','home']
 const {style}=require('./home-style')
@@ -31,11 +32,11 @@ function restore(g,d){
   if(chain?!crown&&!g.century:g.peak<n)continue
   let p=d.photos?.[id]
   if(p&&p.railBonus==null&&d.railBonus&&p.n===d.n&&p.stars===d.stars&&p.perfect===d.perfectHits&&p.from===d.from&&p.city===d.city)p={...p,...flight(d)}
-  if(p?.legacy===true&&Number.isInteger(p.original)&&p.original>=100&&p.original<=1200&&require('./stages')(p.original)===p.n&&p.n<=g.peak&&(!n||n===p.n)&&(p.city==null||Number.isInteger(p.city)&&p.city>=0&&p.city<=3)){
+  if(p?.legacy===true&&Number.isInteger(p.original)&&p.original>=100&&p.original<=1200&&require('./stages')(p.original)===p.n&&p.n<=g.peak&&(!n||n===p.n)&&(p.city==null||legacy(p.city))){
    photos[id]={...p};continue
   }
   if(p&&Number.isInteger(p.n)&&p.n>=100&&p.n<=g.peak&&(!n||p.n===n)&&
-   Number.isInteger(p.city)&&p.city>=0&&p.city<4&&
+   active(p.city)&&
    Number.isInteger(p.from)&&p.from>=0&&p.from<p.n&&
    Number.isInteger(p.perfect)&&p.perfect>=0&&p.perfect<=(p.carry?p.success:p.n-p.from)&&
    Number.isInteger(p.extra??0)&&(p.extra??0)>=0&&!(p.extra%2)&&(p.extra??0)<=2*Math.max(0,p.perfect-10)&&

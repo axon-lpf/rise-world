@@ -3,19 +3,15 @@
 const {cap}=require('./route')
 const smooth=x=>{x=cap(x);return x*x*(3-2*x)}
 const mix=(a,b,p)=>a+(b-a)*p
-const streets=[
- {window:98,base:221,roof:148,tiles:359,anchor:.115},
- {window:307,base:175,roof:272,tiles:254,anchor:.15},
- {window:207,base:243,roof:190,tiles:330,anchor:.16},
- {window:909,base:190,roof:926,tiles:293,anchor:.83}
-]
+const {byId}=require('./city')
 
 
-module.exports=function ground(c,W,H,images){
+module.exports=function ground(c,W,H,images,views){
  const {line,box}=require('./art')(c)
  const dawn=require('./dawn')(c,W,H)
  const river=require('./riverside')(c,W,H,images,dawn)
- function layer(img,x,y,s,alpha,details){
+ const backdrop=require('./vista').cache(c,W,H)
+ function layer(c,img,x,y,s,alpha,details){
   if(alpha<=0||!img||!img.complete||!img.width)return
   c.save()
   c.globalAlpha=alpha
@@ -45,17 +41,23 @@ module.exports=function ground(c,W,H,images){
  function corner(n,t){
   const bay=smooth((n-10)/7),pan=smooth((n-15)/17),rise=smooth((n-30)/20)
   const sunset=smooth((n-20)/10)
-  const spot=streets[0]
+  const spot=byId(0).spot
   const s=Math.max(W/1120,H*(.824-.256*smooth(n/12))/701)
   const x=cap(W*spot.anchor-spot.window*s,W-1120*s,0)
   const street={x,s,bottom:H,spot}
   const far=Math.max(W/1120,H*(.83-.115*pan-.14*rise)/701)
   const left=(W-1120*far)*mix(.49,.9,pan)
-  const sky=c.createLinearGradient(0,0,0,H)
-  sky.addColorStop(0,'#189ff1');sky.addColorStop(.6,'#76dbf1');sky.addColorStop(1,'#ffe8b6')
-  c.fillStyle=sky;c.fillRect(0,0,W,H)
-  if(bay<1)layer(images.street,x,H-701*s,s,1,()=>{})
-  layer(images.bay,left,H-701*far+rise*H*.124,far,bay,()=>traffic(t))
+  const scene=pen=>{
+   const sky=pen.createLinearGradient(0,0,0,H)
+   sky.addColorStop(0,'#189ff1');sky.addColorStop(.6,'#76dbf1');sky.addColorStop(1,'#ffe8b6')
+   pen.fillStyle=sky;pen.fillRect(0,0,W,H)
+   if(bay<1)layer(pen,images.street,x,H-701*s,s,1,()=>{})
+  }
+  // Never bake the loading placeholder. The static street and the moving
+  // birds use the same city surface as the other eight launch sites.
+  if(n===0&&images.street?.complete&&images.street.width)backdrop(0,scene)
+  else{river.release();scene(c)}
+  layer(c,images.bay,left,H-701*far+rise*H*.124,far,bay,()=>traffic(t))
   if(sunset>0){
    c.save();c.globalAlpha=sunset
    const warm=c.createLinearGradient(0,0,0,H)
@@ -65,9 +67,13 @@ module.exports=function ground(c,W,H,images){
   }
   return street
  }
- function draw(n,t,city,age=-1){
-  if(!city)river.release()
-  const street=city?river(n,t,city,streets[city],age):corner(n,t)
+ function draw(n,t,id,age=-1,slot,game){
+  const {scene:city,spot}=byId(id)
+  if(city>=4){
+   views[city].scene(game||{time:t,n},n)
+   return {x:W*spot.anchor,s:H/701,bottom:H,spot}
+  }
+  const street=city?river(n,t,city,spot,age,slot):corner(n,t)
   if(!city)dawn.sun(city,age)
   c.save();c.globalAlpha=1-smooth((n-27)/9)
   for(let i=0;i<4;i++){

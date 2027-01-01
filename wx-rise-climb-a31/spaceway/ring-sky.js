@@ -260,6 +260,8 @@ module.exports=function ringSky(c,W,H,images,bottom=0){
   saturn(c,x,y,r,tilt,angle,t)
   c.restore()
  }
+	const {mark,shown}=require('../celestial')
+	if(!pass)mark(c,x-r*.78,y-r*.53,-1,'土星','SATURN',shown(n,376,410,5),-12)
 	if(intensity>0)plane(n,t,camera,x,y,Math.tan(angle),intensity)
 	const moon=smooth((n-426)/14),dawn=smooth((n-424)/3)
 	if(dawn>0){
@@ -275,6 +277,7 @@ module.exports=function ringSky(c,W,H,images,bottom=0){
 	 if(reveal>0){
 	  c.save();c.globalAlpha*=reveal
 	  titan(c,mx,my,mr,images.titan,smooth((n-427)/6))
+    mark(c,mx-mr*.91,my-mr*.21,-1,'土卫六','TITAN',shown(n,429,450,4),-13)
 	  c.restore()
 	 }
 	}

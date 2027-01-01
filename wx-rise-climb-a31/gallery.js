@@ -41,7 +41,7 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
  const resume=row(x,end-btnH,w,btnH)
  const settings=row(x,toggles[0].y,fullRoute?(w-10)/2:w,switchH)
  const change=row(x+settings.w+10,settings.y,settings.w,switchH)
- let expanded=false
+ let expanded=false,fromMenu=false
  const h=toggles[0].y-gap-y,footerH=Math.min(86,Math.round(h*.18))
  const footer=row(x,y+h-footerH,w,footerH)
  const shelf=row(x,y,w,h-footerH-gap)
@@ -69,7 +69,8 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
    box(r.x+1.3,r.y+1.3,r.w-2.6,r.h-2.6,11,'#164c63')
   }else fill(r,on?'#244b6b':'#152e4b',12)
  }
- function open(g){
+ function open(g,route){
+  fromMenu=route==='shelf'
   expanded=false
   personal.close()
   photos.close()
@@ -116,7 +117,7 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
   line(x+w-14,py-4,x+w-10,py,aqua,1.7)
   line(x+w-10,py,x+w-14,py+4,aqua,1.7)
   star(x+6,ty,7,gold)
-  text('星海收藏馆',x+16,ty,Math.min(small?20:23,(photoLink.x-x-22)/5),cream)
+  text('星际收藏馆',x+16,ty,Math.min(small?20:23,(photoLink.x-x-22)/5),cream)
   const found=encounters.filter(e=>g.memories[e.id]).length
   const earned=feats.filter(e=>g.memories[e.id]).length
   const stats=tab===0&&g.continued&&!g.legacyWin?'续程 '+g.stars+' 分   ·   最佳 '+g.record+' 连跳':tab===0&&g.legacyBest?'旧航线 '+g.legacyBest+' 跳   ·   新航线 '+(g.bestRoute?g.bestRoute+' 跳':'待挑战'):tab===0&&g.bestRoute?'全程最佳 '+g.bestRoute+' 跳    ·    最佳 '+g.record+' 连跳':tab===2?'奇遇 '+found+'/'+encounters.length+'    ·    成就 '+earned+'/'+feats.length:'最高 '+g.peak+' 阶     ·     最佳 '+g.record+' 连跳'
@@ -270,16 +271,16 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
   const states=[!options.muted,!options.musicMuted,options.haptics!==false]
   if(!expanded){
    fill(settings,'#193b59',20)
-   label('声音与震动',midX(settings),midY(settings),14,white)
+   label('声音与振动',midX(settings),midY(settings),14,white)
    if(fullRoute){
     fill(change,'#193b59',20)
-    label('返回首页',midX(change),midY(change),14,white)
+    label(fromMenu?'返回菜单':'返回首页',midX(change),midY(change),14,white)
    }
   }else toggles.forEach((r,i)=>{
    const disabled=i===2&&options.canVibrate===false
    const on=states[i]&&!disabled,cy=midY(r)
    fill(r,'#1c3b56',r.h/2)
-   label(['音效','音乐','震动'][i],midX(r)-(narrow?16:18),cy,narrow?12:13,on?white:dim)
+   label(['音效','音乐','振动'][i],midX(r)-(narrow?16:18),cy,narrow?12:13,on?white:dim)
    if(disabled)label('不可用',midX(r)+19,cy,10,dim)
    else{
     const cx=midX(r)+18
@@ -292,7 +293,7 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
   label(g.phase==='won'?'返回成绩':'继续跳跃',midX(primary),midY(primary),17,'#123652')
   if(!expanded){
    box(x+w-104,resume.y,104,btnH,btnH/2,'#205878')
-   label('小芽的成长',x+w-52,midY(resume),14,aqua)
+   label('小芽装扮',x+w-52,midY(resume),14,aqua)
   }else{
    box(x+w-80,resume.y,80,btnH,btnH/2,'#245372')
    label('收起',x+w-40,midY(resume),14,white)
@@ -323,7 +324,7 @@ module.exports=function gallery(c,{W,H,safe,bottom,dpr,capsule},scenery,light){
    return expanded&&px>x+w-88?null:'continue'
   }
   if(!expanded&&within(settings))return {settings:true}
-  if(!expanded&&fullRoute&&within(change))return 'chooseCity'
+  if(!expanded&&fullRoute&&within(change))return fromMenu?'backMenu':'chooseCity'
   const toggle=expanded?toggles.findIndex(within):-1
   if(toggle>=0)return ['sound','musicSwitch',options.canVibrate===false?null:'haptics'][toggle]
   const page=tabs.findIndex(within)

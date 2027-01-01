@@ -283,7 +283,29 @@ module.exports=function travelArt(c){
    c.translate(0,-h*(e.n>=240?.082:.057))
    c.globalAlpha*=1-.66*flight*flight
   }
-  scene(e.id,w,h,p,t,e.dir,false)
+  if(g.city&&e.n>=20&&e.n<43&&['airliner','balloons','rainbow'].includes(e.id)){
+   // Overhead silhouettes for the same collectible encounter.
+   const s=Math.min(w/390,h/780)
+   at(e.dir<0?w*(1-p):w*p,h*.29,s,0,()=>{
+    if(e.id==='airliner'){
+     c.rotate(-.22+(e.dir<0?Math.PI:0))
+     line(-154,-12,0,-12,'#fff5db99',2);line(-154,12,0,12,'#fff5db99',2)
+     poly([-25,-46,-17,-46,12,0,-17,46,-25,46,-15,0],milk)
+     poly([-43,-14,-34,-14,-26,0,-34,14,-43,14,-38,0],orange)
+     oval(0,0,44,7,milk);oval(32,0,5,6,ink)
+    }else if(e.id==='balloons'){
+     for(const [x,y,r,col] of [[-56,-22,19,gold],[54,-7,25,'#c085ee'],[0,28,34,orange]]){
+      oval(x,y,r,r,col)
+      for(let j=0;j<6;j++)arc(x,y,r*.62,j*1.047,j*1.047+.52,'#ffecb3a6',r*.74)
+      oval(x,y,r*.27,r*.27,milk)
+     }
+    }else{
+     c.translate(w*(.5-(e.dir<0?1-p:p))/s,0)
+     ;['#ff8472','#ffc056','#fff6a1','#72ef93','#84e2fa','#ddadff'].forEach((v,j)=>arc(0,0,73-j*5,0,tau,v+'94',5.2))
+     cloud(-39,42,.67,'#ffffffb0');cloud(45,-53,.48,'#ffffffb0')
+    }
+   })
+  }else scene(e.id,w,h,p,t,e.dir,false)
   c.restore()
  }
  function marker(g,x,y){

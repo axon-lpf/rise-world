@@ -100,5 +100,5 @@ module.exports=function createSound({context,read,player}){
    return playFile(name,speed,volume)
   }
  }
- return {unlock,play,stop}
+ return {unlock,play,stop,trim:()=>buffers.clear()}
 }

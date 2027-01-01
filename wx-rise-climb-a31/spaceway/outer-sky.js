@@ -2,6 +2,7 @@
 // Stage distance sets apparent scale. Idle time only animates the scenery.
 const{smooth,BOUNDARY}=require('./model')
 const art=require('./art')
+const {mark,shown}=require('../celestial')
 const tau=Math.PI*2
 const fract=x=>x-Math.floor(x)
 const between=(n,a,b)=>b===a?Number(n>=a):smooth((n-a)/(b-a))
@@ -17,6 +18,7 @@ function sunlight(n){
 }
 module.exports=function outerSky(c,W,H,images){
  const{line,oval,star,poly}=art(c)
+ const {dot,flush}=require('./points')(c)
  const k=W/390
  function glow(x,y,r,col){
 	const g=c.createRadialGradient(x,y,0,x,y,r)
@@ -96,6 +98,7 @@ module.exports=function outerSky(c,W,H,images){
 	 }
 	}
 	c.restore()
+  if(n>629&&n<668)mark(c,x+r*.88,y-r*.36,1,'太阳','SUN',shown(n,630,637,1.5)+shown(n,655,667,3),-14)
  }
  function neptune(n,t){
 	const rise=between(n,552,598),away=between(n,598,633)
@@ -120,6 +123,7 @@ module.exports=function outerSky(c,W,H,images){
 	c.restore()
 	c.beginPath();c.arc(0,0,r,4.12,6.42);c.strokeStyle='#a4efff';c.lineWidth=1.92*k;c.stroke()
 	c.restore()
+  mark(c,x+r*.35,y-r*.77,-1,'海王星','NEPTUNE',shown(n,570,613,6),-18)
  }
  // Advancing through a curved sheet of solar wind: at first the edge
  // is a fine arc. The folds spread past the sides and overhead in sequence.
@@ -230,6 +234,7 @@ module.exports=function outerSky(c,W,H,images){
 	 }
 	}
 	c.restore()
+  mark(c,x-r*.85,y-r*.2,-1,'系外行星','',shown(n,767,818,5),-17)
  }
  function cloudBands(r,t,lit){
 	const ocean=c.createLinearGradient(0,-r,0,r)
@@ -257,6 +262,11 @@ module.exports=function outerSky(c,W,H,images){
 	const beyond=between(n,696,734)*(1-.87*lens),dawn=between(n,738,780)
 	const pan=(camera?.x||0)*Math.max(...[[600,640],[670,730],[740,780]].map(([a,b])=>between(n,a,a+3)*(1-between(n,b-3,b))))
 	const speed=camera?.thrust||0
+	// In the middle of the crossing an opaque JPEG and its lower fill cover
+	// the full sky. Keep both layers for dissolves or if the texture is late.
+	if(milky===1&&alpha===1&&c.globalAlpha===1&&Math.abs(pan)<1.5&&images.galaxy?.width&&images.galaxy.height){
+	 return galaxy(n,t,pan,busy)
+	}
 	c.save();c.globalAlpha*=alpha
 	const sky=c.createLinearGradient(0,0,0,H)
 	sky.addColorStop(0,'#040721');sky.addColorStop(.45,'#14234b');sky.addColorStop(1,'#133970')
@@ -295,25 +305,34 @@ module.exports=function outerSky(c,W,H,images){
 		const width=.046+.106*fract(i*.725)
 		const y=W*((fract(i*i*.594)-.5)*width+.024*Math.sin(a*15+t*.16))
 		const size=k*(.52+fract(i*.219)*1.07)
-		c.fillStyle=i%3?'#fdf4d798':'#babdffcc';c.fillRect(x,y,size,size)
+		dot(x,y,size,i%3?'#fdf4d798':'#babdffcc')
 	 }
+	 flush('#fdf4d798','#babdffcc')
 	 c.restore()
 	}
 	const cx=W*(.5-pan*.094),cy=H*.317
+ const focus=lens&&require('./eye').center(n,pan,W,H)
 	for(let i=1;i<=146;i++){
 	 const u=fract(i*.618034+n*.0012+t*(.0005+.00039*(i%4)))
-	 const x=W*u-pan*(i%6),y=H*fract(i*(i*.31519+.053))
+	 let x=W*u-pan*(i%6),y=H*fract(i*(i*.31519+.053))
+   if(focus){
+    const dx=x-focus.x,dy=y-focus.y,q=1/(1+24*(dx*dx+dy*dy)/(W*W))
+    const bend=q*q*lens*(3.6+.45*Math.sin(2.8*t))
+    const cos=Math.cos(bend),sin=Math.sin(bend)
+    x=focus.x+dx*cos-dy*sin;y=focus.y+dx*sin+dy*cos
+   }
 	 const size=k*(.96+.37*(i%3)+.46*Math.sin(t*1.82+i))
 	 if(i%19===0)star(x,y,size*2.24,i%2?'#bfefff':'#ffe5c4')
-	 else{c.fillStyle=i%3?'#d2fbffbf':'#afacfb94';c.fillRect(x,y,size,size)}
+	 else dot(x,y,size,i%3?'#d2fbffbf':'#afacfb94')
 	}
+	flush('#d2fbffbf','#afacfb94')
 	if(milky)galaxy(n,t,pan,busy)
 	c.save();c.globalAlpha*=1-milky;solar(n,t);c.restore()
 	if(n<635)neptune(n,t)
 	wind(n,t,pan)
-	if(n>617&&n<651)system.near(n,t,busy)
+	if(n>617&&n<654)system.near(n,t,busy)
 	if(n<=822){c.save();c.globalAlpha*=1-milky;world(n,t);c.restore()}
-	if(lens)eye(n,t,pan)
+	if(lens)eye(n,t,pan,focus)
 	const field=(1-milky)*(1-lens)*between(n,578,601)*(1-between(n,788,819))
 	if(field){
 	 for(let i=1;i<=69;i++){

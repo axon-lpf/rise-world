@@ -1,3 +1,4 @@
-const version='A45.3-RC1'
-const description='星海歪歪塔 · '+version+' · '+require('./route').MAX_STAGE+' 阶本地版'
-module.exports={version,description,backup:'本机备份',visit:'同机参观'}
+const version='A55.1.RC1'
+const name='我要上天芽'
+const description=name+' · '+version+' · '+require('./route').MAX_STAGE+' 阶本地版'
+module.exports={name,version,description,backup:'本机备份',visit:'同机参观'}

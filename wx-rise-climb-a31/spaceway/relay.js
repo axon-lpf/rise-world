@@ -1,13 +1,14 @@
 const {CHARGE_MS,MIN_PRESS_MS}=require('./model')
 const gate=n=>n===740||n===755
 const enabled=g=>gate(g.n)&&!g.daily&&!g.tour&&!g.sprint
-const tier=ms=>Math.abs(ms-564)<=52?12:Math.abs(ms-564)<=150?8:5
+const maxAt=512
+const tier=ms=>ms>=maxAt?12:ms>=414?8:5
 const select=(g,x,y,{W,H,bottom})=>enabled(g)&&Math.abs(x-W/2)<=124&&Math.abs(y-H+bottom+38)<=26
 function launch(g,s,path,ms){
  const d=tier(ms),j=s.jump,p=path[s.n+d]
  const stops=d===5?[0,2,4,5]:d===8?[0,2,4,6,8]:[0,2,5,7,10,12]
  const nodes=stops.map((k,i)=>!i?{x:s.x,z:s.z}:path[s.n+k])
- Object.assign(j,{nodes,step:d,ok:true,perfect:d===12,duration:(nodes.length-1)*.72,
+ Object.assign(j,{nodes,step:d,ok:true,perfect:Math.abs(ms-564)<=52,duration:(nodes.length-1)*.72,
   targetX:p.x,targetZ:p.z,endZ:p.z,touchdown:{x:p.x,z:p.z}})
 }
 function pose(j,t){
@@ -51,17 +52,26 @@ function field(c,s,cam,W,H,project){
  }
  c.restore()
 }
-function paint(c,g,{W,H,bottom}){
+function paint(c,g,{W,H,bottom,safe=0}){
  const {box,label,line,star}=require('../art')(c),m=W/2,y=H-bottom-38
  const j=g.spaceway?.jump,air=g.phase==='air'
  if(air&&!j?.nodes||!air&&g.hold!==null&&!g.relayAim)return
  const gold='#ffe190',blue='#9aefff'
  c.save()
+ if(!air&&g.hold!==null&&g.hold>=MIN_PRESS_MS/CHARGE_MS){
+  // The thumb covers the button during a hold. Show the destination up in the sky.
+  const d=tier(g.hold*CHARGE_MS+1e-6),lit=d===12,cy=Math.max(safe+139,H*.285)
+  box(m-104,cy-18,208,36,18,lit?gold:'#102742ef')
+  star(m-82,cy,lit?10:7,lit?'#bf6207':blue)
+  label('跨 '+d+' 阶  ·  到 '+(g.n+d)+' 阶',m+11,cy,16,lit?'#442709':blue)
+  c.restore()
+  return
+ }
  box(m-125,y-26,250,52,24,gold);box(m-123,y-24,246,48,22,'#211747')
- if(!air&&(g.hold===null||g.hold<MIN_PRESS_MS/CHARGE_MS)){
-  label('按住银河接力 · 跨 5～12 阶',m,y-9,15,gold)
-  label('别处跳到 '+(g.n+1)+' 阶',m,y+10,13,blue)
- }else if(air){
+ if(!air){
+  label('按住银河接力 · 星亮松手',m,y-9,15,gold)
+  label('跨 5～12 阶 · 别处跳到 '+(g.n+1)+' 阶',m,y+10,13,blue)
+ }else{
   const count=j.nodes.length-1,t=j.age/.72
   const x=i=>m+24*(i-(count-1)/2),v=i=>y-11+(i%2? -3:2)
   for(let i=0;i<count;i++){
@@ -69,15 +79,7 @@ function paint(c,g,{W,H,bottom}){
    star(x(i),v(i),i<=t?7:4,i<=t?gold:'#927fb7')
   }
   label('银河接力  ·  飞往 '+(g.n+j.step)+' 阶',m,y+10,14,gold)
- }else{
-  const d=tier(g.hold*CHARGE_MS)
-  label('松手到 '+(g.n+d)+' 阶',m-40,y-10,15,d===12?gold:blue)
-  label('跨 '+d+' 阶',m+66,y-10,13,gold)
-  box(m-100,y+6,200,9,5,'#8868bc')
-  box(m-12,y+6,64,9,4,blue);box(m+9,y+6,22,9,4,gold)
-  const x=m-100+200*g.hold
-  line(x,y+1,x,y+20,'white',3)
  }
  c.restore()
 }
-module.exports={gate,enabled,select,launch,pose,field,paint}
+module.exports={maxAt,gate,enabled,select,launch,pose,field,paint}

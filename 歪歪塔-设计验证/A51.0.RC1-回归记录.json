@@ -1,0 +1,411 @@
+{
+  "stats": {
+    "runtime": 192,
+    "bytes": 4071120,
+    "extra": [
+      "project.private.config.json"
+    ],
+    "manifest": "83e3fe66ee89374065669947455592da9f24989425bd6fed5ecd8bd05f33d5bd",
+    "tests": 55,
+    "compared": 28,
+    "oldBlocked": 292,
+    "blocked": 0,
+    "gold": 23,
+    "frames": 51204,
+    "wait": 1252,
+    "held": 1015,
+    "oldRule": 78,
+    "newRule": 1003,
+    "network": 0,
+    "lab": 6,
+    "steps": 999,
+    "stars": 4043
+  },
+  "details": [
+    {
+      "job": "3 day4 15 test small",
+      "prev": 37,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day3 15 test small",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 day2 15 test small",
+      "prev": 0,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day1 15 test small",
+      "prev": 37,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day6 15 test small",
+      "prev": 0,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day5 15 test small",
+      "prev": 37,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause2 15 pause small",
+      "prev": 0,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause1 15 pause small",
+      "prev": 36,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause3 15 pause small",
+      "prev": 14,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 pause4 15 pause small",
+      "prev": 36,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause5 15 pause small",
+      "prev": 36,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause6 15 pause small",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 day1 15 test std",
+      "prev": 13,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day2 15 test std",
+      "prev": 0,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day3 15 test std",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 day4 15 test std",
+      "prev": 13,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "1 mixed3 15 test small",
+      "prev": 0,
+      "bad": 0,
+      "points": 4,
+      "stars": 43
+    },
+    {
+      "job": "3 day5 15 test std",
+      "prev": 13,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "1 aim3 15 test std",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 day6 15 test std",
+      "prev": 0,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "2 mixed3 15 test small",
+      "prev": 0,
+      "bad": 0,
+      "points": 4,
+      "stars": 43
+    },
+    {
+      "job": "2 aim3 15 test std",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 mixed3 15 test small",
+      "prev": 0,
+      "bad": 0,
+      "points": 4,
+      "stars": 43
+    },
+    {
+      "job": "3 aim3 15 test std",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 quickgold3 15 rapid small",
+      "prev": 0,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 extra1 15 test mid",
+      "prev": 19,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 shift3 15 pause small",
+      "prev": 1,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 extra4 15 test large",
+      "prev": 0,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 recover3 15 test small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 55
+    },
+    {
+      "job": "3 later2 27 test small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 107
+    },
+    {
+      "job": "3 later3 27 test small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 107
+    },
+    {
+      "job": "1 rapid3 15 rapid small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "1 pause3 15 pause small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "2 pause3 15 pause small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "1 later2 27 test std",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 107
+    },
+    {
+      "job": "2 rapid3 15 rapid small",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 pause1 15 pause std",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "2 later2 27 test std",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 107
+    },
+    {
+      "job": "3 day1 15 test large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause1 15 pause large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause2 15 pause std",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day2 15 test large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause2 15 pause large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause3 15 pause std",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 day3 15 test large",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 pause3 15 pause large",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 pause4 15 pause std",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day4 15 test large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause4 15 pause large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause5 15 pause std",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 day5 15 test large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause5 15 pause large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause6 15 pause std",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    },
+    {
+      "job": "3 day6 15 test large",
+      "prev": null,
+      "bad": 0,
+      "points": 0,
+      "stars": 55
+    },
+    {
+      "job": "3 pause6 15 pause large",
+      "prev": null,
+      "bad": 0,
+      "points": 6,
+      "stars": 61
+    }
+  ]
+}

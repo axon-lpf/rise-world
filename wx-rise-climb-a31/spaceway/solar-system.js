@@ -4,7 +4,7 @@ const colors=['#c2bac1','#ffcf73','#4fbffe','#ed865f','#ffce9b','#ffe2aa','#91ed
 const tau=Math.PI*2
 const windowAt=(n,a,b)=>span(n,a+.21,a+.79)*(1-span(n,b-1.6,b))
 module.exports=function system(c,W,H,glow){
- const {oval,label}=require('./art')(c)
+ const {oval}=require('./art')(c)
  function orbits(n,t,sun){
   const alpha=span(n,601,616)*(1-span(n,660,681))
   if(!alpha)return
@@ -67,22 +67,18 @@ module.exports=function system(c,W,H,glow){
   c.restore()
  }
  function near(n,t,busy){
-  if(busy)return
-  const pluto=n>649,venus=n<624
-  const alpha=pluto?windowAt(n,650,651):venus?windowAt(n,619,624):windowAt(n,626,630)
+  const pluto=n>647,venus=n<624
+  if(busy&&!pluto)return
+  const alpha=pluto?windowAt(n,647.5,653.5):venus?windowAt(n,619,624):windowAt(n,626,630)
   if(!alpha)return
-  const x=W*(pluto?.133:.18),y=H*(pluto?.295:.327),r=Math.min(W*.124,H*.067)*(venus?1:pluto?.76:.81)*(.86+.14*alpha)
+  const x=W*(pluto?.158:.18),y=H*.327,r=Math.min(W*.124,H*.067)*(venus?1:pluto?.76:.81)*(.86+.14*alpha)
   c.save();c.globalAlpha*=alpha
   globe(x,y,r,venus?1:pluto?2:0,t)
   if(pluto){
    const a=.32*Math.sin(t*.63)
    globe(x+r*1.51,y-r*(.69+a),r*.48,3,t)
   }
-  const name=venus?'回望 · 金星':pluto?'冥王星与卡戎':'回望 · 水星'
-  const base=pluto?y-r-(H>=740?10:27):y+r+15
-  const tx=pluto?W*.136:x
-  glow(tx,base,49,'#0b103afa')
-  label(name,tx,base,Math.min(14,W*.039),'#fff6d9')
+  require('../celestial').mark(c,x-r*.52,y+r*.85,1,venus?'金星':pluto?'冥王星与卡戎':'水星',venus?'VENUS':pluto?'':'MERCURY',1,22)
   c.restore()
  }
  return {orbits,near}

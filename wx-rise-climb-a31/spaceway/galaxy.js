@@ -3,6 +3,7 @@ const strength=n=>span(n,740,746)*(1-span(n,753,758))
 const fract=v=>v-Math.floor(v)
 module.exports=function galaxy(c,W,H,images){
  const {star,line,label,oval}=require('./art')(c)
+ const {dot,flush}=require('./points')(c)
  const k=W/390
  function beacon(x,y,name,tint,t,p){
   c.save();c.translate(x,y);c.globalAlpha*=p
@@ -43,12 +44,18 @@ module.exports=function galaxy(c,W,H,images){
    if(py>H*.49)continue
    const size=k*(1.32+Math.sin(t*1.86+i*73))
    if(i%17===0)star(px,py,size*1.8,i%2?'#ffe4b8':'#dbfaff')
-   else{c.fillStyle=i%3?'#fff5ddb0':'#a6eeffbc';c.fillRect(px,py,size,size)}
+   else if(px<W&&px+size>0)dot(px,py,size,i%3?'#fff5ddb0':'#a6eeffbc')
   }
+  flush('#fff5ddb0','#a6eeffbc')
   for(let i=1;i<95;i++){
    const u=fract(i*.618+t*.0014),v=fract(i*i*.373)
    const size=k*(.85+.62*Math.sin(i+2*t))
-   c.fillStyle='#b8d7ff9a';c.fillRect(W*u,H*(.46+.54*v),size,size)
+   dot(W*u,H*(.46+.54*v),size,'#b8d7ff9a')
+  }
+  flush('#b8d7ff9a')
+  if(!passing){
+   const {mark,shown}=require('../celestial')
+   mark(c,W*.46,H*.274,1,'银河系','MILKY WAY',shown(n,743,749,1.5),-16)
   }
   if(passing){
    const veil=c.createLinearGradient(0,H*.1,0,H*.48)

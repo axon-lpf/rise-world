@@ -62,7 +62,7 @@ function points(g,s,W,H,paint=false){
  const cam=require('./spaceway/terrain').attach(orbit.pose(s),s),path=orbit.pathFor(s)
  const project=require('./spaceway/render').project
  const pad=k=>{const p=path[s.n+k];return project(p.x,p.z,cam,W,H,cam.deck?.(p.index))}
- const d=paint&&g.n===920?fork(g,s,(g.hold||0)*orbit.CHARGE_MS).d:step(g.n,g),far=pad(d),foot=project(s.x,s.z,cam,W,H)
+ const d=paint&&g.n===920?g.moonChoice||2:step(g.n,g),far=pad(d),foot=project(s.x,s.z,cam,W,H)
  const dir=foot.x<W/2?1:-1
  const near={x:foot.x+dir*W*.285,y:foot.y-H*.052}
  const aim=pad(1)
@@ -104,26 +104,19 @@ function select(g,s,W,H,x,y){
 // A selected flight should read like its destination. Keep the original
 // near-pad release range as a safety net, including off-centre starts.
 const byDepth=n=>n>=600&&n<640||n>=670&&n<715||n>=790&&n<860||n>=900&&n<940||n>=950&&n<975
-// At the moon only the selected rail splits. Bridge the gap between the
-// two blue ranges so even a frame skipping the switch gets a valid flight.
+// Keep the selected island for the whole hold, even after the star lights.
+function moonPad(g,s,W,H,x,y){
+ const {pad}=points(g,s,W,H)
+ const distance=p=>Math.hypot(x-p.x,(y-p.y)*1.25)
+ return distance(pad(3))<=Math.min(30,W*.077)&&distance(pad(3))<distance(pad(2))?3:2
+}
 function choiceY(H,bottom){return H-Math.max(10,bottom)-32}
 function pickMoon(g,W,H,bottom,x,y){
  if(g.n!==920||!ready(g)||Math.abs(y-choiceY(H,bottom))>23)return 0
  if(Math.abs(x-W/2)<5)return null
  return Math.abs(Math.abs(x-W/2)-61)<=56?(x<W/2?2:3):0
 }
-function fork(g,s,ms){
- const lock=g.moonChoice
- const path=orbit.pathFor(s),a=depth(s,path[s.n+2]),b=depth(s,path[s.n+3])
- const d=lock||(ms<(a+b)/2?2:3)
- const limit=lock?aim(g,s,3).hi*orbit.CHARGE_MS:0
- return {d,a,b,lock,limit,between:ms>=a&&ms<=b}
-}
 const depth=(s,p)=>Math.round(100+100*(p.z-s.z))
-function moonSafe(m,ms,z){
- if(m?.lock)return ms>=m.a-70&&ms<=m.limit
- return m&&(m.between||ms>m.b&&ms<=z.hi*orbit.CHARGE_MS)
-}
 function aim(g,s,d=step(g.n,g)){
  const z=orbit.landingWindow(s)
  if(!byDepth(g.n))return z
@@ -132,27 +125,22 @@ function aim(g,s,d=step(g.n,g)){
  const shift=center-z.center
  return {center,lo:z.lo+Math.min(0,shift),hi:z.hi+Math.max(0,shift)}
 }
-function travel(g,s,ms){
- if(!g.remote||!byDepth(g.n)||!ready(g))return ms
- const moon=g.n===920?fork(g,s,ms):null
- const z=orbit.landingWindow(s),a=aim(g,s,moon?.d),unit=orbit.CHARGE_MS
- let delta=ms-a.center*unit
- if(moon?.lock&&ms>moon.limit)return unit // Overcharge must never fall back to the other flight.
- if(moonSafe(moon,ms,a))delta=Math.max(-70,Math.min(70,delta))
- const side=delta<0?'lo':'hi'
- let distance=Math.abs(delta)
- if(distance>70){
-  const outer=Math.abs(a[side]-a.center)*unit
-  const inner=Math.abs(z[side]-z.center)*unit
-  distance=distance>outer?inner+distance-outer:70+(distance-70)*(inner-70)/(outer-70)
- }
- return z.center*unit+Math.sign(delta)*distance
+// A deliberate flight uses one cue for the star, haptic and release.
+function lockAt(g,s){
+ if(!g.remote||g.beam||!ready(g))return null
+ return Math.max(150,Math.round(aim(g,s,g.moonChoice||undefined).center*orbit.CHARGE_MS)-120)
 }
-function launch(g,s,ms){
+function travel(g,s,ms){
+ if(!g.remote||!ready(g))return ms
+ // Retain the precision window even when extra hold time no longer causes a miss.
+ const delta=ms-aim(g,s,g.moonChoice||undefined).center*orbit.CHARGE_MS
+ return orbit.landingWindow(s).center*orbit.CHARGE_MS+Math.max(-60,Math.min(60,delta))
+}
+function launch(g,s){
  if(!g.remote||!ready(g))return
  const j=s.jump,z=orbit.landingWindow(s)
  if(Math.abs(j.power-z.center)*orbit.CHARGE_MS>70+1e-8)return
- const d=g.n===920?fork(g,s,ms).d:step(g.n,g),p=orbit.pathFor(s)[s.n+d]
+ const d=g.moonChoice||step(g.n,g),p=orbit.pathFor(s)[s.n+d]
  if(g.n===920&&d===2)Object.assign(j,{glide:'moon',bend:.65})
  Object.assign(j,{ok:true,step:d,targetX:p.x,targetZ:p.z,endZ:p.z,touchdown:{x:p.x,z:p.z},duration:j.glide==='moon'?1.16:d===2?1.02:d===4?1.35:1.16})
 }
@@ -212,7 +200,7 @@ function rebound(g,ms,scene){
 }
 function paint(c,g,s,W,H,bottom){
  if((!enabled(g)&&!g.reward?.leap)||g.phase==='lost')return
- const {box,line,oval,label,star}=require('./art')(c),m=W/2,y=H-Math.max(10,bottom)-29
+ const {box,oval,label,star}=require('./art')(c),m=W/2,y=H-Math.max(10,bottom)-29
  const cyan='#88fff8',gold='#ffe192'
  function hint(msg,col=cyan,cy=y){box(m-117,cy-17,234,34,17,'#0a2248f5');label(msg,m,cy,14,col)}
  const flight=g.phase==='air'&&s.jump
@@ -273,11 +261,8 @@ function paint(c,g,s,W,H,bottom){
  if(!ready(g)){if(g.hold===null)hint(carries(g,g.n+1)?'先落在 '+(g.n+1)+' 阶 · 保留星轨':'跳到 '+(g.n+1)+' 阶 · 本段结束');return}
  const {near,far,foot,pad,d,star:gem}=points(g,s,W,H,true)
  const ms=(g.hold||0)*orbit.CHARGE_MS
- const moon=g.n===920?fork(g,s,ms):null
- const turn=moon&&(moon.a+moon.b)/2
- const fade=moon&&!moon.lock?orbit.smooth((ms-turn+95)/95):0
- const change=moon&&!moon.lock&&d===2&&ms>=turn-68
- const excess=moon&&ms>=aim(g,s,3).hi*orbit.CHARGE_MS-68
+ const moon=g.n===920,gate=lockAt(g,s)
+ const lit=g.hold!==null&&gate!==null&&!g.lightTap?.moved&&ms+1e-6>=gate
  const t=g.time
  const forkLight=(canBank(g)||light)&&g.hold===null
  c.save()
@@ -327,10 +312,10 @@ function paint(c,g,s,W,H,bottom){
   star(far.x,far.y,7+Math.sin(t*6),gold)
   c.restore()
  }
- if(moon&&d===2&&!moon.lock){
+ if(moon&&g.hold===null){
   const b=pad(3)
   c.save()
-  c.globalAlpha=(g.hold===null?.4*orbit.smooth((g.time-g.landed-.14)*3):.32)+.56*fade
+  c.globalAlpha=.4*orbit.smooth((g.time-g.landed-.14)*3)
   for(let i=1;i<18;i++){
    const v=i/18
    oval(near.x+(b.x-near.x)*v,near.y+(b.y-near.y)*v,1.45,1.45,gold)
@@ -342,13 +327,13 @@ function paint(c,g,s,W,H,bottom){
   let x=near.x+(far.x-near.x)*f+(near.x<m?-1:1)*Math.sin(f*Math.PI)*W*.16
   let y=near.y+(far.y-near.y)*f
   if(g.n===920){
-   const bend=d===2?4*f*(1-f)*(1-fade):0
+   const bend=d===2?4*f*(1-f):0
    x=near.x+(far.x-near.x)*f-W*.16*bend
    y-=H*.075*bend
   }
   if(!gem||Math.hypot(x-gem.x,y-gem.y)>gem.r+3)oval(x,y,i%5?1.6:3,i%5?1.6:3,i%5?cyan:'white')
  }
- c.strokeStyle=cyan;c.lineWidth=2
+ c.strokeStyle=lit?gold:cyan;c.lineWidth=lit?3:2
  const {x:tx,y:ty}=marker(W,far,gem,forkLight?(light?1:-1)*.119*W:0)
  c.save()
  if(gem&&gem.y-gem.r<far.y+W*.04){
@@ -359,12 +344,14 @@ function paint(c,g,s,W,H,bottom){
  c.restore()
  if(reboundReady)c.globalAlpha=1
  else if(forkLight)c.globalAlpha=.91
- box(tx-38,ty-12,76,24,12,'#123868')
- star(tx-25,ty,7,gold);label(change?'换线中':excess?(d===2?'绕月':'直飞'):(g.n+d)+' 阶',tx+8,ty,14,cyan)
+ const tag=(g.n+d)+' 阶'
+ box(tx-38,ty-12,76,24,12,lit?'#ffe192':'#123868')
+ star(tx-25,ty,lit?9:7,lit?'#be690b':cyan)
+ label(tag,tx+8,ty,14,lit?'#442709':cyan)
  if(reboundReady)c.globalAlpha=.64
  const radius=25+(reboundReady?0:Math.sin(t*4))
- oval(near.x,near.y,radius,radius,g.beam?gold:cyan)
- oval(near.x,near.y,22,22,'#123868');star(near.x,near.y-6,8,gold)
+ oval(near.x,near.y,radius,radius,lit||g.beam?gold:cyan)
+ oval(near.x,near.y,22,22,'#123868');star(near.x,near.y-6,lit?10:8,lit||g.beam?gold:cyan)
  label(g.beam?'乘光':d===4?'借力':g.reward?.leap?'接力':'飞跃',near.x,near.y+9,13,'#ffffff')
  if(g.beam){
   hint(g.hold===null?'轻点脚下或乘光  ·  到 700 阶':g.lightTap?.moved?'已移出  ·  松手取消':'松手乘光  ·  飞到 700 阶',gold)
@@ -375,7 +362,8 @@ function paint(c,g,s,W,H,bottom){
   // register before repeating the caption. Both targets remain live.
   if(reboundReady)c.globalAlpha=1
   const intro=g.n===722||g.railIntroAt==null||!g.reward?.leap&&g.railIntroAt===g.n
-  if(reboundReady)hint('轻点脚下星纹  ·  弹到 '+(g.n+d)+' 阶',boost(t-g.landed)?gold:cyan)
+  if(t-g.railRetryAt<1.4&&!moon)hint('再按久一点 · 星亮再松手',gold)
+  else if(reboundReady)hint('轻点脚下星纹  ·  弹到 '+(g.n+d)+' 阶',boost(t-g.landed)?gold:cyan)
   else if(tide)hint('轻点远岛浪心  ·  到 '+(g.n+d)+' 阶',gold)
   else if(moon){
    const y=choiceY(H,bottom)
@@ -384,7 +372,7 @@ function paint(c,g,s,W,H,bottom){
     box(x-56,y-23,112,46,16,col)
     box(x-54,y-21,108,42,14,'#102745')
     label(side<0?'绕月 922':'直飞 923',x,y-7,16,col)
-    label('按住蓄力',x,y+11,11,'#e0f2ff')
+    label('按住 · 星亮松手',x,y+11,11,'#e0f2ff')
    }
   }
   else if(light)hint('按住近岛  ·  踩准可乘光',gold)
@@ -394,40 +382,13 @@ function paint(c,g,s,W,H,bottom){
    if(t-g.landed<.85&&g.reward.leap===4&&g.n===830)hint('借力成功  ·  跨过 4 阶',gold)
   }
   else if(intro||g.reward?.leap&&t-g.landed>=.34){
-   hint(g.n===722?'引力星轨 · 按住飞跃到 725 阶':'按住'+(g.reward?.leap?'接力':'飞跃')+'到 '+(g.n+d)+' · 别处跳到 '+(g.n+1))
+   hint('按住'+(g.reward?.leap?'接力':'飞跃')+' · 星亮松手 · 别处跳 '+(g.n+1))
   }
  }
- else{
-  if(moon?.lock&&g.lightTap?.moved){hint('已移出  ·  松手取消',gold,y-56);c.restore();return}
-  const z=aim(g,s,d),power=g.hold
-  const delta=Math.abs(power-z.center)*orbit.CHARGE_MS
-  const ok=moonSafe(moon,power*orbit.CHARGE_MS,z)||delta<=70+1e-8,perfect=delta<=.09*orbit.CHARGE_MS/2.2
-  const next=g.n+d,again=carries(g,next)&&step(next)>1
-  const x=m-100,cy=moon?.lock?choiceY(H,bottom)-58:H-bottom-38
-  box(m-114,cy-25,228,48,16,'#0b203ffa')
-  const nearOK=!moon?.lock&&power>=z.lo&&power<=z.hi
-  const warning=change?'续按直飞':excess?(ok?'即将过头':'蓄力过长'):moon&&!ok&&nearOK?'续按绕月':''
-  const msg=warning||(ok||nearOK?'松手到 '+(g.n+(ok?d:1))+' 阶':power<z.center?'再按一会儿':'蓄力过长')
-  label(msg,m-40,cy-10,15,perfect?gold:cyan)
-  label(moon?.lock&&!ok?(d===2?'绕月':'直飞'):warning?(change?'弧线转直':excess?(ok?'快松手':'已越界'):'近台'):moon&&ok?(d===2?'绕月':'直飞')+(perfect?' · 完美':' · 两格'):ok?(perfect?(again?'金心可接力':'金心完美'):'青区飞跃'):nearOK?'近台':power<z.center?'青区飞跃':'',m+66,cy-10,12,gold)
-  box(x,cy+4,200,8,4,'#485a76')
-  if(byDepth(g.n)&&!moon?.lock)box(x+z.lo*200,cy+4,200*(z.hi-z.lo),8,4,'#8093b5')
-  if(moon){
-   const k=200/orbit.CHARGE_MS,zMoon=aim(g,s,3).hi*orbit.CHARGE_MS
-   box(x+(moon.a-70)*k,cy+4,(zMoon-moon.a+70)*k,8,3,'#3e96a8')
-   if(!moon.lock){
-    line(x+(moon.a+moon.b)*.5*k,cy+4,x+(moon.a+moon.b)*.5*k,cy+12,'#102645',2)
-    const xx=x+(d===2?moon.b:moon.a)*k
-    box(xx-8.18,cy+4,16.36,8,2,'#bdac83')
-   }
-  }
-  box(x+200*z.center-14.89,cy+4,29.78,8,3,cyan)
-  box(x+200*z.center-8.18,cy+4,16.36,8,2,gold)
-  line(x+power*200,cy+1,x+power*200,cy+15,'white',3)
- }
+ else if(moon&&g.lightTap?.moved)hint('已移出  ·  松手取消',gold,y-56)
  c.restore()
 }
-module.exports={wave,markWave,pickMoon,canLight,markLight,spring,tapIsland,rebound,boost,windows,canBank,byDepth,paint,select,points,launch,finish,enabled,ready,step,valid,aim,travel,changed}
+module.exports={lockAt,moonPad,wave,markWave,pickMoon,canLight,markLight,spring,tapIsland,rebound,boost,windows,canBank,byDepth,paint,select,points,launch,finish,enabled,ready,step,valid,aim,travel,changed}
 
 
 

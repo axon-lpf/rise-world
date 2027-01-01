@@ -1,0 +1,1081 @@
+{
+  "build": "A48.6-b877601b162d",
+  "view": "320x568",
+  "test": "local simulated touch",
+  "modes": {
+    "legacy": "公共按压",
+    "flat": "固定高差120估算，按50毫秒取整",
+    "only": "只互换第6跳",
+    "other": "互换第4～9跳"
+  },
+  "audit": [
+    {
+      "city": "上海",
+      "mode": "legacy",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 426,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 152.46334723837057,
+          "to": 166,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 356,
+          "stage": 5,
+          "from": 152.46334723837057,
+          "x": 279.32781019348187,
+          "to": 325,
+          "stars": 13,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 629,
+          "stage": 6,
+          "from": 279.32781019348187,
+          "x": 76.48585818060627,
+          "to": 87,
+          "stars": 16,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 557,
+          "stage": 7,
+          "from": 76.48585818060627,
+          "x": 269.15705085645885,
+          "to": 258,
+          "stars": 19,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 323,
+          "stage": 8,
+          "from": 269.15705085645885,
+          "x": 148.39522254880882,
+          "to": 130,
+          "stars": 20,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 576,
+          "stage": 9,
+          "from": 148.39522254880882,
+          "x": 338.33981557382526,
+          "to": 320,
+          "stars": 21,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "上海",
+      "mode": "flat",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 400,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 159.81253328527666,
+          "to": 166,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 500,
+          "stage": 5,
+          "from": 159.81253328527666,
+          "x": 326.49939532458353,
+          "to": 325,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 750,
+          "stage": 6,
+          "from": 326.49939532458353,
+          "x": 85.8045574648911,
+          "to": 87,
+          "stars": 18,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 500,
+          "stage": 7,
+          "from": 85.8045574648911,
+          "x": 261.5546057062216,
+          "to": 258,
+          "stars": 21,
+          "perfectSince3": 4,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 350,
+          "stage": 8,
+          "from": 261.5546057062216,
+          "x": 133.66468351181007,
+          "to": 130,
+          "stars": 24,
+          "perfectSince3": 5,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 550,
+          "stage": 9,
+          "from": 133.66468351181007,
+          "x": 315.8904919155597,
+          "to": 320,
+          "stars": 27,
+          "perfectSince3": 6,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "上海",
+      "mode": "only",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 378,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 165.95271224725744,
+          "to": 166,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 473,
+          "stage": 5,
+          "from": 165.95271224725744,
+          "x": 324.9349197290349,
+          "to": 325,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 533,
+          "stage": 5,
+          "from": 324.9349197290349,
+          "x": 324.9349197290349,
+          "to": 87,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "lost",
+          "lost": "差一点就到了"
+        }
+      ]
+    },
+    {
+      "city": "上海",
+      "mode": "other",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 421,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 153.88438484403025,
+          "to": 166,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 357,
+          "stage": 5,
+          "from": 153.88438484403025,
+          "x": 281.0143786622465,
+          "to": 325,
+          "stars": 13,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 533,
+          "stage": 6,
+          "from": 281.0143786622465,
+          "x": 106.7778479419134,
+          "to": 87,
+          "stars": 14,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 357,
+          "stage": 7,
+          "from": 106.7778479419134,
+          "x": 242.15015334411825,
+          "to": 258,
+          "stars": 17,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 367,
+          "stage": 8,
+          "from": 242.15015334411825,
+          "x": 109.7128297863506,
+          "to": 130,
+          "stars": 18,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 616,
+          "stage": 9,
+          "from": 109.7128297863506,
+          "x": 311.71735638076666,
+          "to": 320,
+          "stars": 21,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "杭州",
+      "mode": "legacy",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 426,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 151.70471491361553,
+          "to": 153,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 356,
+          "stage": 5,
+          "from": 151.70471491361553,
+          "x": 289.394527670053,
+          "to": 291,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 629,
+          "stage": 6,
+          "from": 289.394527670053,
+          "x": 90.93999316832097,
+          "to": 121,
+          "stars": 16,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 557,
+          "stage": 7,
+          "from": 90.93999316832097,
+          "x": 275.2345333441002,
+          "to": 249,
+          "stars": 17,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 323,
+          "stage": 8,
+          "from": 275.2345333441002,
+          "x": 155,
+          "to": 118,
+          "stars": 18,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 576,
+          "stage": 9,
+          "from": 155,
+          "x": 344.9445930250164,
+          "to": 320,
+          "stars": 19,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "杭州",
+      "mode": "flat",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 450,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 144.81775476225627,
+          "to": 153,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 400,
+          "stage": 5,
+          "from": 144.81775476225627,
+          "x": 294.70066200889653,
+          "to": 291,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 500,
+          "stage": 6,
+          "from": 294.70066200889653,
+          "x": 134.170396548476,
+          "to": 121,
+          "stars": 18,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 300,
+          "stage": 7,
+          "from": 134.170396548476,
+          "x": 247.28352509417522,
+          "to": 249,
+          "stars": 21,
+          "perfectSince3": 4,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 350,
+          "stage": 8,
+          "from": 247.28352509417522,
+          "x": 120.68193789554333,
+          "to": 118,
+          "stars": 24,
+          "perfectSince3": 5,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 600,
+          "stage": 9,
+          "from": 120.68193789554333,
+          "x": 317.8358124239562,
+          "to": 320,
+          "stars": 27,
+          "perfectSince3": 6,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "杭州",
+      "mode": "only",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 421,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 153.1289466369954,
+          "to": 153,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 357,
+          "stage": 5,
+          "from": 153.1289466369954,
+          "x": 291.0926252924168,
+          "to": 291,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 741,
+          "stage": 5,
+          "from": 291.0926252924168,
+          "x": 291.0926252924168,
+          "to": 121,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "lost",
+          "lost": "跳远了"
+        }
+      ]
+    },
+    {
+      "city": "杭州",
+      "mode": "other",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 378,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 165.2252603964653,
+          "to": 153,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 473,
+          "stage": 5,
+          "from": 165.2252603964653,
+          "x": 335.5,
+          "to": 291,
+          "stars": 13,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 741,
+          "stage": 6,
+          "from": 335.5,
+          "x": 102.2579936326411,
+          "to": 121,
+          "stars": 14,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 483,
+          "stage": 7,
+          "from": 102.2579936326411,
+          "x": 265.03907183925867,
+          "to": 249,
+          "stars": 15,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 350,
+          "stage": 8,
+          "from": 265.03907183925867,
+          "x": 138.4374846406268,
+          "to": 118,
+          "stars": 16,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 576,
+          "stage": 9,
+          "from": 138.4374846406268,
+          "x": 328.38207766564324,
+          "to": 320,
+          "stars": 19,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "重庆",
+      "mode": "legacy",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 426,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 146,
+          "to": 103,
+          "stars": 10,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 356,
+          "stage": 5,
+          "from": 146,
+          "x": 267.58733558886473,
+          "to": 235,
+          "stars": 11,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 629,
+          "stage": 6,
+          "from": 267.58733558886473,
+          "x": 69.13280108713272,
+          "to": 106,
+          "stars": 12,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 557,
+          "stage": 7,
+          "from": 69.13280108713272,
+          "x": 274.5,
+          "to": 311,
+          "stars": 13,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 323,
+          "stage": 8,
+          "from": 274.5,
+          "x": 159.0560194470408,
+          "to": 180,
+          "stars": 14,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 576,
+          "stage": 9,
+          "from": 159.0560194470408,
+          "x": 349.00061247205724,
+          "to": 320,
+          "stars": 15,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    },
+    {
+      "city": "重庆",
+      "mode": "flat",
+      "rows": [
+        {
+          "attempt": 1,
+          "ms": 538,
+          "stage": 1,
+          "from": 92,
+          "x": 278.9800451265678,
+          "to": 279,
+          "stars": 3,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 2,
+          "ms": 445,
+          "stage": 2,
+          "from": 278.9800451265678,
+          "x": 119.1176128009927,
+          "to": 119,
+          "stars": 6,
+          "perfectSince3": null,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 3,
+          "ms": 568,
+          "stage": 3,
+          "from": 119.1176128009927,
+          "x": 310.0698357763322,
+          "to": 310,
+          "stars": 9,
+          "perfectSince3": 0,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 4,
+          "ms": 600,
+          "stage": 4,
+          "from": 310.0698357763322,
+          "x": 94.91969882623081,
+          "to": 103,
+          "stars": 12,
+          "perfectSince3": 1,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 5,
+          "ms": 400,
+          "stage": 5,
+          "from": 94.91969882623081,
+          "x": 228.23672719874486,
+          "to": 235,
+          "stars": 15,
+          "perfectSince3": 2,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 6,
+          "ms": 350,
+          "stage": 6,
+          "from": 228.23672719874486,
+          "x": 108.74097047858417,
+          "to": 106,
+          "stars": 18,
+          "perfectSince3": 3,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 7,
+          "ms": 600,
+          "stage": 7,
+          "from": 108.74097047858417,
+          "x": 321.8375017080164,
+          "to": 311,
+          "stars": 21,
+          "perfectSince3": 4,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 8,
+          "ms": 400,
+          "stage": 8,
+          "from": 321.8375017080164,
+          "x": 185.99685360476877,
+          "to": 180,
+          "stars": 24,
+          "perfectSince3": 5,
+          "phase": "ready",
+          "lost": null
+        },
+        {
+          "attempt": 9,
+          "ms": 350,
+          "stage": 9,
+          "from": 185.99685360476877,
+          "x": 312.1605798436198,
+          "to": 320,
+          "stars": 27,
+          "perfectSince3": 6,
+          "phase": "ready",
+          "lost": null
+        }
+      ]
+    }
+  ]
+}

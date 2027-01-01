@@ -10,8 +10,8 @@ module.exports=function rift(c,{W,H,bottom,safe,dpr},images={}){
  const world=makeWorld(c),m=W/2,k=W/390
  const available=g=>g.n===722&&g.phase==='ready'&&g.hold===null&&!g.tour&&!g.daily&&!g.sprint&&!g.riftSeen&&!g.rift
  function center(g){
-  const s=g.spaceway,n=orbit.flightLevel(s.z,670),u=span(n,716,726)
-  return {x:W*(.35-.17*u-.025*s.x),y:H*(.326+.022*Math.sin(u*Math.PI))}
+  const s=g.spaceway
+  return require('./eye').center(orbit.flightLevel(s.z,670),s.x,W,H)
  }
  function touch(g,x,y){
   if(g.rift){
@@ -71,19 +71,19 @@ module.exports=function rift(c,{W,H,bottom,safe,dpr},images={}){
   const y=H-bottom-35
   box(m-124,y-24,248,48,22,'#eed2ff')
   box(m-122,y-22,244,44,21,'#35245b')
-  label('按住穿越 · 740 阶或 755 阶',m,y-8,15,'#fff1bf')
-  label('金区到 755 阶 · 别处跳到 723 阶',m,y+10,12,'#d1edff')
+  label('按住这里或黑洞穿越',m,y-8,15,'#fff1bf')
+  label('普通 740 · 深空 755 · 别处跳 723',m,y+10,12,'#d1edff')
  }
- function gauge(r){
-  const y=H-bottom-38
-  box(m-130,y-30,260,62,20,'#181335f5')
-  label('松手到 '+(r.deep?755:740)+' 阶',m-40,y-10,15,r.deep?'#ffdc77':'#fff5fc')
-  label(r.deep?'金区直达':r.power<.525?'金区到 755':'普通穿越',m+66,y-10,12,'#ffdf94')
-  box(m-110,y+6,220,10,5,'#7364b9')
-  box(m+5.5,y+6,33,10,5,'#ffce66')
-  const x=m-110+220*r.power
-  line(x,y+1,x,y+21,'white',3)
-  glow(x,y+11,14,'#ffedaa')
+ function destination(r){
+  const {x,y}=r.p,ink=r.deep?'#ffda73':'#e8dfff'
+  const a=r.power*tau
+  for(let i=0;i<3;i++){
+   const angle=a+tau*i/3
+   star(x+W*.145*Math.cos(angle),y+W*.145*Math.sin(angle),r.deep?8:5,ink)
+  }
+  const cx=Math.max(71,Math.min(W-71,x)),cy=y+W*.145+24
+  box(cx-63,cy-15,126,30,15,'#22183dea')
+  label(r.deep?'深空 · 755 阶':'穿越 · 740 阶',cx,cy,15,ink)
  }
  function tunnel(t,f,light){
   const a=span(t,.36,1.5),speed=1-light*.86
@@ -135,7 +135,7 @@ module.exports=function rift(c,{W,H,bottom,safe,dpr},images={}){
  function draw(g,renderer){
   c.save();c.setTransform(dpr,0,0,dpr,0,0)
   if(!g.rift){if(available(g))invite(g);c.restore();return}
-  if(g.rift.charging){gauge(g.rift);c.restore();return}
+  if(g.rift.charging){destination(g.rift);c.restore();return}
   const {age:t,p,deep}=g.rift
   const f=cover(t),light=span(t,1.22,1.96)*(1-span(t,3.55,4.2))
   c.save();c.globalAlpha*=f;c.fillStyle='#06031f';c.fillRect(0,0,W,H)

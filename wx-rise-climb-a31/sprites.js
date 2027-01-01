@@ -198,9 +198,13 @@ module.exports=function sprites(c){
    }
   })
  }
- function pad(x,y,w,kind,t,look=false){
+ const {themes,trim,spray}=require('./city-trim')(c)
+ function pad(x,y,w,kind,t,look=false,city=0,step=0){
   const glass=kind==='ghost',next=kind==='target'
-  const [base,front,top,rim]=padColors[kind]||padColors.normal
+  const colors=padColors[kind]||padColors.normal
+  const skin=!look&&(next||kind==='normal')&&themes[city]
+  const [base,front]=skin||colors
+  const [,,top,rim]=next?colors:skin||colors
   const h=look?3:0
   local(x,y,1,()=>{
    if(!look){
@@ -216,6 +220,7 @@ module.exports=function sprites(c){
    box(-a+2,-4,w-4,12,6,top)
    line(-a+8,-2,a-8,-2,next?'#fff8d9':cream,2)
    line(-a+9,5,a-9,5,rim,1.5)
+   if(skin){trim(city,a,next,step,t);return}
    for(const sign of [-1,1]){
     oval(sign*(a-9),13,1.8,1.8,glass?'white':'#124961')
     line(sign*(a-19),0,sign*(a-14),0,cream,1.4)
@@ -227,6 +232,6 @@ module.exports=function sprites(c){
    }
   })
  }
- return {star,hero,pad,local,spark,curve,puff}
+ return {star,hero,pad,spray,local,spark,curve,puff}
 }
 module.exports.padColors=padColors

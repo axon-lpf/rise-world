@@ -85,5 +85,5 @@ module.exports=function feedback(wx){
   }else return
   try{wx.setStorageSync(storageKey,{muted:options.muted,musicMuted:options.musicMuted,haptics:options.haptics})}catch(e){}
  }
- return {options,unlock,play,press,holdSpace,relax,stop,toggle}
+ return {options,unlock,play,press,holdSpace,relax,stop,toggle,trim:audio.trim}
 }

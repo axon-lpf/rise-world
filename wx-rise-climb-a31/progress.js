@@ -1,3 +1,4 @@
+const {active,timed}=require('./city')
 const magic=require('./magic')
 const {trial,earned}=require('./model')
 const score=require('./score')
@@ -7,7 +8,7 @@ const {homeSeed}=require('./rewards')
 const {cleanName}=require('./planet')
 const {style}=require('./home-style')
 const photos=require('./photos')
-const {MAX_STAGE,stops,route,windowFor,cap,visits}=require('./route')
+const {MAX_STAGE,stops,route,padAt,windowFor,cap,visits}=require('./route')
 const PREVIEW_START=require('./preview-start')
 const {isFlight,isExit,shifts,orbitIntro,offset30,offset36,pilot}=require('./spaceway/model')
 const key='rise-climb-a-999-a8-'+PREVIEW_START+(PREVIEW_START===90?'-v5-contact':'-v1')
@@ -20,7 +21,7 @@ function write(wx,k,data){
  try{wx.setStorageSync(k,data);return true}catch(e){console.warn('进度保存失败',e.message);return false}
 }
 function save(wx,g,checkpoint=false){
- if(g.tour||g.readIssue||blocked.has(wx)||!wx.setStorageSync)return false
+ if(g.crossing||g.sprint||g.daily||g.city>=4&&!g.cityChosen||!active(g.city)||g.tour||g.readIssue||blocked.has(wx)||!wx.setStorageSync)return false
  const data=encode(g)
  data.serial=++serial
  const ok=write(wx,key,data)
@@ -33,7 +34,7 @@ function save(wx,g,checkpoint=false){
 function restore(d){
  try{
   if(!d||!stats.every(k=>Number.isInteger(d[k])&&d[k]>=0)||
-   d.peak>MAX_STAGE||d.n>d.peak||!stops.includes(d.from)||d.from>=MAX_STAGE||d.city<0||d.city>3||d.cityChosen>1||d.guideCharges>3||
+   d.peak>MAX_STAGE||d.n>d.peak||!stops.includes(d.from)||d.from>=MAX_STAGE||!active(d.city)||d.cityChosen>1||d.guideCharges>3||
    !require('./rail').valid(d)||d.perfectHits>d.success||!magic.valid(d)||d.stars!==(d.carry?d.carry.rail+d.carry.prizes:0)+d.success+(d.railBonus??0)+2*d.perfectHits+(d.extra??0)+(d.prizes??0)||
    !Number.isInteger(d.extra??0)||(d.extra??0)<0||(d.extra??0)%2||(d.extra??0)>Math.max(0,d.perfectHits-10)*2||
    !Number.isInteger(d.flare??0)||(d.flare??0)<0||(d.flare??0)>5||
@@ -43,15 +44,22 @@ function restore(d){
    (d.loss!=null&&typeof d.loss!=='string'))return null
   // No marker predates authored pads. Version 1 uses the first authored
   // layout, version 2 the revised approaches to Neptune and the Sun.
-  const pad=route[d.n],original=pad.kind&&d.rhythm==null
+  // Reserved IDs had no main save before the five Earth routes shipped.
+  if(d.city>=4?d.earth!==1||!d.cityChosen:d.earth!=null)return null
+  if(d.ascent!=null&&(d.ascent!==1||d.city<1||d.city>3||!d.cityChosen))return null
+  if(d.riverwalk!=null&&(d.riverwalk!==1||d.ascent!==1))return null
+  const ascent=d.riverwalk?2:d.ascent
+  const pad=padAt({city:d.city,ascent},d.n),original=pad.kind&&d.rhythm==null
   const previous=pad.previousX!=null&&d.rhythm===1
   // Version 3 preserves local foot positions on the latest moved pads.
   const shifted=pad.priorX!=null&&d.rhythm!==3
   const dx=pad.tune||0
-  const offset=d.x-(original?pad.oldX:previous?pad.previousX:shifted?pad.priorX:pad.x-dx)
+  const foot=d.ascent?d.x+(pad.x-route[d.n].x):d.x
+  const offset=foot-(original?pad.oldX:previous?pad.previousX:shifted?pad.priorX:pad.x-dx)
   if(d.alt?Math.abs(d.x-magic.far(d.n))>magic.radius(d.n):Math.abs(offset)>(original?pad.oldWidth:previous?pad.previousWidth:pad.width)/2)return null
-  const g=trial('A',d.from,d.city,d.cityChosen)
+  const g=trial('A',d.from,d.city,d.cityChosen,ascent)
   for(const k of stats)g[k]=d[k]
+  if(timed(g,d.daylight))g.daylight=d.daylight
   if(d.n===MAX_STAGE&&Number.isSafeInteger(d.legacyWin)&&d.legacyWin>0&&d.legacyWin<=20000)g.legacyWin=d.legacyWin
   if(Number.isInteger(d.legacyBest)&&d.legacyBest>0&&d.legacyBest<=9999)g.legacyBest=d.legacyBest
   if(d.carry)g.carry={...d.carry}
@@ -63,7 +71,7 @@ function restore(d){
   g.flare=d.flare||0;g.extra=d.extra||0
   require('./ripple').restore(g,d)
   // A legacy peak proves the stamp, but cannot identify its original city.
-  if(g.peak>=30&&Number.isInteger(d.stampCity)&&d.stampCity>=0&&d.stampCity<4)g.stampCity=d.stampCity
+  if(g.peak>=30&&active(d.stampCity))g.stampCity=d.stampCity
   if(Number.isInteger(d.unseenLamp)&&d.unseenLamp>0&&d.unseenLamp<=g.peak&&visits[d.unseenLamp])g.unseenLamp=d.unseenLamp
   score.restore(g,d)
   // Pre-A12 saves have no collection flags. Only infer verifiable unlocks.
@@ -81,7 +89,7 @@ function restore(d){
   journey.restore(g,d)
   g.hearts=earned(g.success)+g.bonusHearts-g.spent
   if(g.hearts<0)return null
-  g.x=g.landingX=d.alt?d.x:original||previous||shifted?pad.x+cap(offset,11-pad.width/2,pad.width/2-11):d.x+dx
+  g.x=g.landingX=d.alt?d.x:original||previous||shifted?pad.x+cap(offset,11-pad.width/2,pad.width/2-11):foot+dx
   g.elapsed=d.elapsed
   if(Number.isFinite(d.padPhase)&&d.padPhase>=0&&d.padPhase<2*Math.PI)g.padPhase=d.padPhase
   g.homeName=cleanName(d.homeName)
@@ -104,7 +112,7 @@ function restore(d){
   if(!d.loss&&Number.isInteger(d.retryAt)&&d.retryAt>=g.n&&d.retryAt<=g.peak&&d.retryAt<MAX_STAGE&&d.retryAt<g.n+5)g.retryAt=d.retryAt
   if(g.n===MAX_STAGE){g.phase='won';g.zone=null}
   else{
-   g.zone=windowFor(g.n,g.x)
+   g.zone=windowFor(g.n,g.x,padAt(g,g.n+1))
    if(d.loss){g.phase='lost';g.loss=d.loss}
   }
   // Only a cold launch with a validated save should offer a resume choice.
@@ -186,6 +194,14 @@ function encode(g){
  if(g.homePick)data.homePick=g.homePick
  if(g.unseenLamp)data.unseenLamp=g.unseenLamp
  if(g.stampCity!=null)data.stampCity=g.stampCity
+ if(g.city>=4)data.earth=1
+ if(g.n<10&&g.ascent&&!g.crossing&&!g.tour&&!g.daily&&!g.sprint){
+  // Keep the old pad-relative offset readable when switching builds.
+  data.ascent=1
+  if(g.ascent===2)data.riverwalk=1
+  data.x+=route[g.n].x-padAt(g,g.n).x
+ }
+ if(timed(g))data.daylight=g.daylight
  data.photos=g.photos
  // Persist side-view foot positions in A38 coordinates, in both directions.
  if(!g.alt&&route[g.n].tune)data.x-=route[g.n].tune
