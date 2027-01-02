@@ -48,15 +48,19 @@ module.exports=function sprites(c){
    oval(0,0,25,3,'#eafaff')
   })
  }
- function hero(x,y,t,dir,load,flying,bounce,spin,happy,fall,pose,ghost,index=worn.get(c)||0,suit=0,mood='',roll=0,stride=0,progress=0,open=0,extend=0){
+ function hero(x,y,t,dir,load,flying,bounce,spin,happy,fall,pose,ghost,index=worn.get(c)||0,suit=0,mood='',roll=0,stride=0,progress=0,open=0,extend=0,split=0,stick=0,edge=0,move){
    const [main,shade,trim]=silk[ghost?0:index]
   const blink=Math.sin(2.6*t+.43*Math.sin(t*2))>.986&&!flying
   const tuck=Math.sin(Math.PI*roll)
   const flight=Math.sin(Math.PI*progress),reach=flight*Math.max(0,stride)
   const brace=progress>.72?Math.sin(Math.PI*(progress-.72)/.28):0
   const bend=stride?flight*flight*Math.max(0,-stride)+.58*brace:0
-  const footX=12+4*reach-2*bend+4*open,footY=20-5*bend+open*2+10*extend
-  const squash=tuck*.08+load*.43+bounce*.19-(flying?.08:0)
+  const footX=12+4*reach-2*bend+4*open+27*split+4*stick,footY=20-5*bend+open*2+10*extend-9*split
+  const stag=move==='stag'?split:0,pike=move==='pike'?split:0
+  const squash=tuck*.12+load*.43+bounce*.19-(flying?.08:0)+stick*(edge?.035:.065)+.16*pike
+  const boot=d=>footY+(flying?d*(3+2*reach)*(1-split):0)-(edge&&d!==edge?10*stick:0)+
+   (d<0?18:-5)*stag+(d<0?21:12)*pike
+  const leg=d=>d*(footX+(edge&&d!==edge?15*stick:0))+(d<0?13:-1)*stag+(d<0?65:3)*pike
   local(x,y,1,()=>{
    c.scale(dir,1)
    c.translate(0,-23*(1-squash))
@@ -79,7 +83,7 @@ module.exports=function sprites(c){
     c.restore()
    }
    // Little boots, scarf tails and arms pivot with the body.
-   const wave=(flying?5:2.6)*Math.sin(t*10)+load*6+(flying?spin*dir*16:0)-tuck*13
+   const wave=(flying?5:2.6)*Math.sin(t*10)+load*6+(flying?(split?Math.sin(spin):spin)*dir*16:0)-tuck*13-6*stick-9*split
    for(const sign of [-1,1]){
     if(pose){
      const x=sign*(11+4*pose.sit)+pose.sit*4+sign*pose.step*6
@@ -88,20 +92,31 @@ module.exports=function sprites(c){
      continue
     }
     if(tuck)continue
-    const hy=footY+(flying?sign*(3+2*reach):0)
-    if(extend){
-     line(sign*10,15,sign*footX,hy,ink,11)
-     line(sign*10,15,sign*footX,hy,'#e2f6ff',7)
+    const hx=leg(sign),hy=boot(sign)
+    if(split||stick&&edge&&sign!==edge){
+     const knee=sign*(13+13*split+8*stick)+(sign<0?36*pike+16*stag:0)
+     const py=17+2*split-6*stick+(sign<0?15:0)*stag+10*pike
+     curve(ink,10,sign*10,15,knee,py,knee,py,hx,hy)
+     curve(suit?'#e2f6ff':'#ffbf37',6,sign*10,15,knee,py,knee,py,hx,hy)
+    }else if(extend||stick){
+     line(sign*10,15,hx,hy,ink,11)
+     line(sign*10,15,hx,hy,suit?'#e2f6ff':'#ffbf37',7)
     }
-    oval(sign*footX,hy,6,4,ink);oval(sign*footX,hy-.7,4,2.5,'#d07734')
+    if(split||edge&&sign!==edge){
+     local(hx,hy,1,()=>{
+      oval(0,0,6,4,ink);oval(0,-.7,4,2.5,'#d07734')
+     },-sign*(.87*split+.72*stick))
+    }else{
+     oval(hx,hy,6,4,ink);oval(hx,hy-.7,4,2.5,'#d07734')
+    }
    }
    if(suit){
     c.save();c.globalAlpha*=suit
     for(const d of [-1,1]){
      if(tuck)continue
-     const h=footY-1+(flying?d*(3+2*reach):0)
-     box(d*footX-7,h-5,14,10,4,ink);box(d*footX-5,h-4,10,7,3,'#ff9f47')
-     box(d*footX-5,h-4,10,3,1.5,'#f3ffff')
+     const h=boot(d)-1,x=leg(d)
+     box(x-7,h-5,14,10,4,ink);box(x-5,h-4,10,7,3,'#ff9f47')
+     box(x-5,h-4,10,3,1.5,'#f3ffff')
     }
     c.restore()
    }
@@ -146,9 +161,9 @@ module.exports=function sprites(c){
      continue
     }
     const waveHome=mood==='home'&&sign===1,balance=mood==='balance'
-    const handX=sign*(balance?31:waveHome?27+3*Math.sin(t*13):22+9*reach+14*open)-sign*6*tuck
-    const handY=waveHome?-8+3*Math.cos(t*13):balance?1:8-(flying?10:load*4)+16*tuck-5*reach+6*bend-6*open
-    if(waveHome||balance||tuck||reach||open){
+    const handX=sign*(balance?31:waveHome?27+3*Math.sin(t*13):22+9*reach+14*open+15*split+(edge?15:12)*stick)-sign*6*tuck-6*stag+(sign<0?37:-4)*pike
+    const handY=waveHome?-8+3*Math.cos(t*13):balance?1:8-(flying?10:load*4)+16*tuck-5*reach+6*bend-6*open-15*split-(edge?10-11*sign*edge:21)*stick+(sign<0?24:-12)*stag+(sign<0?39:24)*pike
+    if(waveHome||balance||tuck||reach||open||split||stick){
      line(sign*20,8,handX,handY,ink,8);line(sign*20,8,handX,handY,'#ffbe43',4)
     }
     local(handX,handY,1,()=>{
@@ -157,7 +172,7 @@ module.exports=function sprites(c){
    }
    if(tuck){
     for(const d of [-1,1]){
-     const px=d*(10+open*5)+4*tuck,py=20+d*3-8*tuck+open*2+10*extend
+     const px=d*(12-4*tuck+open*5)+4*tuck,py=20+d*3-8*tuck+open*2+10*extend
      if(suit){
       line(d*10,15,px,py,ink,11);line(d*10,15,px,py,'#dbf7ff',8)
      }

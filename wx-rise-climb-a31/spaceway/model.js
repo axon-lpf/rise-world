@@ -370,6 +370,7 @@ function tick(game,dt){
 	game.stars+=jump.perfect?3:1
 	if(jump.perfect)game.perfectHits++
 	game.reward={perfect:jump.perfect,milestone:game.n%5===0}
+ if(jump.move)game.reward.move=jump.move
 	game.phase=game.n===pathFor(game).length-1?'won':'ready'
 	game.skid=jump.glide==='ice'&&!jump.step?Math.sign(jump.targetX-jump.x):0
  game.jump=null

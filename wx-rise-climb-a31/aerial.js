@@ -1,4 +1,73 @@
 const {silk,worn}=require('./scarf')
+// One decision on release, independent of the render rate and gameplay RNG.
+// The history belongs to this run only. It is never written to a save.
+const recent=new WeakMap()
+function launch(g,j,rate){
+ const n=g.n
+ if(!j?.ok||g.daily||g.sprint||g.tour||g.crossing||g.rift||n<5||n>=990||g.retryAt===n)return
+ const rear=j.duration!=null
+ const signature=n===42&&j.leap===3?'tuck':n===122&&rear?'turn':''
+ if(!signature&&(j.pass||j.thread||j.tilt!=null||j.nodes||j.step||j.glide||j.spring||j.light||
+  j.bend||j.alt||j.meteor||j.leap||j.moon===2||n>=295&&n<=310||n>=494&&n<=502||
+  n>=713&&n<=730||n>=916&&n<=922||n>=38&&n<=42||n>=117&&n<=121))return
+ const prev=recent.get(g)
+ const last=prev&&prev.at<n&&prev.success<g.success?prev:null
+ const gap=last?g.success-last.success:0
+ const time=(j.duration||j.t)/rate
+ const far=rear?j.targetZ-j.z>1.76:Math.abs(j.end-j.x)>181
+ const high=j.wind||j.moon||j.float
+ const first=n<10&&!last
+ // Aim for half the successful jumps, including protected passages.
+ // Distribute the quiet final nine steps over the preceding 990.
+ const steps=last?last.steps+gap:first?g.success+1:1
+ const count=last?.count||0
+ const due=steps+Math.round(steps*9/990)-count*2
+ const pair=gap===1
+ if(!signature){
+  if(first&&!far&&n<8||time<.43)return
+  if(due<(far||high?1:2))return
+  if(pair){
+   // Through the city, follow a rotation with an open pose only.
+   if(n<30&&last.spin!==g.success-1)return
+   const spacing=g.success-(last.double??-10)
+   if(spacing<3||spacing<4&&!far||due<3&&!far&&!high)return
+  }
+ }
+ const sinceSpin=g.success-(last?.spin??-10)
+ let move=signature
+ if(!move){
+  if(time>=.54&&sinceSpin>=3&&(far||high||first||sinceSpin>=5)){
+   if(rear)move=time>=.69&&last?.rotation!=='turn'?'turn':'wheel'
+   else move=first||last?.rotation==='wheel'||!last&&far?'tuck':'wheel'
+  }else if(j.perfect&&g.perfect>=3&&last?.pose!=='split'){
+   move='split'
+  }else move=last?.pose==='stag'||last?.pose==='split'&&!far&&!high?'pike':'stag'
+ }
+ j.move=move
+ const spin=rotates(move)
+ recent.set(g,{at:n,success:g.success,steps,count:count+1,double:pair?g.success:last?.double,
+  pose:spin?last?.pose:move,
+  spin:spin?g.success:last?.spin,rotation:spin?move:last?.rotation})
+}
+function rotates(move){
+ return move==='tuck'||move==='turn'||move==='wheel'
+}
+const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
+// Finish with upright feet for the last quarter. Give the open pose a beat
+// at the apex, and the rotating poses a less hurried middle than smoothstep.
+function action(t){
+ if(t<=.065||t>=.75)return 0
+ const u=(t-.065)/.685
+ return u-Math.sin(u*Math.PI*2)*.65/(Math.PI*2)
+}
+function spread(t){
+ return ease((t-.085)/.25)*(1-ease((t-.48)/.27))
+}
+function finish(age,perfect,flourish){
+ if(!perfect)return ease(age/.085)*(1-ease((age-.105)/.29))
+ if(flourish)return ease(age/.125)*(1-ease((age-.20)/.19))
+ return .48*ease(age/.09)*(1-ease((age-.115)/.16))
+}
 // Only the middle of a confirmed jump is choreographed. The approach
 // uses the original feet, camera and contact frame, even on a slow device.
 function phase(t){
@@ -71,4 +140,4 @@ function lunar(c){
   c.restore()
  }
 }
-module.exports={phase,lunar}
+module.exports={phase,lunar,launch,action,spread,finish,rotates}

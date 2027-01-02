@@ -63,6 +63,7 @@ function release(game,ms,sfx){
 			game.jump.squeeze=squeeze
 			require('./flights')(game.n)?.launch(game)
 		}
+  if(game.phase==='air'&&!exiting&&!turning(game))require('../aerial').launch(game,game.jump,cruise(game))
 		return
 	}
 	if(game.phase!=='ready'||game.hold===null)return
@@ -123,6 +124,7 @@ function release(game,ms,sfx){
 	game.reward=null
 	game.phase='air'
 	game.departed=game.time
+ require('../aerial').launch(game,scene.jump,cruise(game))
 	const power=scene.jump.power
 	sfx('space-snap',scene.jump.moon?1.23:.93+ .17*power,scene.jump.step||scene.jump.moon?.8:.48+.12*power)
 }

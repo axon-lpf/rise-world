@@ -488,6 +488,48 @@ function makeRenderer(ctx,screen,images){
    ctx.restore()
   }
  }
+ // Reuse the equipped suit. Its 512 x 384 artwork has a scarf across the
+ // left shoulder and a jet pack over the hips. Keep both on the torso.
+ function limbs(suit,w,h,open,split,edge,stag,pike){
+  ctx.save()
+  ctx.translate(-.51*w,-.955*h)
+  ctx.scale(w/512,h/384)
+  for(const d of [-1,1]){
+   const x=d<0?193:342,y=236
+   ctx.save()
+   ctx.translate(x,y)
+   const armAngle=stag?1.31+.86*d*stag:pike?.6:edge?.93+.54*d*edge:1.61
+   ctx.rotate(-d*open*armAngle)
+   ctx.scale(1+.47*open,1+.42*open)
+   ctx.translate(-x,-y)
+   ctx.beginPath()
+   if(d<0){
+    ctx.moveTo(200,224);ctx.lineTo(184,274);ctx.lineTo(184,290)
+    ctx.lineTo(130,290);ctx.lineTo(130,241);ctx.lineTo(178,236)
+   }else{
+    ctx.moveTo(329,220);ctx.lineTo(347,271);ctx.lineTo(350,291)
+    ctx.lineTo(406,291);ctx.lineTo(406,215);ctx.lineTo(359,215)
+   }
+   const arm=d<0?127:326
+   ctx.closePath();ctx.clip();ctx.drawImage(suit,arm,215,82,76,arm,215,82,76);ctx.restore()
+   const hip=266+46*d
+   ctx.save()
+   const kick=stag?(d===stag?.18:1):pike?.57:1
+   ctx.translate(hip,306-8*pike)
+   ctx.rotate(-d*(split*1.16*kick+(edge&&edge!==d?.86:.15)*open))
+   ctx.scale(1+.19*pike,1+.81*split*kick-.52*pike)
+   const start=d<0?166:278
+   ctx.drawImage(suit,start,300,89,84,start-hip,-6,89,84)
+   ctx.restore()
+  }
+  ctx.beginPath()
+  ctx.moveTo(0,0);ctx.lineTo(512,0);ctx.lineTo(512,211);ctx.lineTo(354,211)
+  ctx.lineTo(331,221);ctx.lineTo(346,269);ctx.lineTo(359,313)
+  ctx.lineTo(173,313);ctx.lineTo(189,268);ctx.lineTo(201,227)
+  ctx.lineTo(143,237);ctx.lineTo(0,266);ctx.closePath();ctx.clip()
+  ctx.drawImage(suit,0,0,512,384)
+  ctx.restore()
+ }
 	function drawHero(game,camera,position=heroStand(camera,game),profile=false,squeeze=compression(game),spin=0){
 		const{x,y,w:width}=position
 		const hero=profile&&images.heroTurning?.width?images.heroTurning:images.hero
@@ -496,7 +538,15 @@ function makeRenderer(ctx,screen,images){
 		ctx.save()
 		ctx.translate(x,y)
 		const age=game.time-game.landed
-  const balance=game.phase==='ready'&&game.hold===null&&game.reward&&!game.reward.perfect&&age<.42?.14*Math.sin(age*20)*(1-age/.42):0
+  const move=game.phase==='air'&&game.jump?.move
+  const t=move?game.jump.age/game.jump.duration:0
+  const spread=move&&move!=='turn'?aerial.spread(t):0
+  const stag=move==='stag'?(Math.sign(game.jump.targetX-game.jump.x)||1):0
+  const pike=move==='pike'?spread:0
+  const stick=!profile&&game.phase==='ready'&&game.hold===null&&game.reward&&!game.skid&&!game.bounce&&age<.4?
+   aerial.finish(age,game.reward.perfect,aerial.rotates(game.reward.move)||game.reward.milestone):0
+  const foot=stick&&!game.reward.perfect?(game.z<pathFor(game)[game.n].z?-1:1):0
+  const balance=foot*stick*(.16-.23*smooth((age-.09)/.15))
   const glance=game.phase==='ready'&&game.hold===null&&game.base===670&&game.n>=48&&game.n<=52?-.12*(.65+.35*Math.sin(game.time*3)):0
   const peek=game.phase==='ready'&&game.hold===null&&age<1.5&&(game.base+game.n===100||game.base+game.n===120)?.18*Math.sin(age*4.19):0
   const skid=game.skid&&game.phase==='ready'&&game.hold===null?1-smooth(age/.19):0
@@ -511,11 +561,18 @@ function makeRenderer(ctx,screen,images){
   ctx.rotate(edge*(skid?game.skid:Math.sign(camera.lean))*.24+incline+bank+peek+glance+balance+camera.lean*.085-(game.base===670?require('./eye').strength(game.base+game.n)*.12:0))
 		const pull=game.base===670&&!profile&&game.phase==='ready'&&game.n>=48&&game.n<56?require('./eye').strength(game.base+game.n)*(.78+.16*Math.cos(2.8*game.time)):0
   if(pull)ctx.rotate(-.058*pull)
-  const compress=1-squeeze-.075*edge
+  if(stag||pike)ctx.rotate(stag*spread*.29-pike*.16)
+  if(move==='wheel'&&spread){
+   const axis=-height*.46
+   ctx.translate(0,axis)
+   ctx.rotate((Math.sign(game.jump.targetX-game.jump.x)||1)*Math.PI*2*aerial.action(t))
+   ctx.translate(0,-axis)
+  }
+  const compress=1-squeeze-.075*edge-.055*stick-.10*pike
 		ctx.scale(1+ (1- compress)*.5,compress)
 		const visibility=(camera.jet??camera.thrust)*(game.jump?.step||game.jump?.moon||profile?1:.6)
 		const mix=smooth(Math.min(spin,1-spin)*14)
-  if(visibility>.03&&mix<1){
+  if(visibility>.03&&mix<1&&spread<1){
 			for(const offset of[-.052,.137]){
 				const portX=width*offset
 				const portY=-height*.30
@@ -525,7 +582,7 @@ function makeRenderer(ctx,screen,images){
 				exhaust.addColorStop(.37,'#3bd9fddd')
 				exhaust.addColorStop(1,'#57a4ff00')
 				ctx.fillStyle=exhaust
-				ctx.globalAlpha=opacity*visibility*(1-mix)
+				ctx.globalAlpha=opacity*visibility*(1-mix)*(1-spread)
 				ctx.beginPath()
 				ctx.moveTo(portX- width*.035,portY)
 				ctx.lineTo(portX+ width*.036,portY)
@@ -544,7 +601,9 @@ function makeRenderer(ctx,screen,images){
   if(mix===1){ctx.restore();return}
   if(hero?.width&&hero.height){
    const suit=require('../scarf').suit(ctx,hero),j=game.jump
-   if(camera.thread?.light){
+   if(spread||stick){
+    limbs(suit,width,height,spread||stick,spread,foot,stag,pike)
+   }else if(camera.thread?.light){
     const other=images.heroTurning
     const side=other?.width?require('../scarf').suit(ctx,other):null
     camera.thread.light(ctx,suit,side,width,height)
@@ -821,8 +880,9 @@ function makeRenderer(ctx,screen,images){
    const spot=heroStand(camera,game)
    spot.w*=1-.22*camera.thrust
    drawHero(game,camera,spot)
-  }else if(shared?.n===122&&shared.retryAt!==122&&game.phase==='air'&&game.jump?.moon&&game.jump.ok){
-   drawHero(game,camera,undefined,false,undefined,aerial.phase(game.jump.age/game.jump.duration))
+  }else if(game.phase==='air'&&game.jump?.move==='turn'){
+   const p=game.jump.age/game.jump.duration
+   drawHero(game,camera,undefined,false,undefined,shared?.n===122?aerial.phase(p):aerial.action(p))
   }else if(!shared?.rift||shared.rift.charging)drawHero(game,camera)
   if(front)drawPad(front,camera,game)
 		drawMissContact(game,camera)

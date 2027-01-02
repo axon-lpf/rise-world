@@ -2,6 +2,7 @@ const {worn,silk}=require('./scarf')
 const magic=require('./magic')
 const strata=require('./strata')
 const landing=require('./landing')
+const aerial=require('./aerial')
 const destination=require('./destination')
 const {padAt,MAX_STAGE,route,cap,point,projectY,shot}=require('./route')
 const landmarks=require('./landmarks')
@@ -458,12 +459,19 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
    light.feet(g,actorX,actorY)
    touchDown.burst(g,actorX,here.y)
    if(g.city===8&&n>0&&n<52&&age>=0&&age<.39&&g.reward&&g.hold===null&&!g.alt)paint.spray(here.x,here.y,here.w,age)
-   paint.hero(actorX,actorY,t,face,load,false,bounce,(n>=980&&!load?-.09*Math.sin(age*4):0)+face*load*.10+(!load&&!g.reward?.perfect&&g.reward&&age<.43?Math.sign(g.x-padAt(g,n).x)*.21*Math.sin(age*21)*(1-age/.43):0),age<.5||n>=980,false,null,false,undefined,n>=100?1:0,load?'':n>=980?'home':age<.42&&g.reward&&!g.reward.perfect?'balance':n>=35&&n<=65?'sky':'')
+   const stick=g.hold===null&&g.reward&&age<.4&&n<980?aerial.finish(age,g.reward.perfect,aerial.rotates(j?.move)||g.perfect%5===0):0
+   const edge=stick&&!g.reward.perfect?(Math.sign(g.landingX-here.x)||1):0
+   const lean=edge*stick*(.19-.28*smooth((age-.09)/.14))
+   paint.hero(actorX,actorY,t,face,load,false,bounce,(n>=980&&!load?-.09*Math.sin(age*4):0)+face*load*.10+lean,age<.5||n>=980,false,null,false,undefined,n>=100?1:0,load?'':n>=980?'home':n>=35&&n<=65?'sky':'',0,0,0,0,0,0,stick,edge*face)
   }else{
    const stretch=1-smooth(j.age/.16)
-   const roll=n===42&&j.leap===3&&j.ok&&g.retryAt!==n?require('./aerial').phase(progress):0
-   const stride=j.missed||roll||n>=990?0:2*cap((Math.abs(j.end-g.x)-125)/132)-1
-   paint.hero(actorX,actorY,t,face,0,true,-stretch*.64+.43*smooth((progress-.78)/.22),face*(j.missed?.45:.22*Math.sin(2*Math.PI*progress)),!j.missed,j.missed,null,false,undefined,n>=100?1:0,progress>.29||n>=990?'coast':'',roll,stride,progress)
+   const wheel=j.move==='wheel'
+   const roll=j.move==='tuck'?(ride?aerial.phase(progress):aerial.action(progress)):0
+   const split=j.move&&j.move!=='tuck'?aerial.spread(progress):0
+   const stride=j.missed||n>=990?0:(1-split)*(2*cap((Math.abs(j.end-g.x)-125)/132)-1)
+   const pose=wheel?Math.PI*2*aerial.action(progress):j.move==='stag'?.32*split:j.move==='pike'?-.44*split:0
+   const angle=(j.missed?.45:.22*Math.sin(2*Math.PI*progress))+pose
+   paint.hero(actorX,actorY,t,face,0,true,-stretch*.64+.43*smooth((progress-.78)/.22),face*angle,!j.missed,j.missed,null,false,undefined,n>=100?1:0,progress>.29||n>=990?'coast':'',roll,stride,progress,0,0,split,0,0,j.move)
   }
   ctx.restore()
   if(!turn&&n>=31&&n<62){
