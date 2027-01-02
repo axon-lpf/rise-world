@@ -34,7 +34,7 @@ async function build(){
   const raw=fs.readFileSync(path.join(src,name))
   const js=name.endsWith('.js')
   const out=js?Buffer.from((await minify(raw.toString(),{
-   ecma:2020,compress:{passes:1,unsafe:false},mangle:{toplevel:true,properties:false},format:{comments:false}
+   ecma:2020,compress:{passes:3,toplevel:true,unsafe:false},mangle:{toplevel:true,properties:false},format:{comments:false}
   })).code):raw
   if(!js&&!name.endsWith('.json')){
    assets++

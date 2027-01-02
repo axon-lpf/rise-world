@@ -92,7 +92,19 @@ async function gameplay(){
  const list=()=>labels.filter(t=>t.length>1).slice(-10).join(' ')
  function close(){click(/^继续跳跃$/);assert(!has(/^暂停一下$/));assert.equal(g.hold,null)}
  const landing=()=>{for(let k=0;k<180&&g.phase==='air';k++)step();step(4)}
- if(mode==='motion'){
+ if(mode==='onDemand'){
+  walk();show();click(/^返回首页$/)
+  click(/^本机备份$/);click(/^备份当前旅程$/);click(/^确认备份$/)
+  assert(has(/已备份在本机/),list())
+  click(/^返回出发页$/);click(/继续第 1 阶/);walk();show();click(/^返回首页$/)
+  click(/^本机备份$/);click(/^预览恢复$/);click(/^确认恢复$/)
+  assert(has(/已恢复，可用切换前副本还原/),list())
+  click(/^返回出发页$/);click(/继续第 1 阶/);assert.equal(load(wx).n,1)
+  show();click(/^我的星球$/);click(/^院子$/);click(/^同机参观$/)
+  click(/^把手机递给朋友$/);click(/^进院看看$/);click(/^挥挥手$/)
+  click(/^结束参观$/);assert(has(/已结束/),list())
+  assert.equal(load(wx).n,1)
+ }else if(mode==='motion'){
   const snap=()=>pen.getImageData(0,0,W,H).data
   assert(has(/^菜单$/));dump('fresh')
   const charge=mid();start();step(2);dump('shrink')

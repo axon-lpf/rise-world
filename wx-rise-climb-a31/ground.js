@@ -6,11 +6,12 @@ const mix=(a,b,p)=>a+(b-a)*p
 const {byId}=require('./city')
 
 
-module.exports=function ground(c,W,H,images,views){
+module.exports=function ground(c,W,H,images,views,dpr){
  const {line,box}=require('./art')(c)
  const dawn=require('./dawn')(c,W,H)
  const river=require('./riverside')(c,W,H,images,dawn)
  const backdrop=require('./vista').cache(c,W,H)
+ const streetBase=require('./vista').cache(c,W,H,dpr)
  function layer(c,img,x,y,s,alpha,details){
   if(alpha<=0||!img||!img.complete||!img.width)return
   c.save()
@@ -50,12 +51,19 @@ module.exports=function ground(c,W,H,images,views){
   const scene=pen=>{
    const sky=pen.createLinearGradient(0,0,0,H)
    sky.addColorStop(0,'#189ff1');sky.addColorStop(.6,'#76dbf1');sky.addColorStop(1,'#ffe8b6')
-   pen.fillStyle=sky;pen.fillRect(0,0,W,H)
-   if(bay<1)layer(pen,images.street,x,H-701*s,s,1,()=>{})
+   const y=H-701*s
+   pen.fillStyle=sky
+   // The opaque JPEG and its sky cap cover the viewport. Keep the original
+   // gradient under antialiased edges and throughout loading or wide layouts.
+   if(bay<1&&images.street?.complete&&images.street.width&&x<-2&&x+1120*s>W+2){
+    pen.fillRect(0,y-2,W,4);pen.fillRect(0,H-2,W,2)
+   }else pen.fillRect(0,0,W,H)
+   if(bay<1)layer(pen,images.street,x,y,s,1,()=>{})
   }
   // Never bake the loading placeholder. The static street and the moving
   // birds use the same city surface as the other eight launch sites.
   if(n===0&&images.street?.complete&&images.street.width)backdrop(0,scene)
+  else if(n>0&&n<17&&images.street?.complete&&images.street.width)streetBase(n,scene)
   else{river.release();scene(c)}
   layer(c,images.bay,left,H-701*far+rise*H*.124,far,bay,()=>traffic(t))
   if(sunset>0){

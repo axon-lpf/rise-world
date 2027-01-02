@@ -2,7 +2,7 @@
 const path=require('node:path'),a=require('node:assert/strict')
 const get=(name,i=2)=>require(path.resolve(process.argv[i],name))
 const r=get('route'),old=get('route',3),c=get('city'),m=get('model'),p=get('progress'),magic=get('magic'),kit=get('guard')
-const sameRoute=['A51.1.RC1','A53.6.RC1'].includes(get('edition',3).version)
+const sameRoute=['A51.1.RC1','A53.6.RC1','A55.1.RC1'].includes(get('edition',3).version)
 const noop=()=>{},rows=[]
 function jump(g,power){
  const n=g.n,ms=Math.round(r.duration*power)

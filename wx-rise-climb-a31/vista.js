@@ -72,7 +72,7 @@ function projector(W,H){
 // All cities on one screen share one backing surface. Never reuse it
 // across a city, palette or height change. Missing canvas support is fine.
 const surfaces=new WeakMap()
-function cache(c,W,H){
+function cache(c,W,H,scale=0){
  let last
  return function city(level,paint,variant=0,blending=false){
   if((!blending&&last!==level)||typeof wx==='undefined'||!wx.createOffscreenCanvas){
@@ -81,12 +81,15 @@ function cache(c,W,H){
   let slot=surfaces.get(c)
   if(slot===false){paint(c);return}
   try{
-   if(!slot){
+   if(!slot||slot.scale!==scale){
     const dpr=Math.min(2,c.canvas?.width/W||2,Math.sqrt(1500000/(W*H)))
-    const layer=wx.createOffscreenCanvas({type:'2d',width:Math.ceil(W*dpr),height:Math.ceil(H*dpr)})
+    const width=scale?Math.floor(W*scale):Math.ceil(W*dpr)
+    const height=scale?Math.floor(H*scale):Math.ceil(H*dpr)
+    const reuse=slot&&slot.layer.width===width&&slot.layer.height===height
+    const layer=reuse?slot.layer:wx.createOffscreenCanvas({type:'2d',width,height})
     const pen=layer.getContext('2d')
-    pen.setTransform(layer.width/W,0,0,layer.height/H,0,0)
-    slot={layer,pen}
+    pen.setTransform(scale||layer.width/W,0,0,scale||layer.height/H,0,0)
+    slot={layer,pen,scale}
     surfaces.set(c,slot)
    }
    const {layer,pen}=slot
@@ -95,7 +98,11 @@ function cache(c,W,H){
     paint(pen)
     slot.id=city;slot.variant=variant;slot.level=level
    }
-   c.drawImage(layer,0,0,W,H)
+   if(scale){
+    // Blit the exact backing pixels. Rounding a fractional DPR twice shifts the street.
+    c.save()
+    try{c.setTransform(1,0,0,1,0,0);c.drawImage(layer,0,0)}finally{c.restore()}
+   }else c.drawImage(layer,0,0,W,H)
   }catch(e){
    surfaces.set(c,false)
    paint(c)

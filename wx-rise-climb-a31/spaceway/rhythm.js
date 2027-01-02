@@ -1,6 +1,6 @@
 // Absolute heights in thousandths of screen height, strides in hundredths
 // of a world unit. Each phrase rejoins the original path at both ends.
-module.exports=function rhythm(paths,height,outline){
+module.exports=function rhythm(paths,height){
  const shift={},pilot={}
  function run(base,start,strides,levels){
   const path=paths[base],i=start-base,last=i+strides.length
@@ -11,7 +11,6 @@ module.exports=function rhythm(paths,height,outline){
    const pad=path[i+j+1]
    shift[start+j+1]=z-pad.z
    pad.z=z
-   pad.outline=outline(pad)
   }
   levels.forEach((y,j)=>height[start+j]=y/1000)
  }

@@ -31,7 +31,7 @@ const runs={
  954:[-34,-14,12,37,61,78,85,83,70,52,36,14,0,-13,-21,-15,0]
 }
 const offsets={},height={}
-function shape(base,path,outline,short,long){
+function shape(base,path,short,long){
  const row=phrases[base]
  for(let i=0;i<path.length;i++){
   const n=base+i,p=path[i],a=path[i-1],b=path[i+1]
@@ -50,7 +50,7 @@ function shape(base,path,outline,short,long){
   const sign=left>right?1:-1
   const delta=Math.min(hi,Math.max(lo,sign*(base>=900?.105:.19)))
   if(lo>hi||Math.abs(delta)<.035)continue
-  offsets[n]=delta;p.z+=delta;p.outline=outline(p)
+  offsets[n]=delta;p.z+=delta
  }
  for(const key in runs){
   const start=Number(key)

@@ -26,18 +26,20 @@ const gaps=[1.75,1.68,1.60,1.63,1.43,1.68,1.34,1.61,1.75,1.52,1.78,1.39,1.92,1.6
 	1.31,1.44,1.55,1.37,1.58,1.67,1.46,1.28,1.51,1.65,1.42,1.26,1.45,1.63,1.76,1.57,1.39,1.57,1.68,1.68,
 	1.68,1.61,1.47,1.66,1.84,1.59,1.32,1.54,1.75,1.91,1.72,1.48,1.30,1.51,1.70,1.88,1.71,1.53,1.78,1.89,
 	1.69,1.45,1.28,1.56,1.81,1.95,1.71,1.46,1.34,1.61,1.84,1.59,1.41,1.68,1.85,1.61,1.46,1.67,1.86,1.98]
+// The same 16 corner samples serve every island. Keep the original order
+// and floating point operations for both projection and hit testing.
+const corners=[[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([sx,sz],quarter)=>
+ Array.from({length:4},(_,i)=>{
+  const angle=(quarter+i/3)*Math.PI/2
+  return {sx,sz,cos:Math.cos(angle),sin:Math.sin(angle)}
+ }))
 function roundedOutline(pad){
 	const halfWidth=pad.width/ 2,depth=pad.halfDepth
 	const rx=halfWidth*.20,rz=depth*.35
-	return[[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([sx,sz],quarter)=>
-		Array.from({length:4},(_,i)=>{
-			const angle=(quarter+ i/3)*Math.PI/ 2
-			return{
-				x:pad.x+ sx*(halfWidth-rx)+ Math.cos(angle)*rx,
-				z:pad.z+ sz*(depth-rz)+ Math.sin(angle)*rz
-			}
-		})
-	)
+	return corners.map(({sx,sz,cos,sin})=>({
+		x:pad.x+sx*(halfWidth-rx)+cos*rx,
+		z:pad.z+sz*(depth-rz)+sin*rz
+	}))
 }
 
 let z=0
@@ -50,7 +52,6 @@ const route=lanes.map((x,index)=>{
 		width:index%5===0||index===MOON_INDEX+ 1?.78:.68,
 		halfDepth:index===35?.245:depth
 	}
-	pad.outline=roundedOutline(pad)
 	return pad
 })
 
@@ -96,7 +97,6 @@ function makePath(xs,distances,viewpoint){
 		const rest=index%5===0,view=index===viewpoint
 		const pad={index,x,z:z+=index?distances[index-1]:0,
 			width:view?.95:rest?.82:.72,halfDepth:view?.30:rest?.275:index<=3?.27:.245}
-		pad.outline=roundedOutline(pad)
 		return pad
 	})
 }
@@ -139,7 +139,6 @@ for(const base of starts){
 	const dz=shifts[base+pad.index]
 	if(!dz)continue
 	pad.z+=dz
-	pad.outline=roundedOutline(pad)
  }
 }
 // Keep each vista and turn. Vary the spacing inside the approach.
@@ -167,7 +166,6 @@ for(const base of starts){
   p.z=sum
   p.width=Math.max(p.width,approach?.84:stride>1.78?.81:.72)
   p.halfDepth=Math.max(p.halfDepth,stride>1.78||approach?.29:.25)
-  p.outline=roundedOutline(p)
  }
 }
 // Shift only the approach to 826. Existing rhythm markers carry old saves forward.
@@ -175,12 +173,14 @@ shifts[826]=.53
 {
  const p=paths[790][826-790]
  p.z+=shifts[826]
- p.outline=roundedOutline(p)
 }
 const exits=starts.map(base=>base+paths[base].length-1)
 const terrain=require('./terrain')
-for(const base of starts)terrain.shape(base,paths[base],roundedOutline,MIN_TRAVEL+400*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS,MIN_TRAVEL+550*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS)
-const {shift:offset36,pilot}=require('./rhythm')(paths,terrain.height,roundedOutline)
+for(const base of starts)terrain.shape(base,paths[base],MIN_TRAVEL+400*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS,MIN_TRAVEL+550*(MAX_TRAVEL-MIN_TRAVEL)/CHARGE_MS)
+const {shift:offset36,pilot}=require('./rhythm')(paths,terrain.height)
+// Only final positions reach the renderer. Intermediate route edits do not
+// need polygons and used to rebuild the same outline several times at boot.
+for(const base of starts)for(const pad of paths[base])pad.outline=roundedOutline(pad)
 const pathFor=game=>paths[game.base]||route
 const baseFor=n=>starts.find(base=>n>=base&&n<base+paths[base].length)
 const isExit=n=>exits.includes(n)

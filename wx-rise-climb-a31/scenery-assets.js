@@ -4,12 +4,16 @@ const {shouldWarm}=require('./spaceway/model')
 // camera has left their scene. A cold resume can start in any of the ranges.
 module.exports=function sceneryAssets(wx,files){
  const side={},space={}
+ let revision=0
+ function loaded(){revision++}
  function read(path){
   const img=wx.createImage()
+  img.onload=loaded
   img.src=path
   return img
  }
- const spaceImage=name=>space[name]||read('spaceway/assets/'+files[name])
+ // Warm on the original stage or on album access, including a cold space resume.
+ const spaceImage=name=>space[name]||read('spaceway/assets/'+(files||require('./spaceway/render').assetFiles)[name])
  function landscape(name,active,shared=false){
   if(active)side[name]=side[name]||read('assets/'+name+'.jpg')
   else delete side[name]
@@ -48,5 +52,5 @@ module.exports=function sceneryAssets(wx,files){
  }
  // The album may open far from Earth. Its view owns any extra references.
  const photo=()=>({earth:spaceImage('earth'),hero:spaceImage('heroTurning')})
- return {side,space,warm,photo}
+ return {side,space,warm,photo,get revision(){return revision}}
 }

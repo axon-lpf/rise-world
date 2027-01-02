@@ -7,9 +7,7 @@ const {route}=require('./route')
 const {collection}=require('./rewards')
 const revisit=require('./revisit')
 const spaceway=require('./spaceway/segment')
-const {makeRenderer:makeSpaceRenderer,assetFiles:spaceFiles}=require('./spaceway/render')
 const {shouldWarm}=require('./spaceway/model')
-const makeHandoff=require('./spaceway/handoff')
 const fx=require('./feedback')(wx)
 const music=require('./listening')(wx,fx.options)
 fx.options.listening=music.ui
@@ -24,7 +22,7 @@ let low=false
 try{const level=wx.getDeviceInfo?.()?.benchmarkLevel;low=level>0&&level<=10}catch(e){}
 screen.dpr=Math.min(screen.dpr,Math.max(1,Math.sqrt((low?720000:1500000)/(screen.W*screen.H))))
 canvas.width=Math.floor(screen.W*screen.dpr);canvas.height=Math.floor(screen.H*screen.dpr)
-const scenery=require('./scenery-assets')(wx,spaceFiles)
+const scenery=require('./scenery-assets')(wx)
 const relay=require('./spaceway/relay')
 const rift=require('./spaceway/rift')(ctx,screen,scenery.space)
 const closet=require('./closet')(ctx,screen)
@@ -40,12 +38,12 @@ function quietEcho(){
  stopEcho?.()
  stopEcho=null
 }
-const friends=require('./friends')(ctx,screen,fx)
+let friends,guard
 const photos=renderer.gallery.photos
 photos.bind(wx,canvas,scenery.photo)
 let spaceRenderer,transitions,lastPanel
 function getSpaceRenderer(){
- if(!spaceRenderer)spaceRenderer=makeSpaceRenderer(ctx,screen,scenery.space)
+ if(!spaceRenderer)spaceRenderer=require('./spaceway/render').makeRenderer(ctx,screen,scenery.space)
  return spaceRenderer
 }
 function createHandoffLayer(width,height){
@@ -59,7 +57,7 @@ function createHandoffLayer(width,height){
  return layer
 }
 function getTransitions(){
- if(!transitions)transitions=makeHandoff(ctx,screen,renderer,getSpaceRenderer(),scenery.space,createHandoffLayer)
+ if(!transitions)transitions=require('./spaceway/handoff')(ctx,screen,renderer,getSpaceRenderer(),scenery.space,createHandoffLayer)
  return transitions
 }
 function exitScene(){
@@ -71,13 +69,13 @@ const {load,save,replaceBad}=require('./progress')
 const PREVIEW_START=require('./preview-start')
 let main=load(wx,PREVIEW_START)
 if(!main.luck)main.luck=1+Math.floor(Math.random()*6)
-const guard=require('./guard')(wx,ctx,screen,next=>{
+function switchRun(next){
  quietEcho()
  main=g=next
  depart(g)
  if(!main.luck)main.luck=1
  selectedCity=null
-})
+}
 let g=main
 // The empty street is playable before committing a departure. Keep recovery
 // and existing journeys on their own screens, including legacy zero saves.
@@ -88,6 +86,7 @@ let menuRoute=''
 let retryTap=null
 let pendingPress=null
 let storageWarning=false,glimpseTap=null
+let lossFrame=-1
 function saveRun(checkpoint=false){
  if(g.crossing||main.readIssue)return false
  if(save(wx,main,checkpoint)){storageWarning=false;return true}
@@ -213,8 +212,15 @@ function frame(){
   }
   if(g.tour&&revisit.ended(g))panel='report'
  }
- music.tick(g,panel,dt,panel==='look'&&(renderer.gallery.personal.active()||photos.active()),friends.song())
+ music.tick(g,panel,dt,panel==='look'&&(renderer.gallery.personal.active()||photos.active()),friends?.song())
  if(!g.crossing)scenery.warm(g.n,panel==='city',g.city)
+ // The main loss screen has a frozen game clock. Keep audio and input live.
+ const staticLoss=!panel&&g===main&&!race&&!g.tour&&!g.crossing&&g.phase==='lost'
+ if(staticLoss&&lossFrame===scenery.revision){
+  animation=requestAnimationFrame(frame)
+  return
+ }
+ lossFrame=staticLoss?scenery.revision:-1
  if(shouldWarm(g.n))getSpaceRenderer()
  if(panel!=='city'&&lastPanel==='city'){
   if(g.n>=52)releaseCity()
@@ -406,7 +412,10 @@ function touchStart(e){
   if(hit==='swap'||hit==='cancelSwap'){
    changing=hit==='swap';selectedCity=null;fx.play('press',1,.5);return
   }
-  if(hit==='guard'){guard.open();panel='guard';return}
+  if(hit==='guard'){
+   if(!guard)guard=require('./guard')(wx,ctx,screen,switchRun)
+   guard.open();panel='guard';return
+  }
   if(hit==='resumeCity'){
    depart(g)
    selectedCity=null;panel='';g.recovered=false
@@ -430,7 +439,10 @@ function touchStart(e){
    renderer.gallery.personal.close();pause();return
   }
   if(hit==='closet'){closet.open(main);panel='closet';fx.play('press',1,.4);return}
-  if(hit==='friends'){friends.open(g);panel='friends';return}
+  if(hit==='friends'){
+   if(!friends)friends=require('./friends')(ctx,screen,fx)
+   friends.open(g);panel='friends';return
+  }
   if(hit.revisit!=null){
    const route=revisit.plan(main,hit.revisit)
    if(route){
@@ -549,6 +561,7 @@ function releaseCity(){
  renderer.releaseTiles()
 }
 function releaseGraphics(){
+ lossFrame=-1
  menu.release()
  releaseCity()
  transitions=null

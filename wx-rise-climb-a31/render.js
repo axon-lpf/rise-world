@@ -198,7 +198,7 @@ module.exports=function render(canvas,ctx,images,screen,paint=sprites(ctx)){
    ;[backupTitle,'星际挑战'].forEach((s,i)=>label(s,mid+70*(2*i-1),cityStart.y+22,14,'#a5f8ec'))
   }
  }
- const ground=require('./ground')(ctx,W,H,images,crossing.scenes)
+ const ground=require('./ground')(ctx,W,H,images,crossing.scenes,dpr)
  function roundedRect(r,radius,fill){box(r.x,r.y,r.w,r.h,radius,fill)}
  function pressure(g){
   if(g.hold===null)return 0

@@ -139,6 +139,10 @@ async function gameplay(){
   now+=60000;handlers.Show();handlers.Show();assert.equal(tasks.size,1)
  }
  get('game');await Promise.all(promises);step(4)
+ if(!g.cityChosen&&Number(get('edition').version.match(/^A(\d+)/)?.[1])>=54){
+  const pickCity=touch(W/2,74)
+  handlers.TouchStart(pickCity);handlers.TouchEnd(pickCity);step(4)
+ }
  assert(!reads.some(k=>k.startsWith(key)))
  assert(cv.width*cv.height<=720000&&cv.width>W)
  const prev=allocated;assert(prev>=2)

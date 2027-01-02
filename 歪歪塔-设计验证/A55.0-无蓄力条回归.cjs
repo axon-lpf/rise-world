@@ -40,7 +40,10 @@ async function gameplay(){
   for(let j=0;j<count;j++){
    assert.equal(tasks.size,1)
    const [id,fn]=tasks.entries().next().value
+   const before=labels,boxes=bounds
    tasks.delete(id);now+=33;labels=[];bounds=[];fn();frames++
+   // The unchanged loss panel can remain on screen without repainting its labels.
+   if(!labels.length&&g.phase==='lost'){labels=before;bounds=boxes}
    cv.getContext('2d').getImageData(0,0,1,1)
   }
  }
